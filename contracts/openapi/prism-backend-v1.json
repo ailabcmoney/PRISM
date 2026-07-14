@@ -1,6 +1,47 @@
 {
   "components": {
     "schemas": {
+      "Body_create_session_api_sessions_post": {
+        "properties": {
+          "log": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log"
+          },
+          "streamerId": {
+            "title": "Streamerid",
+            "type": "string"
+          },
+          "streamerName": {
+            "title": "Streamername",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "video": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Video",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video",
+          "streamerId",
+          "streamerName",
+          "title"
+        ],
+        "title": "Body_create_session_api_sessions_post",
+        "type": "object"
+      },
       "Catalogs": {
         "properties": {
           "filters": {
@@ -39,6 +80,55 @@
           "vfx"
         ],
         "title": "Catalogs",
+        "type": "object"
+      },
+      "Clip": {
+        "additionalProperties": false,
+        "properties": {
+          "coverAt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverat"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/VideoSegment"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "sessionId": {
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/Track"
+            },
+            "title": "Tracks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "title"
+        ],
+        "title": "Clip",
         "type": "object"
       },
       "FilterAsset": {
@@ -89,6 +179,156 @@
         "title": "FilterAsset",
         "type": "object"
       },
+      "FilterItem": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "number"
+          },
+          "filterId": {
+            "title": "Filterid",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "filter",
+            "title": "Kind",
+            "type": "string"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "kind",
+          "filterId"
+        ],
+        "title": "FilterItem",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Job": {
+        "properties": {
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "error": {
+            "default": "",
+            "title": "Error",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "process",
+            "title": "Kind",
+            "type": "string"
+          },
+          "progress": {
+            "default": 0.0,
+            "title": "Progress",
+            "type": "number"
+          },
+          "sessionId": {
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "kind",
+          "status"
+        ],
+        "title": "Job",
+        "type": "object"
+      },
+      "Session": {
+        "properties": {
+          "commentCount": {
+            "default": 0,
+            "title": "Commentcount",
+            "type": "integer"
+          },
+          "durationSec": {
+            "title": "Durationsec",
+            "type": "number"
+          },
+          "giftCount": {
+            "default": 0,
+            "title": "Giftcount",
+            "type": "integer"
+          },
+          "highlightCount": {
+            "default": 0,
+            "title": "Highlightcount",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "streamerId": {
+            "title": "Streamerid",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "streamerId",
+          "title",
+          "durationSec"
+        ],
+        "title": "Session",
+        "type": "object"
+      },
       "StickerAsset": {
         "properties": {
           "category": {
@@ -127,6 +367,252 @@
         "title": "StickerAsset",
         "type": "object"
       },
+      "StickerItem": {
+        "additionalProperties": false,
+        "properties": {
+          "assetId": {
+            "title": "Assetid",
+            "type": "string"
+          },
+          "end": {
+            "title": "End",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "sticker",
+            "title": "Kind",
+            "type": "string"
+          },
+          "scale": {
+            "default": 100.0,
+            "maximum": 150.0,
+            "minimum": 40.0,
+            "title": "Scale",
+            "type": "number"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "number"
+          },
+          "x": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "kind",
+          "assetId",
+          "x",
+          "y"
+        ],
+        "title": "StickerItem",
+        "type": "object"
+      },
+      "Streamer": {
+        "properties": {
+          "contract": {
+            "default": "非簽約",
+            "title": "Contract",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rookie": {
+            "default": false,
+            "title": "Rookie",
+            "type": "boolean"
+          },
+          "skills": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Streamer",
+        "type": "object"
+      },
+      "TextItem": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "text",
+            "title": "Kind",
+            "type": "string"
+          },
+          "spans": {
+            "items": {
+              "$ref": "#/components/schemas/TextSpan"
+            },
+            "title": "Spans",
+            "type": "array"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "number"
+          },
+          "style": {
+            "$ref": "#/components/schemas/TextStyle"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "x": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "kind",
+          "text",
+          "x",
+          "y",
+          "style"
+        ],
+        "title": "TextItem",
+        "type": "object"
+      },
+      "TextSpan": {
+        "additionalProperties": false,
+        "description": "重點字：對文字內容的字元範圍套色。",
+        "properties": {
+          "color": {
+            "title": "Color",
+            "type": "string"
+          },
+          "length": {
+            "exclusiveMinimum": 0.0,
+            "title": "Length",
+            "type": "integer"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "length",
+          "color"
+        ],
+        "title": "TextSpan",
+        "type": "object"
+      },
+      "TextStyle": {
+        "additionalProperties": false,
+        "properties": {
+          "align": {
+            "default": "center",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align",
+            "type": "string"
+          },
+          "color": {
+            "default": "#ffffff",
+            "title": "Color",
+            "type": "string"
+          },
+          "fontFamily": {
+            "default": "jf-openhuninn",
+            "title": "Fontfamily",
+            "type": "string"
+          },
+          "fontSize": {
+            "default": 64,
+            "title": "Fontsize",
+            "type": "integer"
+          },
+          "scale": {
+            "default": 100.0,
+            "maximum": 150.0,
+            "minimum": 40.0,
+            "title": "Scale",
+            "type": "number"
+          },
+          "shadow": {
+            "default": false,
+            "title": "Shadow",
+            "type": "boolean"
+          },
+          "strokeColor": {
+            "default": "#000000",
+            "title": "Strokecolor",
+            "type": "string"
+          },
+          "strokeWidth": {
+            "default": 0,
+            "title": "Strokewidth",
+            "type": "integer"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid"
+          }
+        },
+        "title": "TextStyle",
+        "type": "object"
+      },
       "TextTemplate": {
         "properties": {
           "colorTag": {
@@ -158,6 +644,111 @@
           "thumbnailUrl"
         ],
         "title": "TextTemplate",
+        "type": "object"
+      },
+      "Track": {
+        "additionalProperties": false,
+        "description": "tracks[0] 是螢幕最上層（前端型別註解：top-to-bottom as they stack on screen）。\nrender compiler 疊圖時必須反向遍歷。",
+        "properties": {
+          "hidden": {
+            "default": false,
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "filter": "#/components/schemas/FilterItem",
+                  "sticker": "#/components/schemas/StickerItem",
+                  "text": "#/components/schemas/TextItem",
+                  "vfx": "#/components/schemas/VfxItem"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/TextItem"
+                },
+                {
+                  "$ref": "#/components/schemas/StickerItem"
+                },
+                {
+                  "$ref": "#/components/schemas/VfxItem"
+                },
+                {
+                  "$ref": "#/components/schemas/FilterItem"
+                }
+              ]
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "text",
+              "sticker",
+              "vfx",
+              "filter"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "locked": {
+            "default": false,
+            "title": "Locked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ],
+        "title": "Track",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
         "type": "object"
       },
       "VfxAsset": {
@@ -192,6 +783,104 @@
         ],
         "title": "VfxAsset",
         "type": "object"
+      },
+      "VfxItem": {
+        "additionalProperties": false,
+        "properties": {
+          "effectId": {
+            "title": "Effectid",
+            "type": "string"
+          },
+          "end": {
+            "title": "End",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "intensity": {
+            "default": 100.0,
+            "maximum": 150.0,
+            "minimum": 40.0,
+            "title": "Intensity",
+            "type": "number"
+          },
+          "kind": {
+            "const": "vfx",
+            "title": "Kind",
+            "type": "string"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "kind",
+          "effectId"
+        ],
+        "title": "VfxItem",
+        "type": "object"
+      },
+      "VideoSegment": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "score": {
+            "default": 0.0,
+            "title": "Score",
+            "type": "number"
+          },
+          "signalLabel": {
+            "default": "",
+            "title": "Signallabel",
+            "type": "string"
+          },
+          "srcEnd": {
+            "title": "Srcend",
+            "type": "number"
+          },
+          "srcStart": {
+            "title": "Srcstart",
+            "type": "number"
+          },
+          "transitionOut": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transitionout"
+          },
+          "trigText": {
+            "default": "",
+            "title": "Trigtext",
+            "type": "string"
+          },
+          "trigUser": {
+            "default": "",
+            "title": "Triguser",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "srcStart",
+          "srcEnd"
+        ],
+        "title": "VideoSegment",
+        "type": "object"
       }
     }
   },
@@ -223,6 +912,62 @@
         ]
       }
     },
+    "/api/clips/{clip_id}": {
+      "put": {
+        "operationId": "save_clip_api_clips__clip_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Clip"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Save Clip Api Clips  Clip Id  Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Clip",
+        "tags": [
+          "clips"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "health_api_health_get",
@@ -243,6 +988,297 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/jobs/{job_id}": {
+      "get": {
+        "operationId": "get_job_api_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/sessions": {
+      "post": {
+        "operationId": "create_session_api_sessions_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_session_api_sessions_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Create Session Api Sessions Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Session",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/clips": {
+      "get": {
+        "operationId": "get_clips_api_sessions__session_id__clips_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Get Clips Api Sessions  Session Id  Clips Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Clips",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/process": {
+      "post": {
+        "operationId": "start_process_api_sessions__session_id__process_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Start Process Api Sessions  Session Id  Process Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Process",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/source": {
+      "get": {
+        "operationId": "get_source_api_sessions__session_id__source_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Source",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/streamers": {
+      "get": {
+        "operationId": "list_streamers_api_streamers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Streamer"
+                  },
+                  "title": "Response List Streamers Api Streamers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Streamers",
+        "tags": [
+          "streamers"
+        ]
+      }
+    },
+    "/api/streamers/{streamer_id}/sessions": {
+      "get": {
+        "operationId": "list_sessions_api_streamers__streamer_id__sessions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "streamer_id",
+            "required": true,
+            "schema": {
+              "title": "Streamer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Session"
+                  },
+                  "title": "Response List Sessions Api Streamers  Streamer Id  Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Sessions",
+        "tags": [
+          "streamers"
+        ]
       }
     }
   }

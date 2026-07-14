@@ -35,3 +35,25 @@ def test_contract_has_no_legacy_batch_or_job_models():
     raw = CONTRACT.read_text(encoding="utf-8")
     for legacy in ("GenerationBatch", "VariantJob", "AnalysisRun", "resync_required"):
         assert legacy not in raw
+
+
+def test_contract_has_the_2b_endpoints():
+    schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    for path in (
+        "/api/sessions",
+        "/api/sessions/{session_id}/process",
+        "/api/sessions/{session_id}/clips",
+        "/api/sessions/{session_id}/source",
+        "/api/streamers",
+        "/api/streamers/{streamer_id}/sessions",
+        "/api/clips/{clip_id}",
+        "/api/jobs/{job_id}",
+    ):
+        assert path in schema["paths"], f"契約缺少 {path}"
+
+
+def test_contract_streamer_session_fields_are_camel_case():
+    schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    session = schema["components"]["schemas"]["Session"]["properties"]
+    assert {"streamerId", "durationSec", "commentCount", "highlightCount"} <= set(session)
+    assert "streamer_id" not in session
