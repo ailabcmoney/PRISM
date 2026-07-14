@@ -2,6 +2,7 @@ import { useParams, Link } from "react-router-dom";
 import { useEditorState } from "./useEditorState";
 import { TopBar } from "./TopBar";
 import { ClipBin } from "./ClipBin";
+import { Preview } from "./Preview";
 import styles from "./EditorPage.module.css";
 
 export function EditorPage() {
@@ -33,7 +34,17 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
         <aside className={styles.left}>
           <ClipBin session={e.session} clips={e.clips} clipId={e.clip.id} onSelectClip={e.selectClip} />
         </aside>
-        <main className={styles.center}>中：預覽（段 {e.segIndex + 1}／{e.clip.segments.length}）</main>
+        <main className={styles.center}>
+          <Preview
+            seg={e.seg}
+            segIndex={e.segIndex}
+            segCount={e.clip.segments.length}
+            total={e.total}
+            playhead={e.playhead}
+            playing={e.playing}
+            onTogglePlay={e.togglePlay}
+          />
+        </main>
         <aside className={styles.right}>右：屬性面板</aside>
       </div>
       <section className={styles.timeline}>底部：時間軸（總長 {e.total.toFixed(1)}s）</section>
