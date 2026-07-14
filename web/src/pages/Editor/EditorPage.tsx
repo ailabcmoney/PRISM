@@ -6,6 +6,7 @@ import { useResizableLayout } from "./layout/useResizableLayout";
 import { Splitter } from "./layout/Splitter";
 import { TopBar } from "./TopBar";
 import { Preview } from "./Preview";
+import { LeftPanel } from "./left/LeftPanel";
 import styles from "./EditorPage.module.css";
 
 const NARROW_QUERY = "(max-width: 1100px)";
@@ -78,7 +79,7 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
                   ‹ 收合
                 </button>
               )}
-              <div className={styles.placeholder}>備選影片與 AI 重新剪輯</div>
+              <LeftPanel clips={e.clips} clipId={e.clip.id} onSelectClip={e.selectClip} />
             </>
           )}
         </aside>
