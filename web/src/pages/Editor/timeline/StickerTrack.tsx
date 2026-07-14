@@ -9,11 +9,11 @@ type Props = {
   view: View;
   width: number;
   selection: Selection[];
-  onSelect: (sel: Selection[], additive: boolean) => void;
+  onBlockPointerDown: (ev: React.PointerEvent, sel: Selection, mode: "move" | "resize-start" | "resize-end") => void;
   onDropAsset: (assetId: string, atSec: number) => void;
 };
 
-export function StickerTrack({ clip, view, width, selection, onSelect, onDropAsset }: Props) {
+export function StickerTrack({ clip, view, width, selection, onBlockPointerDown, onDropAsset }: Props) {
   const isOn = (id: string) => selection.some((s) => s.kind === "sticker" && s.id === id);
 
   return (
@@ -41,16 +41,23 @@ export function StickerTrack({ clip, view, width, selection, onSelect, onDropAss
         const right = t2x(item.end, view, width);
         const asset = findSticker(item.assetId);
         return (
-          <button
+          <div
             key={item.id}
-            type="button"
             className={`${styles.block} ${isOn(item.id) ? styles.on : ""}`}
             style={{ left, width: Math.max(2, right - left - 2) }}
-            onClick={(ev) => onSelect([{ kind: "sticker", id: item.id }], ev.metaKey || ev.ctrlKey)}
+            onPointerDown={(ev) => onBlockPointerDown(ev, { kind: "sticker", id: item.id }, "move")}
             title={asset?.name ?? item.assetId}
           >
+            <div
+              className={`${styles.handle} ${styles.handleStart}`}
+              onPointerDown={(ev) => onBlockPointerDown(ev, { kind: "sticker", id: item.id }, "resize-start")}
+            />
             <div className={styles.blockTitle}>{asset?.name ?? item.assetId}</div>
-          </button>
+            <div
+              className={`${styles.handle} ${styles.handleEnd}`}
+              onPointerDown={(ev) => onBlockPointerDown(ev, { kind: "sticker", id: item.id }, "resize-end")}
+            />
+          </div>
         );
       })}
     </div>

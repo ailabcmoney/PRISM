@@ -1,13 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Clip, Selection } from "../../../types";
+import type { EditorAction } from "../state/editorReducer";
 import { fmtClock } from "../../../lib/format";
 import { useTimelineView } from "./useTimelineView";
+import { useDragEdit } from "./useDragEdit";
 import { t2x, x2t } from "./geometry";
 import { VideoTrack } from "./VideoTrack";
 import { TextTrack } from "./TextTrack";
 import { StickerTrack } from "./StickerTrack";
 import { VfxTrack } from "./VfxTrack";
 import styles from "./Timeline.module.css";
+import trackStyles from "./Track.module.css";
 
 type Props = {
   clip: Clip;
@@ -20,6 +23,8 @@ type Props = {
   onRemoveTextTrack: (trackId: string) => void;
   onAddSticker: (assetId: string, atSec: number) => void;
   onAddVfx: (effectId: string, atSec: number) => void;
+  dispatch: (a: EditorAction) => void;
+  onSwap: (segId: string, toIndex: number) => void;
 };
 
 const TICK_STEPS = [0.5, 1, 2, 5, 10, 15, 30, 60];
@@ -40,10 +45,13 @@ export function Timeline({
   onRemoveTextTrack,
   onAddSticker,
   onAddVfx,
+  dispatch,
+  onSwap,
 }: Props) {
   const lanesRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
   const { view, zoomAt, scrollBy, fitAll, zoomIn, zoomOut } = useTimelineView(total);
+  const drag = useDragEdit({ clip, view, width, playhead, selection, onSelect, dispatch });
 
   useLayoutEffect(() => {
     const el = lanesRef.current;
@@ -124,7 +132,13 @@ export function Timeline({
           <div className={styles.nameCell}>VFX</div>
         </div>
 
-        <div className={styles.lanes} ref={lanesRef}>
+        <div
+          className={styles.lanes}
+          ref={lanesRef}
+          onPointerDown={drag.onLanePointerDown}
+          onPointerMove={drag.onPointerMove}
+          onPointerUp={drag.onPointerUp}
+        >
           <div
             className={styles.ruler}
             onClick={(ev) => {
@@ -141,11 +155,26 @@ export function Timeline({
           </div>
 
           <div className={styles.lane}>
-            <VideoTrack clip={clip} view={view} width={width} selection={selection} onSelect={onSelect} />
+            <VideoTrack
+              clip={clip}
+              view={view}
+              width={width}
+              selection={selection}
+              onBlockPointerDown={drag.onBlockPointerDown}
+              onSwap={onSwap}
+            />
           </div>
           {clip.textTracks.map((t) => (
             <div key={t.id} className={styles.lane}>
-              <TextTrack track={t} view={view} width={width} selection={selection} onSelect={onSelect} />
+              <TextTrack
+                track={t}
+                view={view}
+                width={width}
+                selection={selection}
+                onBlockPointerDown={drag.onBlockPointerDown}
+                dragging={drag.dragging}
+                onDispatch={dispatch}
+              />
             </div>
           ))}
           <div className={styles.lane} />
@@ -155,7 +184,7 @@ export function Timeline({
               view={view}
               width={width}
               selection={selection}
-              onSelect={onSelect}
+              onBlockPointerDown={drag.onBlockPointerDown}
               onDropAsset={onAddSticker}
             />
           </div>
@@ -165,10 +194,17 @@ export function Timeline({
               view={view}
               width={width}
               selection={selection}
-              onSelect={onSelect}
+              onBlockPointerDown={drag.onBlockPointerDown}
               onDropAsset={onAddVfx}
             />
           </div>
+
+          {drag.marquee && (
+            <div
+              className={trackStyles.marquee}
+              style={{ left: drag.marquee.x, top: drag.marquee.y, width: drag.marquee.w, height: drag.marquee.h }}
+            />
+          )}
 
           <div className={styles.playhead} style={{ left: phX }}>
             <div className={styles.knob} />

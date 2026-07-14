@@ -71,6 +71,8 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
           onRemoveTextTrack={(trackId) => e.dispatch({ type: "removeTextTrack", trackId })}
           onAddSticker={(assetId, atSec) => e.dispatch({ type: "addSticker", assetId, start: atSec })}
           onAddVfx={(effectId, atSec) => e.dispatch({ type: "addVfx", effectId, start: atSec })}
+          dispatch={e.dispatch}
+          onSwap={(segId, toIndex) => e.dispatch({ type: "reorderSegment", segId, toIndex })}
         />
       </section>
     </div>

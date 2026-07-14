@@ -9,11 +9,11 @@ type Props = {
   view: View;
   width: number;
   selection: Selection[];
-  onSelect: (sel: Selection[], additive: boolean) => void;
+  onBlockPointerDown: (ev: React.PointerEvent, sel: Selection, mode: "move" | "resize-start" | "resize-end") => void;
   onDropAsset: (assetId: string, atSec: number) => void;
 };
 
-export function VfxTrack({ clip, view, width, selection, onSelect, onDropAsset }: Props) {
+export function VfxTrack({ clip, view, width, selection, onBlockPointerDown, onDropAsset }: Props) {
   const isOn = (id: string) => selection.some((s) => s.kind === "vfx" && s.id === id);
 
   return (
@@ -41,17 +41,24 @@ export function VfxTrack({ clip, view, width, selection, onSelect, onDropAsset }
         const right = t2x(item.end, view, width);
         const asset = findFx(item.effectId);
         return (
-          <button
+          <div
             key={item.id}
-            type="button"
             className={`${styles.block} ${isOn(item.id) ? styles.on : ""}`}
             style={{ left, width: Math.max(2, right - left - 2) }}
-            onClick={(ev) => onSelect([{ kind: "vfx", id: item.id }], ev.metaKey || ev.ctrlKey)}
+            onPointerDown={(ev) => onBlockPointerDown(ev, { kind: "vfx", id: item.id }, "move")}
             title={`${asset?.name ?? item.effectId}：${item.text}`}
           >
+            <div
+              className={`${styles.handle} ${styles.handleStart}`}
+              onPointerDown={(ev) => onBlockPointerDown(ev, { kind: "vfx", id: item.id }, "resize-start")}
+            />
             <div className={styles.blockTitle}>{item.text}</div>
             <div className={styles.blockSub}>{asset?.name ?? item.effectId}</div>
-          </button>
+            <div
+              className={`${styles.handle} ${styles.handleEnd}`}
+              onPointerDown={(ev) => onBlockPointerDown(ev, { kind: "vfx", id: item.id }, "resize-end")}
+            />
+          </div>
         );
       })}
     </div>
