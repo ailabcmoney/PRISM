@@ -1,0 +1,41 @@
+[
+  {
+    "eventId": 1,
+    "eventType": "batch.started",
+    "batchId": "batch_01J00000000000000000000000",
+    "jobId": null,
+    "occurredAt": "2026-07-14T00:00:00Z",
+    "schemaVersion": "prism.job-event/1",
+    "payload": {
+      "state": "running",
+      "analysisJobId": "job_01J00000000000000000000000",
+      "variantJobCount": 9
+    }
+  },
+  {
+    "eventId": 2,
+    "eventType": "analysis.completed",
+    "batchId": "batch_01J00000000000000000000000",
+    "jobId": "job_01J00000000000000000000000",
+    "occurredAt": "2026-07-14T00:00:10Z",
+    "schemaVersion": "prism.job-event/1",
+    "payload": {
+      "state": "succeeded",
+      "attemptNumber": 1,
+      "outputArtifactIds": ["artifact_01J0000000000000000000000"]
+    }
+  },
+  {
+    "eventId": 3,
+    "eventType": "variant.completed",
+    "batchId": "batch_01J00000000000000000000000",
+    "jobId": "job_01J00000000000000000000001",
+    "occurredAt": "2026-07-14T00:00:20Z",
+    "schemaVersion": "prism.job-event/1",
+    "payload": {
+      "state": "succeeded",
+      "attemptNumber": 1,
+      "outputArtifactIds": ["artifact_01J0000000000000000000001"]
+    }
+  }
+]

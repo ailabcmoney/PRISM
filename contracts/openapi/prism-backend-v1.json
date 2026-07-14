@@ -1,0 +1,1496 @@
+{
+  "components": {
+    "schemas": {
+      "ArtifactMetadataResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "artifactId": {
+            "title": "Artifactid",
+            "type": "string"
+          },
+          "artifactType": {
+            "title": "Artifacttype",
+            "type": "string"
+          },
+          "contentSha256": {
+            "title": "Contentsha256",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "inputArtifactIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Inputartifactids",
+            "type": "array"
+          },
+          "lifecycle": {
+            "title": "Lifecycle",
+            "type": "string"
+          },
+          "locator": {
+            "title": "Locator",
+            "type": "string"
+          },
+          "mediaType": {
+            "title": "Mediatype",
+            "type": "string"
+          },
+          "producerAttemptId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producerattemptid"
+          },
+          "producerJobId": {
+            "title": "Producerjobid",
+            "type": "string"
+          },
+          "provenance": {
+            "additionalProperties": true,
+            "title": "Provenance",
+            "type": "object"
+          },
+          "retentionClass": {
+            "title": "Retentionclass",
+            "type": "string"
+          },
+          "schemaVersion": {
+            "title": "Schemaversion",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "title": "Sizebytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "artifactId",
+          "artifactType",
+          "schemaVersion",
+          "locator",
+          "contentSha256",
+          "sizeBytes",
+          "mediaType",
+          "producerJobId",
+          "producerAttemptId",
+          "inputArtifactIds",
+          "provenance",
+          "lifecycle",
+          "retentionClass",
+          "createdAt"
+        ],
+        "title": "ArtifactMetadataResponse",
+        "type": "object"
+      },
+      "BatchCreatedResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "analysisConfig": {
+            "additionalProperties": true,
+            "title": "Analysisconfig",
+            "type": "object"
+          },
+          "analysisRunId": {
+            "title": "Analysisrunid",
+            "type": "string"
+          },
+          "batchId": {
+            "title": "Batchid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "defaultTargetDurationMs": {
+            "title": "Defaulttargetdurationms",
+            "type": "integer"
+          },
+          "editorialConfig": {
+            "additionalProperties": true,
+            "title": "Editorialconfig",
+            "type": "object"
+          },
+          "perProfileTargetDurationMs": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Perprofiletargetdurationms",
+            "type": "object"
+          },
+          "profileIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Profileids",
+            "type": "array"
+          },
+          "schemaVersion": {
+            "title": "Schemaversion",
+            "type": "string"
+          },
+          "sourceMediaId": {
+            "title": "Sourcemediaid",
+            "type": "string"
+          },
+          "variantJobIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Variantjobids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "batchId",
+          "sourceMediaId",
+          "analysisRunId",
+          "profileIds",
+          "variantJobIds",
+          "defaultTargetDurationMs",
+          "perProfileTargetDurationMs",
+          "analysisConfig",
+          "editorialConfig",
+          "schemaVersion",
+          "createdAt"
+        ],
+        "title": "BatchCreatedResponse",
+        "type": "object"
+      },
+      "BatchSnapshotResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "analysisConfig": {
+            "additionalProperties": true,
+            "title": "Analysisconfig",
+            "type": "object"
+          },
+          "analysisRunId": {
+            "title": "Analysisrunid",
+            "type": "string"
+          },
+          "batchId": {
+            "title": "Batchid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "defaultTargetDurationMs": {
+            "title": "Defaulttargetdurationms",
+            "type": "integer"
+          },
+          "editorialConfig": {
+            "additionalProperties": true,
+            "title": "Editorialconfig",
+            "type": "object"
+          },
+          "eventCursor": {
+            "title": "Eventcursor",
+            "type": "integer"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobResponse"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "outputArtifactIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Outputartifactids",
+            "type": "array"
+          },
+          "perProfileTargetDurationMs": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Perprofiletargetdurationms",
+            "type": "object"
+          },
+          "profileIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Profileids",
+            "type": "array"
+          },
+          "schemaVersion": {
+            "title": "Schemaversion",
+            "type": "string"
+          },
+          "sourceMediaId": {
+            "title": "Sourcemediaid",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "variantJobIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Variantjobids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "batchId",
+          "sourceMediaId",
+          "analysisRunId",
+          "profileIds",
+          "variantJobIds",
+          "defaultTargetDurationMs",
+          "perProfileTargetDurationMs",
+          "analysisConfig",
+          "editorialConfig",
+          "schemaVersion",
+          "createdAt",
+          "state",
+          "jobs",
+          "outputArtifactIds",
+          "eventCursor"
+        ],
+        "title": "BatchSnapshotResponse",
+        "type": "object"
+      },
+      "CreateBatchRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "analysisConfig": {
+            "additionalProperties": true,
+            "title": "Analysisconfig",
+            "type": "object"
+          },
+          "defaultTargetDurationMs": {
+            "default": 120000,
+            "exclusiveMinimum": 0.0,
+            "title": "Defaulttargetdurationms",
+            "type": "integer"
+          },
+          "editorialConfig": {
+            "additionalProperties": true,
+            "title": "Editorialconfig",
+            "type": "object"
+          },
+          "perProfileTargetDurationMs": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Perprofiletargetdurationms",
+            "type": "object"
+          },
+          "profileIds": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Profileids",
+            "type": "array"
+          },
+          "sourceMediaId": {
+            "minLength": 1,
+            "title": "Sourcemediaid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sourceMediaId"
+        ],
+        "title": "CreateBatchRequest",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "schemaVersion": {
+            "default": "prism.error/1",
+            "title": "Schemaversion",
+            "type": "string"
+          },
+          "traceId": {
+            "title": "Traceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "traceId"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "JobProgressResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "completed": {
+            "title": "Completed",
+            "type": "integer"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": [
+          "completed",
+          "total"
+        ],
+        "title": "JobProgressResponse",
+        "type": "object"
+      },
+      "JobResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "attemptNumber": {
+            "title": "Attemptnumber",
+            "type": "integer"
+          },
+          "batchId": {
+            "title": "Batchid",
+            "type": "string"
+          },
+          "cancelRequestedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelrequestedat"
+          },
+          "canceledAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canceledat"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "dependsOn": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dependson",
+            "type": "array"
+          },
+          "inputArtifactIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Inputartifactids",
+            "type": "array"
+          },
+          "jobId": {
+            "title": "Jobid",
+            "type": "string"
+          },
+          "jobType": {
+            "title": "Jobtype",
+            "type": "string"
+          },
+          "maxAttempts": {
+            "title": "Maxattempts",
+            "type": "integer"
+          },
+          "outputArtifactIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Outputartifactids",
+            "type": "array"
+          },
+          "parentJobId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parentjobid"
+          },
+          "profileId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profileid"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/JobProgressResponse"
+          },
+          "schemaVersion": {
+            "title": "Schemaversion",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "terminalError": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terminalerror"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "jobId",
+          "batchId",
+          "parentJobId",
+          "jobType",
+          "state",
+          "stage",
+          "profileId",
+          "dependsOn",
+          "inputArtifactIds",
+          "outputArtifactIds",
+          "progress",
+          "attemptNumber",
+          "maxAttempts",
+          "warnings",
+          "terminalError",
+          "cancelRequestedAt",
+          "canceledAt",
+          "schemaVersion",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "JobResponse",
+        "type": "object"
+      },
+      "RegisterSourceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "contentSha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contentsha256"
+          },
+          "originalLocator": {
+            "minLength": 1,
+            "title": "Originallocator",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sizebytes"
+          }
+        },
+        "required": [
+          "originalLocator"
+        ],
+        "title": "RegisterSourceRequest",
+        "type": "object"
+      },
+      "SourceMediaResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "audioTracks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Audiotracks",
+            "type": "array"
+          },
+          "chatLogArtifactId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chatlogartifactid"
+          },
+          "contentSha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contentsha256"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "durationMs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Durationms"
+          },
+          "lifecycleState": {
+            "title": "Lifecyclestate",
+            "type": "string"
+          },
+          "originalLocator": {
+            "title": "Originallocator",
+            "type": "string"
+          },
+          "probeStatus": {
+            "title": "Probestatus",
+            "type": "string"
+          },
+          "schemaVersion": {
+            "title": "Schemaversion",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sizebytes"
+          },
+          "sourceMediaId": {
+            "title": "Sourcemediaid",
+            "type": "string"
+          },
+          "videoTracks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Videotracks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sourceMediaId",
+          "schemaVersion",
+          "originalLocator",
+          "contentSha256",
+          "sizeBytes",
+          "probeStatus",
+          "durationMs",
+          "videoTracks",
+          "audioTracks",
+          "chatLogArtifactId",
+          "lifecycleState",
+          "createdAt"
+        ],
+        "title": "SourceMediaResponse",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "PRISM Backend API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/artifacts/{artifactId}": {
+      "get": {
+        "operationId": "get_artifact_v1_artifacts__artifactId__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "artifactId",
+            "required": true,
+            "schema": {
+              "title": "Artifactid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactMetadataResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request conflicts with current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Get Artifact",
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
+    "/v1/generation-batches": {
+      "post": {
+        "operationId": "create_generation_batch_v1_generation_batches_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchCreatedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request conflicts with current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Create Generation Batch",
+        "tags": [
+          "generation-batches"
+        ]
+      }
+    },
+    "/v1/generation-batches/{batchId}": {
+      "get": {
+        "operationId": "get_generation_batch_v1_generation_batches__batchId__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batchId",
+            "required": true,
+            "schema": {
+              "title": "Batchid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchSnapshotResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request conflicts with current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Get Generation Batch",
+        "tags": [
+          "generation-batches"
+        ]
+      }
+    },
+    "/v1/generation-batches/{batchId}/cancel": {
+      "post": {
+        "operationId": "cancel_generation_batch_v1_generation_batches__batchId__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batchId",
+            "required": true,
+            "schema": {
+              "title": "Batchid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchSnapshotResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request conflicts with current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Cancel Generation Batch",
+        "tags": [
+          "generation-batches"
+        ]
+      }
+    },
+    "/v1/generation-batches/{batchId}/events": {
+      "get": {
+        "operationId": "stream_generation_batch_events_v1_generation_batches__batchId__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batchId",
+            "required": true,
+            "schema": {
+              "title": "Batchid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "After",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Last-Event-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request conflicts with current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Stream Generation Batch Events",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/v1/jobs/{jobId}": {
+      "get": {
+        "operationId": "get_job_v1_jobs__jobId__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "title": "Jobid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request conflicts with current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Get Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/v1/jobs/{jobId}/cancel": {
+      "post": {
+        "operationId": "cancel_job_v1_jobs__jobId__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "title": "Jobid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request conflicts with current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Cancel Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/v1/jobs/{jobId}/retry": {
+      "post": {
+        "operationId": "retry_job_v1_jobs__jobId__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "title": "Jobid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request conflicts with current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Retry Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/v1/source-media": {
+      "post": {
+        "operationId": "register_source_media_v1_source_media_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceMediaResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request conflicts with current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Register Source Media",
+        "tags": [
+          "source-media"
+        ]
+      }
+    },
+    "/v1/source-media/{sourceMediaId}": {
+      "get": {
+        "operationId": "get_source_media_v1_source_media__sourceMediaId__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sourceMediaId",
+            "required": true,
+            "schema": {
+              "title": "Sourcemediaid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceMediaResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request conflicts with current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Get Source Media",
+        "tags": [
+          "source-media"
+        ]
+      }
+    }
+  }
+}
