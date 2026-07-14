@@ -67,6 +67,12 @@ export function Timeline({
   const [width, setWidth] = useState(600);
   const [trackH, setTrackH] = useState(DEFAULT_TRACK_H);
   const [scrubbing, setScrubbing] = useState(false);
+  // Mirrors `scrubbing` for reads inside onScrubPointerMove. pointermove fires continuously
+  // while the cursor merely hovers the ruler/playhead — with no button held — so the handler
+  // must gate on "did a pointerdown actually start a scrub" rather than react to every move.
+  // A ref (not the `scrubbing` state) avoids a stale closure without adding `scrubbing` to this
+  // callback's deps, which would otherwise rebind the DOM listener every drag start/end.
+  const scrubbingRef = useRef(false);
   const { view, zoomAt, scrollBy, fitAll, zoomIn, zoomOut } = useTimelineView(total);
   const drag = useDragEdit({ clip, view, width, playhead, selection, onSelect, dispatch });
 
@@ -91,18 +97,34 @@ export function Timeline({
       // marquee selection (see useDragEdit.onLanePointerDown).
       ev.stopPropagation();
       ev.currentTarget.setPointerCapture(ev.pointerId);
+      scrubbingRef.current = true;
       setScrubbing(true);
       scrubTo(ev.clientX);
     },
     [scrubTo],
   );
 
-  const onScrubPointerMove = useCallback((ev: ReactPointerEvent<HTMLDivElement>) => scrubTo(ev.clientX), [scrubTo]);
+  const onScrubPointerMove = useCallback(
+    (ev: ReactPointerEvent<HTMLDivElement>) => {
+      // Only follow the cursor while a pointerdown actually captured it — a plain hover must
+      // leave the playhead alone.
+      if (!scrubbingRef.current) return;
+      scrubTo(ev.clientX);
+    },
+    [scrubTo],
+  );
 
-  const onScrubPointerUp = useCallback((ev: ReactPointerEvent<HTMLDivElement>) => {
+  const endScrub = useCallback((ev: ReactPointerEvent<HTMLDivElement>) => {
     ev.currentTarget.releasePointerCapture?.(ev.pointerId);
+    scrubbingRef.current = false;
     setScrubbing(false);
   }, []);
+
+  // pointerup ends a normal release; pointercancel covers the browser yanking the gesture away
+  // mid-drag (e.g. a system gesture or the tab losing pointer focus) — both must stop the scrub
+  // the same way, or scrubbingRef could stay stuck true.
+  const onScrubPointerUp = endScrub;
+  const onScrubPointerCancel = endScrub;
 
   useLayoutEffect(() => {
     const el = lanesRef.current;
@@ -219,6 +241,7 @@ export function Timeline({
             onPointerDown={onScrubPointerDown}
             onPointerMove={onScrubPointerMove}
             onPointerUp={onScrubPointerUp}
+            onPointerCancel={onScrubPointerCancel}
           >
             {ticks.map((t) => (
               <span key={t}>
@@ -287,6 +310,7 @@ export function Timeline({
               onPointerDown={onScrubPointerDown}
               onPointerMove={onScrubPointerMove}
               onPointerUp={onScrubPointerUp}
+              onPointerCancel={onScrubPointerCancel}
             />
           </div>
         </div>
