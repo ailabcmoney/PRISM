@@ -37,8 +37,10 @@ function renderSpans(text: string, spans: TextSpan[]): ReactNode {
  */
 export function TextTab({ clip, selection, dispatch, onSelect }: TabProps) {
   const sel = primarySelection(selection);
-  const [pickedColor, setPickedColor] = useState(HIGHLIGHT_COLORS[0]);
   const inputRefs = useRef(new Map<string, HTMLInputElement>());
+  // The current text-selection range inside the active row's <input>, captured on
+  // select/keyup/mouseup because the native selection is lost once the input blurs.
+  const [selRange, setSelRange] = useState<{ itemId: string; start: number; end: number } | null>(null);
 
   const rows = clip.tracks
     .filter((t) => t.kind === "text")
@@ -49,16 +51,18 @@ export function TextTab({ clip, selection, dispatch, onSelect }: TabProps) {
     return <div className={styles.hint}>這支片段目前沒有文字，把文字素材拖進時間軸的文字軌即可新增。</div>;
   }
 
-  function addHighlight(trackId: string, item: TextItem) {
+  function captureSelection(item: TextItem) {
     const input = inputRefs.current.get(item.id);
     if (!input) return;
-    const start = input.selectionStart ?? 0;
-    const end = input.selectionEnd ?? 0;
-    if (end <= start) return;
+    setSelRange({ itemId: item.id, start: input.selectionStart ?? 0, end: input.selectionEnd ?? 0 });
+  }
+
+  function applyColor(trackId: string, item: TextItem, color: string) {
+    if (!selRange || selRange.itemId !== item.id || selRange.end <= selRange.start) return;
     dispatch({
       type: "addSpan",
       sel: { trackId, itemId: item.id },
-      span: { start, length: end - start, color: pickedColor },
+      span: { start: selRange.start, length: selRange.end - selRange.start, color },
     });
   }
 
@@ -84,39 +88,46 @@ export function TextTab({ clip, selection, dispatch, onSelect }: TabProps) {
                 onChange={(e) =>
                   dispatch({ type: "setTextContent", sel: { trackId, itemId: item.id }, text: e.target.value })
                 }
+                onSelect={() => captureSelection(item)}
+                onKeyUp={() => captureSelection(item)}
+                onMouseUp={() => captureSelection(item)}
               />
             </div>
 
-            {isOn && (
-              <div className={styles.highlight}>
-                <div className={styles.sectionTitle}>重點字</div>
-                <div className={styles.previewBox}>{renderSpans(item.text, item.spans)}</div>
-                <div className={styles.swatches}>
-                  {HIGHLIGHT_COLORS.map((c) => (
+            {isOn && (() => {
+              const hasSelection = !!selRange && selRange.itemId === item.id && selRange.end > selRange.start;
+              return (
+                <div className={styles.highlight}>
+                  <div className={styles.sectionTitle}>重點字</div>
+                  <div className={styles.previewBox}>{renderSpans(item.text, item.spans)}</div>
+                  <div className={styles.swatches}>
+                    {HIGHLIGHT_COLORS.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        className={styles.swatch}
+                        style={{ background: c }}
+                        title={c}
+                        disabled={!hasSelection}
+                        // Keep the input focused (and its selection intact) instead of blurring it.
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => applyColor(trackId, item, c)}
+                      />
+                    ))}
+                  </div>
+                  {!hasSelection && <div className={styles.empty}>在上方句子裡選取要標記的字，再點顏色</div>}
+                  <div className={styles.rowBtns}>
                     <button
-                      key={c}
                       type="button"
-                      className={`${styles.swatch} ${pickedColor === c ? styles.on : ""}`}
-                      style={{ background: c }}
-                      title={c}
-                      onClick={() => setPickedColor(c)}
-                    />
-                  ))}
+                      className={styles.applyBtn}
+                      onClick={() => dispatch({ type: "clearSpans", sel: { trackId, itemId: item.id } })}
+                    >
+                      還原樣式
+                    </button>
+                  </div>
                 </div>
-                <div className={styles.rowBtns}>
-                  <button type="button" className={styles.applyBtn} onClick={() => addHighlight(trackId, item)}>
-                    把選取的字設為重點字
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.applyBtn}
-                    onClick={() => dispatch({ type: "clearSpans", sel: { trackId, itemId: item.id } })}
-                  >
-                    清除重點字
-                  </button>
-                </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         );
       })}

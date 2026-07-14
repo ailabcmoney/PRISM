@@ -235,7 +235,7 @@
   cursor: pointer;
   padding: 0;
 }
-.swatch.on { border-color: var(--text); box-shadow: 0 0 0 1px var(--accent); }
+.swatch:disabled { opacity: 0.35; cursor: not-allowed; }
 
 .rowBtns { display: flex; gap: 8px; }
 .rowBtns .applyBtn { margin-top: 0; }
