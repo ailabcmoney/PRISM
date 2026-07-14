@@ -197,6 +197,42 @@ class InMemoryUnitOfWorkFactory:
         return InMemoryUnitOfWork(self)
 
 
+class InMemoryEventReader:
+    def __init__(
+        self,
+        *,
+        events: tuple[JobEvent, ...],
+        earliest: int | None = None,
+        latest: int | None = None,
+        terminal: bool = False,
+    ) -> None:
+        self.events = events
+        event_ids = tuple(int(event.event_id or 0) for event in events)
+        self.earliest = earliest if earliest is not None else (
+            min(event_ids) if event_ids else None
+        )
+        self.latest = latest if latest is not None else max(event_ids, default=0)
+        self.terminal = terminal
+
+    async def list_after(
+        self, batch_id: str, after: int, limit: int
+    ) -> tuple[JobEvent, ...]:
+        return tuple(
+            event
+            for event in self.events
+            if event.batch_id == batch_id and int(event.event_id or 0) > after
+        )[:limit]
+
+    async def latest_event_id(self, batch_id: str) -> int:
+        return self.latest
+
+    async def earliest_event_id(self, batch_id: str) -> int | None:
+        return self.earliest
+
+    async def is_batch_terminal(self, batch_id: str) -> bool:
+        return self.terminal
+
+
 def make_api_container():
     from backend.api.dependencies import ApiContainer
     from backend.application.create_batch import CreateGenerationBatch
@@ -207,6 +243,10 @@ def make_api_container():
     )
     from backend.application.queries import FoundationQueries
     from backend.application.register_source import RegisterSourceMedia
+    from backend.application.stream_events import (
+        StreamBatchEvents,
+        UnitOfWorkEventReader,
+    )
     from backend.config import Settings
 
     uows = InMemoryUnitOfWorkFactory()
@@ -220,4 +260,5 @@ def make_api_container():
         cancel_job=CancelJob(uows, clock),
         cancel_batch=CancelGenerationBatch(uows, clock),
         queries=FoundationQueries(uows),
+        event_stream=StreamBatchEvents(UnitOfWorkEventReader(uows)),
     )

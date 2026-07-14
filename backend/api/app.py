@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.api.dependencies import ApiContainer
 from backend.api.errors import install_exception_handlers
-from backend.api.routes import artifacts, batches, jobs, sources
+from backend.api.routes import artifacts, batches, events, jobs, sources
 from backend.observability import METRICS, log_http_request
 
 
@@ -56,4 +56,5 @@ def create_app(container: ApiContainer) -> FastAPI:
     app.include_router(batches.router, prefix="/v1")
     app.include_router(jobs.router, prefix="/v1")
     app.include_router(artifacts.router, prefix="/v1")
+    app.include_router(events.router, prefix="/v1")
     return app
