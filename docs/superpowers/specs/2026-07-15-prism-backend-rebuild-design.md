@@ -132,16 +132,20 @@ Clark 的 EDL（一段配一個 `effect_id` + 一個 `filter_id`）與 Anri 的�
 
 ### 5.3 濾鏡可行性（實測 Clark 的 100 支）
 
-濾鏡要成為「有起訖時間的塊」，取決於該 ffmpeg filter 是否支援 timeline `enable=`。已用 `ffmpeg -filters` 的 `T` flag 逐一實測：
+濾鏡要成為「有起訖時間的塊」，取決於該 ffmpeg filter 是否支援 timeline `enable=`。已用 `ffmpeg -filters` 的 `T` flag 逐一實測。分類依據是 catalog 自帶的 `needs_face` / `retime` flag，加上 vf 字串中是否含不支援 timeline 或會改變時長的 filter：
 
 | 類別 | 支數 | 家族 | 真正的 blocker | 處理方式 |
 |---|---|---|---|---|
-| **A：可直接當時間塊** | **44** | color 40 + rhythm 4 | 無 | `enable='between(t,s,e)'` 直接生效 |
+| **A：可直接當時間塊** | **48** | color 40 + rhythm 8 | 無 | `enable='between(t,s,e)'` 直接生效 |
 | **B：需 split+overlay 繞道** | **10** | rhythm 10 | `crop`/`scale` 不支援 timeline | `split → 套 vf → overlay(enable=)`，技術上可解 |
-| **C：retime，排除** | **16** | rhythm 16 | 會改變時長 | 違反 §4 硬不變量，不進 catalog |
+| **C：retime，排除** | **12** | rhythm 12 | 會改變時長 | 違反 §4 硬不變量，不進 catalog |
 | **D：缺人臉偵測，排除** | **30** | face 30 | **無人臉座標可填** | 不進 catalog |
 
-實測確認 `eq`、`curves`、`negate`、`colorbalance`、`colorchannelmixer`、`hue`、`vignette`、`gblur`、`noise` **全部支援 timeline enable**；`crop`、`scale`、`setpts` 不支援。
+**支援 timeline enable（實測）**：`eq`、`hue`、`curves`、`negate`、`colorbalance`、`colorchannelmixer`、`noise`、`gblur`、`vignette`、`lenscorrection`、`hflip`、`rotate`、`tblend`、`tmix`、`lagfun`、`pixelize`、`geq`。
+
+**不支援**：`crop`、`scale`、`setpts`、`reverse`、`minterpolate`、`select`、`tpad`。
+
+**只有真正改變時長的 filter 才屬 C 類**：`setpts` / `reverse` / `minterpolate` / `select` / `tpad`。`tblend` / `tmix` / `lagfun` 是 frame blending，**不改變時長且支援 timeline** —— 鬼影殘留、亮部殘影、拖影軌跡、時間回聲這四支屬於 A 類，可直接使用。
 
 **D 類與 B 類的 blocker 不同，不可混為一談。** `face` 家族的 vf 形如 `crop={fw}:{fh}:{fx}:{fy},scale=1920:1080` —— `{fx}{fy}{fw}{fh}` 是**人臉座標的佔位符**。即使解決了 timeline enable 的技術問題，沒有人臉偵測就填不出這些值；它缺的是一整個能力，不是繞道就能用。Clark 自己也卡在這裡（`render_angle` 從未傳入 `face_box`）。前端的 filter family 也沒有 `face` 分類。
 
@@ -218,7 +222,7 @@ GET  /api/jobs/{id}                  → {status, progress, detail}
 | 目錄 | 前端 mock | 後端實際提供 | 說明 |
 |---|---|---|---|
 | 花字模板 | 18 支 | **100 支** | Clark 的完整 catalog；需補標 `colorTag`（Clark 沒有這個欄位）。縮圖需以 `npx hyperframes` 預先烤成動圖，這是 Phase 1 的一次性成本 |
-| 濾鏡 | 10 支 | **54 支** | A 類 44 + B 類 10。C 類 16（retime）與 D 類 30（face）不提供。縮圖可用一張樣本幀套 `vf` 產生 |
+| 濾鏡 | 10 支 | **58 支** | A 類 48 + B 類 10。C 類 12（retime）與 D 類 30（face）不提供。縮圖可用一張樣本幀套 `vf` 產生 |
 | 畫面特效 | 12 支 | **7 支** | 5 支無素材（速度線／漏光／粒子／彩帶／閃亮碎片） |
 | 貼圖 | 12 支 | **12 支** | 沿用 Anri 的 12 支 OpenMoji（PNG 本身即縮圖）。前端 mock 的 `st-heart` 等 id 作廢，改用實際 OpenMoji id。前端 mock 中 Anri 沒有的（禮物盒／金幣／皇冠／箭頭／鈴鐺）可用 Anri 的 `tools/fetch_assets.py` 補下載（OpenMoji，CC BY-SA 4.0） |
 
