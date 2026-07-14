@@ -58,3 +58,21 @@ async def get_generation_batch(
     return present_batch_snapshot(
         await container.queries.get_batch_snapshot(batchId)
     )
+
+
+@router.post(
+    "/generation-batches/{batchId}/cancel",
+    response_model=BatchSnapshotResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def cancel_generation_batch(
+    batchId: str,
+    container: Container,
+    idempotency_key: IdempotencyKey,
+) -> BatchSnapshotResponse:
+    await container.cancel_batch.execute(
+        batchId, idempotency_key=idempotency_key
+    )
+    return present_batch_snapshot(
+        await container.queries.get_batch_snapshot(batchId)
+    )

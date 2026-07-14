@@ -200,6 +200,11 @@ class InMemoryUnitOfWorkFactory:
 def make_api_container():
     from backend.api.dependencies import ApiContainer
     from backend.application.create_batch import CreateGenerationBatch
+    from backend.application.job_control import (
+        CancelGenerationBatch,
+        CancelJob,
+        RetryJob,
+    )
     from backend.application.queries import FoundationQueries
     from backend.application.register_source import RegisterSourceMedia
     from backend.config import Settings
@@ -211,5 +216,8 @@ def make_api_container():
         settings=Settings(_env_file=None),
         register_source=RegisterSourceMedia(uows, ids, clock),
         create_batch=CreateGenerationBatch(uows, ids, clock),
+        retry_job=RetryJob(uows, ids, clock),
+        cancel_job=CancelJob(uows, clock),
+        cancel_batch=CancelGenerationBatch(uows, clock),
         queries=FoundationQueries(uows),
     )

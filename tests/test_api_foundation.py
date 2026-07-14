@@ -127,6 +127,52 @@ class FoundationApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(422, response.status_code)
         self.assertEqual("request_validation_error", response.json()["code"])
 
+    async def test_job_and_batch_control_routes_require_keys_and_return_snapshots(
+        self,
+    ) -> None:
+        source = await self.create_source("control-source")
+        created_response = await self.client.post(
+            "/v1/generation-batches",
+            headers={"Idempotency-Key": "control-batch"},
+            json={"sourceMediaId": source["sourceMediaId"]},
+        )
+        created = created_response.json()
+        snapshot = (
+            await self.client.get(
+                f'/v1/generation-batches/{created["batchId"]}'
+            )
+        ).json()
+        variant = next(job for job in snapshot["jobs"] if job["jobType"] == "variant")
+
+        missing_key = await self.client.post(
+            f'/v1/jobs/{variant["jobId"]}/cancel'
+        )
+        self.assertEqual(422, missing_key.status_code)
+        canceled = await self.client.post(
+            f'/v1/jobs/{variant["jobId"]}/cancel',
+            headers={"Idempotency-Key": "cancel-one"},
+        )
+        self.assertEqual(202, canceled.status_code, canceled.text)
+        self.assertEqual("canceled", canceled.json()["state"])
+
+        invalid_retry = await self.client.post(
+            f'/v1/jobs/{snapshot["jobs"][0]["jobId"]}/retry',
+            headers={"Idempotency-Key": "invalid-retry"},
+        )
+        self.assertEqual(409, invalid_retry.status_code)
+        self.assertEqual(
+            "invalid_job_transition", invalid_retry.json()["code"]
+        )
+
+        batch_cancel = await self.client.post(
+            f'/v1/generation-batches/{created["batchId"]}/cancel',
+            headers={"Idempotency-Key": "cancel-all"},
+        )
+        self.assertEqual(202, batch_cancel.status_code, batch_cancel.text)
+        self.assertTrue(
+            all(job["state"] == "canceled" for job in batch_cancel.json()["jobs"])
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
