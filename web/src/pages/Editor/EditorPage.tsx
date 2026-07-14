@@ -55,6 +55,8 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
           selection={e.selection}
           onSelect={e.select}
           onSetPlayhead={e.setPlayhead}
+          onAddTextTrack={(kind) => e.dispatch({ type: "addTextTrack", kind })}
+          onRemoveTextTrack={(trackId) => e.dispatch({ type: "removeTextTrack", trackId })}
         />
       </section>
     </div>

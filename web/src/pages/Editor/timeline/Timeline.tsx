@@ -4,6 +4,9 @@ import { fmtClock } from "../../../lib/format";
 import { useTimelineView } from "./useTimelineView";
 import { t2x, x2t } from "./geometry";
 import { VideoTrack } from "./VideoTrack";
+import { TextTrack } from "./TextTrack";
+import { StickerTrack } from "./StickerTrack";
+import { VfxTrack } from "./VfxTrack";
 import styles from "./Timeline.module.css";
 
 type Props = {
@@ -13,6 +16,8 @@ type Props = {
   selection: Selection[];
   onSelect: (sel: Selection[], additive: boolean) => void;
   onSetPlayhead: (t: number) => void;
+  onAddTextTrack: (kind: "subtitle" | "fancy") => void;
+  onRemoveTextTrack: (trackId: string) => void;
 };
 
 const TICK_STEPS = [0.5, 1, 2, 5, 10, 15, 30, 60];
@@ -22,7 +27,16 @@ function tickStep(span: number, width: number) {
   return TICK_STEPS[TICK_STEPS.length - 1];
 }
 
-export function Timeline({ clip, total, playhead, selection, onSelect, onSetPlayhead }: Props) {
+export function Timeline({
+  clip,
+  total,
+  playhead,
+  selection,
+  onSelect,
+  onSetPlayhead,
+  onAddTextTrack,
+  onRemoveTextTrack,
+}: Props) {
   const lanesRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
   const { view, zoomAt, scrollBy, fitAll, zoomIn, zoomOut } = useTimelineView(total);
@@ -83,6 +97,27 @@ export function Timeline({ clip, total, playhead, selection, onSelect, onSetPlay
         <div className={styles.names}>
           <div className={styles.rulerCell} />
           <div className={styles.nameCell}>video</div>
+          {clip.textTracks.map((t) => (
+            <div key={t.id} className={styles.nameCell}>
+              <span>word · {t.kind === "subtitle" ? "字幕" : "花字"}</span>
+              {clip.textTracks.length > 1 && (
+                <button
+                  type="button"
+                  className={styles.addTrack}
+                  onClick={() => onRemoveTextTrack(t.id)}
+                  title="刪除此文字軌"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          ))}
+          <div className={styles.nameCell}>
+            <button type="button" className={styles.addTrack} onClick={() => onAddTextTrack("subtitle")}>＋字幕軌</button>
+            <button type="button" className={styles.addTrack} onClick={() => onAddTextTrack("fancy")}>＋花字軌</button>
+          </div>
+          <div className={styles.nameCell}>sticker</div>
+          <div className={styles.nameCell}>VFX</div>
         </div>
 
         <div className={styles.lanes} ref={lanesRef}>
@@ -103,6 +138,18 @@ export function Timeline({ clip, total, playhead, selection, onSelect, onSetPlay
 
           <div className={styles.lane}>
             <VideoTrack clip={clip} view={view} width={width} selection={selection} onSelect={onSelect} />
+          </div>
+          {clip.textTracks.map((t) => (
+            <div key={t.id} className={styles.lane}>
+              <TextTrack track={t} view={view} width={width} selection={selection} onSelect={onSelect} />
+            </div>
+          ))}
+          <div className={styles.lane} />
+          <div className={styles.lane}>
+            <StickerTrack clip={clip} view={view} width={width} selection={selection} onSelect={onSelect} />
+          </div>
+          <div className={styles.lane}>
+            <VfxTrack clip={clip} view={view} width={width} selection={selection} onSelect={onSelect} />
           </div>
 
           <div className={styles.playhead} style={{ left: phX }}>
