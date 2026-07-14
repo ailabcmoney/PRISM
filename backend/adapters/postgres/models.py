@@ -14,7 +14,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 class Base(DeclarativeBase):
@@ -54,6 +54,7 @@ class GenerationBatchRecord(Base):
     analysis_config: Mapped[dict[str, Any]] = mapped_column(JSONB)
     editorial_config: Mapped[dict[str, Any]] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    source: Mapped[SourceMediaRecord] = relationship()
 
 
 class JobRecord(Base):
@@ -83,6 +84,7 @@ class JobRecord(Base):
     canceled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    batch: Mapped[GenerationBatchRecord] = relationship()
 
 
 class AnalysisRunRecord(Base):
@@ -98,6 +100,8 @@ class AnalysisRunRecord(Base):
     config_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB)
     stage_job_ids: Mapped[list[str]] = mapped_column(JSONB)
     output_artifact_ids: Mapped[list[str]] = mapped_column(JSONB)
+    batch: Mapped[GenerationBatchRecord] = relationship()
+    job: Mapped[JobRecord] = relationship()
 
 
 class JobAttemptRecord(Base):
@@ -113,6 +117,7 @@ class JobAttemptRecord(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     outcome: Mapped[str | None] = mapped_column(String(40))
     error: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    job: Mapped[JobRecord] = relationship()
 
 
 class JobEventRecord(Base):
@@ -131,6 +136,8 @@ class JobEventRecord(Base):
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     schema_version: Mapped[str] = mapped_column(String(100))
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    batch: Mapped[GenerationBatchRecord] = relationship()
+    job: Mapped[JobRecord | None] = relationship()
 
 
 class ArtifactRecord(Base):
@@ -154,6 +161,8 @@ class ArtifactRecord(Base):
     lifecycle: Mapped[str] = mapped_column(String(40), index=True)
     retention_class: Mapped[str] = mapped_column(String(80), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    producer_job: Mapped[JobRecord] = relationship()
+    producer_attempt: Mapped[JobAttemptRecord | None] = relationship()
 
 
 class OutboxMessageRecord(Base):
@@ -175,6 +184,8 @@ class OutboxMessageRecord(Base):
     delivered_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), index=True
     )
+    batch: Mapped[GenerationBatchRecord] = relationship()
+    job: Mapped[JobRecord] = relationship()
 
 
 class IdempotencyRecord(Base):
