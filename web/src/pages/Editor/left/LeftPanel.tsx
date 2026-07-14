@@ -45,7 +45,11 @@ export function LeftPanel({ clips, clipId, onSelectClip }: Props) {
                 className={`${styles.card} ${on ? styles.on : ""}`}
                 onClick={() => onSelectClip(c.id)}
               >
-                <span className={styles.dot}>✨</span>
+                <span className={styles.dot}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+                  </svg>
+                </span>
                 <span className={styles.meta}>
                   <span className={styles.name}>{c.title}</span>
                   <span className={styles.sub}>
