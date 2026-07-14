@@ -201,7 +201,7 @@ export function Timeline({
                 width={width}
                 selection={selection}
                 onBlockPointerDown={drag.onBlockPointerDown}
-                onDropAsset={(assetId, start) => dispatch({ type: "addItem", trackKind: tr.kind, assetId, start })}
+                onDropAsset={(assetId, start) => dispatch({ type: "addItem", trackId: tr.id, assetId, start })}
               />
             </div>
           ))}

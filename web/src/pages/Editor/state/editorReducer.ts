@@ -6,7 +6,6 @@ import type {
   TextItem,
   TextSpan,
   TextStyle,
-  Track,
   TrackItem,
   TrackKind,
   VfxItem,
@@ -21,7 +20,7 @@ export type EditorAction =
   | { type: "resizeItem"; sel: Selection; edge: "start" | "end"; timeSec: number }
   | { type: "deleteSelection"; selection: Selection[] }
   | { type: "moveItemToTrack"; sel: Selection; toTrackId: string }
-  | { type: "addItem"; trackKind: TrackKind; assetId: string; start: number }
+  | { type: "addItem"; trackId: string; assetId: string; start: number }
   // text
   | { type: "setTextContent"; sel: Selection; text: string }
   | { type: "setTextStyle"; sel: Selection; patch: Partial<TextStyle> }
@@ -213,28 +212,17 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
     }
 
     case "addItem": {
+      const target = clip.tracks.find((tr) => tr.id === action.trackId);
+      if (!target || target.locked) return clip;
+
       const total = totalDur(clip);
       const start = clamp(action.start, 0, Math.max(0, total - 2));
       const end = Math.min(total, start + 2);
       const ids = allIds(clip);
 
-      let tracks: Track[] = clip.tracks;
-      let target = tracks.find((tr) => tr.kind === action.trackKind);
-      if (!target) {
-        target = {
-          id: uid(`${clip.id}-tk-${action.trackKind}`, ids),
-          kind: action.trackKind,
-          hidden: false,
-          locked: false,
-          items: [],
-        };
-        tracks = [...tracks, target];
-        ids.push(target.id);
-      }
-
-      const itemId = uid(`${clip.id}-${action.trackKind}`, ids);
+      const itemId = uid(`${clip.id}-${target.kind}`, ids);
       let item: TrackItem;
-      switch (action.trackKind) {
+      switch (target.kind) {
         case "text":
           item = { id: itemId, kind: "text", start, end, text: "新文字", x: 50, y: 50, style: DEFAULT_TEXT_STYLE, spans: [] };
           break;
@@ -250,7 +238,7 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
       }
 
       const targetId = target.id;
-      return { ...clip, tracks: tracks.map((tr) => (tr.id === targetId ? { ...tr, items: [...tr.items, item] } : tr)) };
+      return { ...clip, tracks: clip.tracks.map((tr) => (tr.id === targetId ? { ...tr, items: [...tr.items, item] } : tr)) };
     }
 
     case "setTextContent":
