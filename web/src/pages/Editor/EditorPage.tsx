@@ -7,6 +7,7 @@ import { Splitter } from "./layout/Splitter";
 import { TopBar } from "./TopBar";
 import { Preview } from "./Preview";
 import { LeftPanel } from "./left/LeftPanel";
+import { Timeline } from "./timeline/Timeline";
 import styles from "./EditorPage.module.css";
 
 const NARROW_QUERY = "(max-width: 1100px)";
@@ -100,7 +101,19 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
       </div>
       <Splitter orientation="horizontal" onDrag={onDragTimeline} />
       <section className={styles.timeline} style={{ height: timelineH }}>
-        <div className={styles.placeholder}>時間軸</div>
+        <Timeline
+          clip={e.clip}
+          total={e.total}
+          playhead={e.playhead}
+          selection={e.selection}
+          onSelect={e.select}
+          onSetPlayhead={e.setPlayhead}
+          dispatch={e.dispatch}
+          canUndo={e.canUndo}
+          canRedo={e.canRedo}
+          onUndo={e.undo}
+          onRedo={e.redo}
+        />
       </section>
     </div>
   );
