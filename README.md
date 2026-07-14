@@ -53,9 +53,9 @@ URL。若要設定其他 repository，可傳入 `OWNER/REPO`：
 輸入值不會寫入 repo 或出現在命令列參數中；再次執行會取代既有的
 `PR_WEBHOOK_URL`。
 
-送出的 JSON 包含事件名稱、可直接顯示的訊息、repository、操作者與 Pull Request
-資訊。`event` 的值為 `pull_request.opened` 或 `pull_request.merged`；同一段通知文字也會
-放在 `message`、`text` 與 `content`，方便不同 webhook consumer 取用。
+目前 workflow 使用 Google Chat incoming webhook 的 message schema，送出的 JSON 只包含
+Google Chat 接受的 `text` 欄位；訊息文字包含事件、repository、Pull Request、操作者與
+連結。若改用其他 webhook provider，必須依該 provider 的 schema 調整 payload。
 
 ## 目錄
 
