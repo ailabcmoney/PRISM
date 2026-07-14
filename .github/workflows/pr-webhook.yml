@@ -1,0 +1,119 @@
+name: Pull request webhook
+
+on:
+  pull_request_target:
+    branches:
+      - main
+    types:
+      - opened
+      - closed
+
+# The workflow only reads the event payload. It intentionally does not check out
+# or execute code from the pull request.
+permissions: {}
+
+jobs:
+  notify:
+    if: >-
+      github.event.action == 'opened' ||
+      (github.event.action == 'closed' &&
+      github.event.pull_request.merged == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Send webhook notification
+        shell: bash
+        env:
+          WEBHOOK_URL: ${{ secrets.PR_WEBHOOK_URL }}
+          ACTION: ${{ github.event.action }}
+          ACTOR: ${{ github.actor }}
+          REPOSITORY: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
+          RUN_ID: ${{ github.run_id }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD: ${{ github.event.pull_request.head.ref }}
+          PR_CREATED_AT: ${{ github.event.pull_request.created_at }}
+          PR_MERGED_AT: ${{ github.event.pull_request.merged_at }}
+          PR_MERGED_BY: ${{ github.event.pull_request.merged_by.login }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${WEBHOOK_URL}" ]]; then
+            echo "::warning title=Webhook not configured::Set repository secret PR_WEBHOOK_URL to enable pull request notifications."
+            exit 0
+          fi
+
+          if [[ "${ACTION}" == "opened" ]]; then
+            event_name="pull_request.opened"
+            occurred_at="${PR_CREATED_AT}"
+            message="${REPOSITORY} PR #${PR_NUMBER} opened by ${PR_AUTHOR}: ${PR_TITLE} (${PR_URL})"
+          else
+            event_name="pull_request.merged"
+            occurred_at="${PR_MERGED_AT}"
+            message="${REPOSITORY} PR #${PR_NUMBER} merged by ${PR_MERGED_BY}: ${PR_TITLE} (${PR_URL})"
+          fi
+
+          payload="$(
+            jq -n \
+              --arg schema_version "1" \
+              --arg event "${event_name}" \
+              --arg message "${message}" \
+              --arg actor "${ACTOR}" \
+              --arg repository "${REPOSITORY}" \
+              --arg server_url "${SERVER_URL}" \
+              --arg run_id "${RUN_ID}" \
+              --argjson number "${PR_NUMBER}" \
+              --arg title "${PR_TITLE}" \
+              --arg url "${PR_URL}" \
+              --arg author "${PR_AUTHOR}" \
+              --arg base "${PR_BASE}" \
+              --arg head "${PR_HEAD}" \
+              --arg merged_by "${PR_MERGED_BY}" \
+              --arg occurred_at "${occurred_at}" \
+              '{
+                schema_version: $schema_version,
+                event: $event,
+                message: $message,
+                text: $message,
+                content: $message,
+                actor: $actor,
+                occurred_at: $occurred_at,
+                delivery: {
+                  source: "github-actions",
+                  run_id: $run_id
+                },
+                repository: {
+                  full_name: $repository,
+                  url: ($server_url + "/" + $repository)
+                },
+                pull_request: {
+                  number: $number,
+                  title: $title,
+                  url: $url,
+                  author: $author,
+                  base_branch: $base,
+                  head_branch: $head,
+                  merged_by: (if $merged_by == "" then null else $merged_by end)
+                }
+              }'
+          )"
+
+          curl \
+            --fail-with-body \
+            --silent \
+            --show-error \
+            --connect-timeout 10 \
+            --max-time 30 \
+            --retry 2 \
+            --retry-delay 2 \
+            --retry-all-errors \
+            --header "Content-Type: application/json" \
+            --header "User-Agent: PRISM-GitHub-Actions" \
+            --header "X-PRISM-Event: ${event_name}" \
+            --data-binary "${payload}" \
+            "${WEBHOOK_URL}"
