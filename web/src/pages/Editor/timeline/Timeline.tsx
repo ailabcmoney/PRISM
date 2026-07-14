@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import type { Clip, Selection } from "../../../types";
 import type { EditorAction } from "../state/editorReducer";
 import { fmtClock } from "../../../lib/format";
@@ -65,8 +66,43 @@ export function Timeline({
   const lanesRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
   const [trackH, setTrackH] = useState(DEFAULT_TRACK_H);
+  const [scrubbing, setScrubbing] = useState(false);
   const { view, zoomAt, scrollBy, fitAll, zoomIn, zoomOut } = useTimelineView(total);
   const drag = useDragEdit({ clip, view, width, playhead, selection, onSelect, dispatch });
+
+  // Playhead scrubbing: shared by the ruler (click-and-drag) and the playhead's own hit area
+  // (grab-the-rod). Both read the current x against .lanes' own bounding box, not their own —
+  // once a pointer is captured, drag events keep firing on the capturing element even far
+  // outside its visual bounds, so .lanes is the one stable reference frame for the math.
+  const scrubTo = useCallback(
+    (clientX: number) => {
+      const rect = lanesRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const x = clientX - rect.left;
+      onSetPlayhead(Math.max(0, Math.min(total, x2t(x, view, width))));
+    },
+    [onSetPlayhead, total, view, width],
+  );
+
+  const onScrubPointerDown = useCallback(
+    (ev: ReactPointerEvent<HTMLDivElement>) => {
+      if (ev.button !== 0) return;
+      // Stop this from bubbling to .lanes' onPointerDown, which would otherwise also start a
+      // marquee selection (see useDragEdit.onLanePointerDown).
+      ev.stopPropagation();
+      ev.currentTarget.setPointerCapture(ev.pointerId);
+      setScrubbing(true);
+      scrubTo(ev.clientX);
+    },
+    [scrubTo],
+  );
+
+  const onScrubPointerMove = useCallback((ev: ReactPointerEvent<HTMLDivElement>) => scrubTo(ev.clientX), [scrubTo]);
+
+  const onScrubPointerUp = useCallback((ev: ReactPointerEvent<HTMLDivElement>) => {
+    ev.currentTarget.releasePointerCapture?.(ev.pointerId);
+    setScrubbing(false);
+  }, []);
 
   useLayoutEffect(() => {
     const el = lanesRef.current;
@@ -180,10 +216,9 @@ export function Timeline({
           <div
             className={styles.ruler}
             style={{ height: RULER_H }}
-            onClick={(ev) => {
-              const x = ev.clientX - ev.currentTarget.getBoundingClientRect().left;
-              onSetPlayhead(Math.max(0, Math.min(total, x2t(x, view, width))));
-            }}
+            onPointerDown={onScrubPointerDown}
+            onPointerMove={onScrubPointerMove}
+            onPointerUp={onScrubPointerUp}
           >
             {ticks.map((t) => (
               <span key={t}>
@@ -242,8 +277,17 @@ export function Timeline({
           {/* Spans the full scrollable content height (ruler through the last track), not just
               the visible viewport — see Timeline.module.css .playhead for why this only works
               when .lanes itself has no overflow of its own and .body owns the scrollbar. */}
-          <div className={styles.playhead} style={{ left: phX }}>
+          <div className={`${styles.playhead} ${scrubbing ? styles.scrubbing : ""}`} style={{ left: phX }}>
             <div className={styles.knob} />
+            {/* Transparent, wider-than-the-line hit area so the rod is easy to grab without
+                stealing pointer events from the blocks underneath (.playhead itself stays
+                pointer-events: none). */}
+            <div
+              className={styles.hitArea}
+              onPointerDown={onScrubPointerDown}
+              onPointerMove={onScrubPointerMove}
+              onPointerUp={onScrubPointerUp}
+            />
           </div>
         </div>
       </div>
