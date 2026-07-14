@@ -4,6 +4,8 @@ import { TopBar } from "./TopBar";
 import { Preview } from "./Preview";
 import { Timeline } from "./timeline/Timeline";
 import { AssetLibrary } from "./library/AssetLibrary";
+import { InspectorPanel } from "./inspector/InspectorPanel";
+import { FILTER_ASSETS } from "../../mock";
 import styles from "./EditorPage.module.css";
 
 export function EditorPage() {
@@ -22,6 +24,15 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
     );
   }
 
+  // Re-roll: reassign every segment's filter (the closest analogue in the new model).
+  const reroll = () => {
+    if (!e.clip) return;
+    e.clip.segments.forEach((seg, i) => {
+      const f = FILTER_ASSETS[(i * 3 + Math.floor(performance.now())) % FILTER_ASSETS.length];
+      e.dispatch({ type: "setSegmentFilter", segId: seg.id, filterId: f.id });
+    });
+  };
+
   return (
     <div className={styles.page}>
       <TopBar
@@ -29,7 +40,7 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
         clips={e.clips}
         clipId={e.clip.id}
         onSelectClip={e.selectClip}
-        onReroll={() => {}}
+        onReroll={reroll}
       />
       <div className={styles.workspace}>
         <aside className={styles.left}>
@@ -45,7 +56,7 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
           />
         </main>
         <aside className={styles.right}>
-          <div className={styles.placeholder}>濾鏡 ＋ 文字面板</div>
+          <InspectorPanel clip={e.clip} selection={e.selection} onDispatch={e.dispatch} onSelect={e.select} />
         </aside>
       </div>
       <section className={styles.timeline}>
