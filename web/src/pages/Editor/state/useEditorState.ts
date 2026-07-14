@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Clip, Selection, TrackKind } from "../../../types";
+import type { Clip, Selection, TextStyle, TrackKind } from "../../../types";
 import { clipsOf, findSession } from "../../../mock";
 import { editorReducer, type EditorAction } from "./editorReducer";
 import { canRedo, canUndo, createHistory, pushHistory, redo, undo, type History } from "./history";
@@ -80,7 +80,12 @@ export function useEditorState(sessionId: string, initialClipId: string) {
   // created — reducers stay pure and dispatch returns void — so we run it here against the
   // current clip to diff the track's item ids before/after.
   const addAssetItem = useCallback(
-    (kind: TrackKind, assetId: string, start: number, opts?: { text?: string; x?: number; y?: number }) => {
+    (
+      kind: TrackKind,
+      assetId: string,
+      start: number,
+      opts?: { text?: string; x?: number; y?: number; style?: Partial<TextStyle> },
+    ) => {
       const cur = clips.find((c) => c.id === clipId);
       if (!cur) return;
 
@@ -100,6 +105,7 @@ export function useEditorState(sessionId: string, initialClipId: string) {
         text: opts?.text,
         x: opts?.x,
         y: opts?.y,
+        style: opts?.style,
       });
       const added = nextClip.tracks.find((t) => t.id === trackId)?.items.find((i) => !beforeIds.has(i.id));
       // The track may have no free gap left (editorReducer's addItem returns the clip unchanged
@@ -116,7 +122,7 @@ export function useEditorState(sessionId: string, initialClipId: string) {
   );
 
   const addTextItem = useCallback(
-    (text: string, start: number) => addAssetItem("text", "", start, { text }),
+    (text: string, start: number, style?: Partial<TextStyle>) => addAssetItem("text", "", start, { text, style }),
     [addAssetItem],
   );
 

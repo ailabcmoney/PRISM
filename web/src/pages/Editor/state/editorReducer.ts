@@ -20,7 +20,16 @@ export type EditorAction =
   | { type: "resizeItem"; sel: Selection; edge: "start" | "end"; timeSec: number }
   | { type: "deleteSelection"; selection: Selection[] }
   | { type: "moveItemToTrack"; sel: Selection; toTrackId: string }
-  | { type: "addItem"; trackId: string; assetId: string; start: number; text?: string; x?: number; y?: number }
+  | {
+      type: "addItem";
+      trackId: string;
+      assetId: string;
+      start: number;
+      text?: string;
+      x?: number;
+      y?: number;
+      style?: Partial<TextStyle>;
+    }
   // text
   | { type: "setTextContent"; sel: Selection; text: string }
   | { type: "setTextStyle"; sel: Selection; patch: Partial<TextStyle> }
@@ -44,7 +53,7 @@ export type EditorAction =
   | { type: "toggleTrackHidden"; trackId: string }
   | { type: "toggleTrackLocked"; trackId: string };
 
-const DEFAULT_TEXT_STYLE: TextStyle = {
+export const DEFAULT_TEXT_STYLE: TextStyle = {
   templateId: null,
   fontFamily: "Noto Sans TC",
   fontSize: 24,
@@ -259,7 +268,11 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
       const itemId = uid(`${clip.id}-${target.kind}`, ids);
       let item: TrackItem;
       switch (target.kind) {
-        case "text":
+        case "text": {
+          // Same clamping rule as setTextStyle's patch, applied here since an add can also carry
+          // a caller-supplied scale override (see StyleTab's pre-add style picker).
+          const stylePatch = { ...action.style };
+          if (stylePatch.scale !== undefined) stylePatch.scale = clamp(stylePatch.scale, 40, 150);
           item = {
             id: itemId,
             kind: "text",
@@ -268,10 +281,11 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
             text: action.text ?? "新文字",
             x: 50,
             y: 50,
-            style: DEFAULT_TEXT_STYLE,
+            style: { ...DEFAULT_TEXT_STYLE, ...stylePatch },
             spans: [],
           };
           break;
+        }
         case "sticker": {
           // A drop straight onto the preview stage carries its own x/y (where the pointer let
           // go); anything else (drag onto a timeline lane, etc.) falls back to dead center.

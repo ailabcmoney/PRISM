@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Clip, Selection } from "../../../types";
+import type { Clip, Selection, TextStyle } from "../../../types";
 import type { EditorAction } from "../state/editorReducer";
 import { findItem } from "../state/derive";
 import { TextTab } from "./TextTab";
@@ -26,8 +26,9 @@ export type TabProps = {
   playhead: number;
   dispatch: (a: EditorAction) => void;
   onSelect: (sel: Selection[], additive: boolean) => void;
-  /** Add a text item at `start` (creating a text track if needed) and select it. Used by 樣式's "新增文字". */
-  addTextItem: (text: string, start: number) => void;
+  /** Add a text item at `start` (creating a text track if needed) and select it. `style` overrides
+   *  the reducer's defaults. Used by 樣式's "新增文字". */
+  addTextItem: (text: string, start: number, style?: Partial<TextStyle>) => void;
 };
 
 type Props = TabProps;
