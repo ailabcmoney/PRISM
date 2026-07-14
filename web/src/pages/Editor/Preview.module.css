@@ -16,6 +16,12 @@
   inset: 0;
 }
 
+/* Same role as .base, current name used by the track-model Preview (Task 3+). */
+.surface {
+  position: absolute;
+  inset: 0;
+}
+
 /* Overlay layer: sibling of the filtered base, deliberately unfiltered so vignette,
    badges, chat, fx text and subtitles never get color-shifted by the active filter. */
 .overlays {

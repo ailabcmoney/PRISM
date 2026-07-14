@@ -1,10 +1,7 @@
 import { useParams, Link } from "react-router-dom";
-import { useEditorState } from "./useEditorState";
+import { useEditorState } from "./state/useEditorState";
 import { TopBar } from "./TopBar";
-import { ClipBin } from "./ClipBin";
 import { Preview } from "./Preview";
-import { Inspector } from "./Inspector";
-import { Timeline } from "./Timeline";
 import styles from "./EditorPage.module.css";
 
 export function EditorPage() {
@@ -30,17 +27,15 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
         clips={e.clips}
         clipId={e.clip.id}
         onSelectClip={e.selectClip}
-        onReroll={e.reroll}
+        onReroll={() => {}}
       />
       <div className={styles.workspace}>
         <aside className={styles.left}>
-          <ClipBin session={e.session} clips={e.clips} clipId={e.clip.id} onSelectClip={e.selectClip} />
+          <div className={styles.placeholder}>素材庫</div>
         </aside>
         <main className={styles.center}>
           <Preview
-            seg={e.seg}
-            segIndex={e.segIndex}
-            segCount={e.clip.segments.length}
+            clip={e.clip}
             total={e.total}
             playhead={e.playhead}
             playing={e.playing}
@@ -48,23 +43,11 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
           />
         </main>
         <aside className={styles.right}>
-          <Inspector
-            seg={e.seg}
-            segIndex={e.segIndex}
-            segCount={e.clip.segments.length}
-            onPatch={e.patchSeg}
-            onDelete={e.deleteSeg}
-          />
+          <div className={styles.placeholder}>濾鏡 ＋ 文字面板</div>
         </aside>
       </div>
       <section className={styles.timeline}>
-        <Timeline
-          segs={e.clip.segments}
-          selId={e.seg.id}
-          playhead={e.playhead}
-          total={e.total}
-          onSelectSeg={e.selectSeg}
-        />
+        <div className={styles.placeholder}>時間軸（總長 {e.total.toFixed(1)}s）</div>
       </section>
     </div>
   );
