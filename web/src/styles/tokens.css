@@ -1,0 +1,62 @@
+/* Design tokens from the highlight-editor handoff. Single source of truth for colors. */
+:root {
+  /* surfaces */
+  --bg: #0b0d13;
+  --panel: #0e1017;
+  --card: #12141d;
+  --input-bg: #0b0d13;
+
+  /* lines */
+  --line: #1c202b;
+  --line-thin: #161a23;
+  --line-soft: #1c2030;
+  --border-control: #262c3a;
+
+  /* text */
+  --text: #e9ecf5;
+  --text-2: #9aa3b8;
+  --text-3: #7c8598;
+  --text-4: #6b7488;
+  --text-5: #5a6276;
+
+  /* accent (single purple; replaces the handoff's per-angle color system) */
+  --accent: #a855f7;
+  --accent-on: #fff;
+  --accent-07: rgba(168, 85, 247, 0.07);
+  --accent-10: rgba(168, 85, 247, 0.10);
+  --accent-11: rgba(168, 85, 247, 0.11);
+  --accent-14: rgba(168, 85, 247, 0.14);
+  --accent-16: rgba(168, 85, 247, 0.16);
+  --accent-18: rgba(168, 85, 247, 0.18);
+  --accent-24: rgba(168, 85, 247, 0.24);
+  --accent-25: rgba(168, 85, 247, 0.25);
+  --accent-28: rgba(168, 85, 247, 0.28);
+  --accent-40: rgba(168, 85, 247, 0.40);
+  --accent-45: rgba(168, 85, 247, 0.45);
+  --accent-50: rgba(168, 85, 247, 0.50);
+  --accent-55: rgba(168, 85, 247, 0.55);
+  --accent-60: rgba(168, 85, 247, 0.60);
+  --accent-70: rgba(168, 85, 247, 0.70);
+
+  /* semantic */
+  --danger-fg: #ff8fa3;
+  --danger-line: #4a2530;
+  --live-dot: #ff3b5c;
+  --chat-user: #c9a9ff;
+
+  /* placeholder (video / avatar) */
+  --ph-bg: #171a24;
+  --ph-stripe-a: #1c2133;
+  --ph-stripe-b: #161a28;
+  --ph-icon: #4c5468;
+
+  /* type */
+  --font-ui: "Noto Sans TC", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* layout */
+  --topbar-h: 58px;
+  --editor-left-w: 236px;
+  --editor-right-w: 344px;
+  --timeline-h: 250px;
+}
