@@ -1,0 +1,42 @@
+.ph {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--ph-bg);
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--ph-stripe-a) 0 22px,
+    var(--ph-stripe-b) 22px 44px
+  );
+  transition: filter .25s;
+}
+
+.r169 { aspect-ratio: 16 / 9; }
+.r916 { aspect-ratio: 9 / 16; }
+.fill { width: 100%; height: 100%; }
+
+.tint {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.playDisc {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, .5);
+  backdrop-filter: blur(3px);
+  border: 1px solid rgba(255, 255, 255, .22);
+  color: rgba(255, 255, 255, .85);
+}
