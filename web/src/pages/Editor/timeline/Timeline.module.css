@@ -38,7 +38,14 @@
 .names { width: 132px; flex: none; border-right: 1px solid var(--line-thin); background: var(--panel); }
 .rulerCell { border-bottom: 1px solid var(--line-thin); }
 
-.lanes { flex: 1; min-width: 0; position: relative; }
+/* align-self: flex-start opts .lanes out of .body's default align-items: stretch. Without it,
+   .lanes' own box is forced to .body's *visible* cross size instead of its actual content size
+   (ruler + every track row); once that content is taller than the visible panel — the normal
+   case with several tracks — the box falls short of the real content height even though the
+   content keeps painting past it via .lanes' own overflow: visible. That box height is exactly
+   what .playhead's top:0/bottom:0 resolves against (see below), so the shortfall used to leave
+   the playhead's rod ungrabbable — and its line invisible — over every track past that cutoff. */
+.lanes { flex: 1; min-width: 0; position: relative; align-self: flex-start; }
 .ruler { position: relative; border-bottom: 1px solid var(--line-thin); }
 .tick { position: absolute; top: 4px; font-family: var(--font-mono); font-size: 10px; color: var(--text-5); }
 .tickLine { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line-thin); }
@@ -46,9 +53,10 @@
 .lane { border-bottom: 1px solid var(--line-thin); position: relative; }
 
 /* top:0/bottom:0 resolve against the containing block's own box height. Because .lanes has no
-   overflow of its own (see .body), that height is its full content height — ruler + every
-   track row — not just the visible viewport, so this line always reaches the last track's
-   bottom edge and scrolls together with the rest of .body's content. */
+   overflow of its own (see .body) and opts out of .body's stretch sizing (see .lanes'
+   align-self above), that height is its full content height — ruler + every track row — not
+   just the visible viewport, so this line always reaches the last track's bottom edge and
+   scrolls together with the rest of .body's content. */
 .playhead {
   position: absolute;
   top: 0;
