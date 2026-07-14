@@ -244,11 +244,18 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
     case "setTextContent":
       return mapTrackItem(clip, action.sel, isText, (i) => ({ ...i, text: action.text }));
 
-    case "setTextStyle":
-      return mapTrackItem(clip, action.sel, isText, (i) => ({ ...i, style: { ...i.style, ...action.patch } }));
+    case "setTextStyle": {
+      const patch = { ...action.patch };
+      if (patch.scale !== undefined) patch.scale = clamp(patch.scale, 40, 150);
+      return mapTrackItem(clip, action.sel, isText, (i) => ({ ...i, style: { ...i.style, ...patch } }));
+    }
 
     case "setTextPosition":
-      return mapTrackItem(clip, action.sel, isText, (i) => ({ ...i, x: action.x, y: action.y }));
+      return mapTrackItem(clip, action.sel, isText, (i) => ({
+        ...i,
+        x: clamp(action.x, 0, 100),
+        y: clamp(action.y, 0, 100),
+      }));
 
     case "addSpan": {
       const newSpan = action.span;
@@ -274,13 +281,17 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
       };
 
     case "setStickerPosition":
-      return mapTrackItem(clip, action.sel, isSticker, (i) => ({ ...i, x: action.x, y: action.y }));
+      return mapTrackItem(clip, action.sel, isSticker, (i) => ({
+        ...i,
+        x: clamp(action.x, 0, 100),
+        y: clamp(action.y, 0, 100),
+      }));
 
     case "setStickerScale":
-      return mapTrackItem(clip, action.sel, isSticker, (i) => ({ ...i, scale: action.scale }));
+      return mapTrackItem(clip, action.sel, isSticker, (i) => ({ ...i, scale: clamp(action.scale, 40, 150) }));
 
     case "setVfxIntensity":
-      return mapTrackItem(clip, action.sel, isVfx, (i) => ({ ...i, intensity: action.intensity }));
+      return mapTrackItem(clip, action.sel, isVfx, (i) => ({ ...i, intensity: clamp(action.intensity, 40, 150) }));
 
     case "setFilterAsset":
       return mapTrackItem(clip, action.sel, isFilter, (i) => ({ ...i, filterId: action.filterId }));
