@@ -115,6 +115,18 @@ class ArtifactMetadataResponse(ApiModel):
     created_at: datetime
 
 
+class EventEnvelope(ApiModel):
+    """JSON payload carried by one persisted Server-Sent Event frame."""
+
+    event_id: int = Field(gt=0)
+    event_type: str = Field(min_length=1)
+    batch_id: str = Field(min_length=1)
+    job_id: str | None
+    occurred_at: datetime
+    schema_version: str = "prism.job-event/1"
+    payload: dict[str, Any]
+
+
 class ErrorResponse(ApiModel):
     schema_version: str = "prism.error/1"
     code: str

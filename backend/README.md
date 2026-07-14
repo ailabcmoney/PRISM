@@ -1,4 +1,47 @@
-# Backend editable-highlight core
+# PRISM backend
+
+目前後端包含兩個可獨立執行的部分：
+
+- Foundation API／Worker：把一個 Source 建成一個 GenerationBatch、一次共用 Analysis 與
+  九個固定角度 × 平台 Variant Job，並以 PostgreSQL 保存 Job、事件、outbox 與 artifact
+  metadata。
+- Editable-highlight core：既有的本機影片＋聊天室 Log deterministic vertical slice，輸出
+  可編輯 project JSON。
+
+## Foundation 本機啟動
+
+需要 Python 3.11+、[uv](https://docs.astral.sh/uv/) 與 Docker。啟動與驗證命令如下：
+
+```bash
+uv sync --dev
+docker compose up -d --wait postgres
+uv run alembic upgrade head
+uv run python -m backend api
+uv run python -m backend worker
+uv run python scripts/export-openapi.py contracts/openapi/prism-backend-v1.json
+uv run python -m unittest discover -s tests -v
+```
+
+API 預設在 `127.0.0.1:8000`，可用 `python -m backend api --host ... --port ...`
+調整；Worker 可用 `python -m backend worker --once` 只取一個 task。Migration 是明確的獨立
+步驟，不會在 API 啟動時暗中執行。環境變數範例見專案根目錄 `.env.example`。
+
+正式的 Partner 契約是 `contracts/openapi/prism-backend-v1.json`，穩定範例在
+`contracts/fixtures/`。修改 API 後必須重新匯出契約並提交。SSE endpoint 支援 `after`
+query cursor 與 `Last-Event-ID` header；header 優先，因此瀏覽器或 client 斷線後可以從最後
+確認的 event ID 重播，不必重收整個 Batch。
+
+目前邊界如下：
+
+- 內部行銷工具不做登入、RBAC 或角色授權。
+- Worker 目前只產生 deterministic fixture analysis／project-variant artifact，用來驗證
+  durable Job、重試、取消、事件與 1→9 fan-out；真正的 ASR、語者分離／辨識、唱歌偵測、
+  OCR、Vision、LLM 選段／特效、花字、貼圖、render 與 publish 尚未接入。
+- Object store 目前是本機 content-addressed filesystem；尚未選定 AWS production mapping，
+  也沒有建立或修改任何 AWS 資源。
+- 瀏覽器 UI 由 Partner 負責；本 repository 這一階段只實作後端與共享契約。
+
+## Editable-highlight core
 
 這個 vertical slice 完成第一個後端 User Story：
 
@@ -8,8 +51,8 @@
   -> EditableHighlightProject JSON
 ```
 
-它是後端內部 artifact，不是前端 API 契約。Domain 不依賴目前的 React view model；之後
-可在最外層用 presenter/mapper 轉成雙方確認過的 OpenAPI response。
+它是既有的後端內部 artifact，不是 Foundation HTTP response。Domain 不依賴目前的 React
+view model；對外資料由 API presenter 與 OpenAPI 契約明確隔離。
 
 剪輯訊號、選段公式、上游來源版本與採用狀態的唯一正式來源是
 [EDITORIAL_RULES_SSOT.md](./EDITORIAL_RULES_SSOT.md)。不得只改程式常數而不同步更新該文件與
@@ -17,7 +60,7 @@
 
 ## 執行
 
-需要 Python 3.11+ 與 `ffprobe`。核心邏輯沒有第三方 Python dependency。
+需要 Python 3.11+ 與 `ffprobe`。此 legacy core 的 domain 邏輯本身不依賴 framework。
 
 ```bash
 python3 -m backend generate \
@@ -73,5 +116,5 @@ Domain invariant，就能再次編譯成 program timeline。
   可人工處理的 fallback，不宣稱它已找出真正的 video-only highlight。
 - `audience-reaction` baseline 不自行推測特效或濾鏡，因此這兩種 track 目前可以是空的；
   asset catalog 與 FFmpeg mapping 也尚未建立。
-- 尚未加入 HTTP API、前端 DTO、project edit commands、持久化 repository、實際 render
-  與 render job。API 開始實作前仍須依 `CONTRIBUTING.md` 先完成共同契約。
+- Foundation 已加入 HTTP API、持久化 Job 與共享契約；project edit commands、實際 render
+  與對外發布仍未實作。

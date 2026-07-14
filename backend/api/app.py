@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.api.dependencies import ApiContainer
 from backend.api.errors import install_exception_handlers
 from backend.api.routes import artifacts, batches, events, jobs, sources
+from backend.api.schemas import ErrorResponse
 from backend.observability import METRICS, log_http_request
 
 
@@ -17,7 +18,23 @@ _TRACE_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 
 
 def create_app(container: ApiContainer) -> FastAPI:
-    app = FastAPI(title="PRISM Backend API", version="1.0.0")
+    error_responses = {
+        status_code: {
+            "model": ErrorResponse,
+            "description": description,
+        }
+        for status_code, description in (
+            (404, "Resource not found"),
+            (409, "Request conflicts with current state"),
+            (422, "Request validation failed"),
+            (500, "Internal server error"),
+        )
+    }
+    app = FastAPI(
+        title="PRISM Backend API",
+        version="1.0.0",
+        responses=error_responses,
+    )
     app.state.container = container
     app.add_middleware(
         CORSMiddleware,

@@ -2,13 +2,10 @@
 
 import asyncio
 from dataclasses import replace
-from datetime import timedelta
-from typing import Mapping
+from datetime import datetime, timedelta
+from typing import Mapping, Protocol
 
-from backend.adapters.postgres.task_dispatcher import (
-    ClaimedTask,
-    PostgresTaskDispatcher,
-)
+from backend.adapters.postgres.task_dispatcher import ClaimedTask
 from backend.application.ports import Clock, IdFactory, UnitOfWorkFactory
 from backend.domain.jobs import (
     Job,
@@ -30,13 +27,27 @@ _TERMINAL_STATES = {
 }
 
 
+class TaskDispatcher(Protocol):
+    async def claim_next(
+        self, worker_id: str, now: datetime, *, lease_ms: int
+    ) -> ClaimedTask | None: ...
+
+    async def ack(
+        self, message_id: str, lease_token: str, at: datetime
+    ) -> bool: ...
+
+    async def release(
+        self, message_id: str, lease_token: str, available_at: datetime
+    ) -> bool: ...
+
+
 class WorkerRunner:
     """Claim one task, create an attempt, and dispatch its typed handler."""
 
     def __init__(
         self,
         *,
-        dispatcher: PostgresTaskDispatcher,
+        dispatcher: TaskDispatcher,
         uows: UnitOfWorkFactory,
         context: WorkerContext,
         handlers: Mapping[JobType, Handler],

@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
+from contextlib import suppress
 import json
+import signal
 import sys
 
 from backend.adapters.chat_log import AutoDetectChatLogReader, ChatLogFormatError
@@ -42,12 +45,80 @@ def _parser() -> argparse.ArgumentParser:
         help="load, validate, and compile an edited project JSON",
     )
     validate.add_argument("project", help="editable project JSON path")
+
+    api = commands.add_parser("api", help="run the Foundation HTTP/SSE API")
+    api.add_argument("--host", default="127.0.0.1")
+    api.add_argument("--port", type=int, default=8000)
+
+    worker = commands.add_parser(
+        "worker", help="run the durable Foundation worker"
+    )
+    worker.add_argument(
+        "--once",
+        action="store_true",
+        help="claim at most one task, then exit (3 means no task was ready)",
+    )
     return parser
+
+
+async def _run_worker(*, once: bool) -> int:
+    from backend.runtime import build_runtime
+
+    runtime = build_runtime()
+    try:
+        if once:
+            return 0 if await runtime.worker.run_once() else 3
+
+        loop = asyncio.get_running_loop()
+        stopped = asyncio.Event()
+        installed_signals: list[signal.Signals] = []
+        for item in (signal.SIGINT, signal.SIGTERM):
+            try:
+                loop.add_signal_handler(item, stopped.set)
+                installed_signals.append(item)
+            except NotImplementedError:
+                pass
+
+        worker_task = asyncio.create_task(runtime.worker.run_forever())
+        stop_task = asyncio.create_task(stopped.wait())
+        done, _ = await asyncio.wait(
+            {worker_task, stop_task},
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+        if worker_task in done:
+            await worker_task
+        else:
+            worker_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await worker_task
+        stop_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await stop_task
+        for item in installed_signals:
+            loop.remove_signal_handler(item)
+        return 0
+    finally:
+        await runtime.close()
 
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.command == "api":
+            import uvicorn
+
+            from backend.runtime import build_runtime
+
+            runtime = build_runtime()
+            try:
+                uvicorn.run(runtime.app, host=args.host, port=args.port)
+            finally:
+                runtime.close_sync()
+            return 0
+
+        if args.command == "worker":
+            return asyncio.run(_run_worker(once=args.once))
+
         if args.command == "generate":
             use_case = GenerateEditableHighlightProject(
                 media_probe=FfprobeMediaProbe(),

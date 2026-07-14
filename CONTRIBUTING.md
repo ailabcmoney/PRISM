@@ -22,8 +22,23 @@ PRISM 採用 contract-first 協作方式。API 契約是前後端共同的介面
 - Breaking change 必須在 PR 明確標示，並附上遷移方式；能向後相容時優先採用相容設計。
 - 契約測試負責防止介面走樣，不能取代必要的整合測試與端到端測試。
 
-契約的實際格式、位置與產生指令建立後，應直接補充在本節，避免把操作方式散落在聊天
-紀錄或個人筆記中。
+Foundation 的正式契約與 Partner mock 固定放在：
+
+- `contracts/openapi/prism-backend-v1.json`
+- `contracts/fixtures/*.json`
+
+修改 API schema 或 route 後，執行：
+
+```bash
+uv run python scripts/export-openapi.py contracts/openapi/prism-backend-v1.json
+uv run python -m unittest tests.test_contract_export -v
+uv run python scripts/export-openapi.py /tmp/prism-openapi.json
+cmp /tmp/prism-openapi.json contracts/openapi/prism-backend-v1.json
+```
+
+OpenAPI 由 PostgreSQL-free 的 contract runtime 產生，輸出必須 deterministic。Fixture 必須
+通過同一組 Pydantic response/event schema，且不可包含 signed URL、憑證或開發者本機絕對
+路徑。
 
 ## Commit 與 Pull Request
 
