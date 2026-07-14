@@ -1,13 +1,34 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from backend.api.routes import catalogs
+from backend.api.routes import catalogs, clips, jobs, sessions, streamers
 from backend.config import get_settings
+from backend.jobs.process import make_process_handler
+from backend.jobs.worker import JobWorker
+from backend.store.db import init_schema
+from backend.store.repo import Repo
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI):
+    settings = get_settings()
+    init_schema(settings.db_path)
+    repo = Repo(settings.db_path)
+    worker = JobWorker(repo, {"process": make_process_handler(repo, settings)})
+    app.state.repo = repo
+    app.state.worker = worker
+    worker.start()  # 內含 recover()：把上次被砍在 running 的 job 重排
+    try:
+        yield
+    finally:
+        worker.stop()
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="PRISM Backend", version="0.3.0")
+    app = FastAPI(title="PRISM Backend", version="0.3.0", lifespan=_lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:5173"],  # vite dev server
@@ -20,6 +41,10 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(catalogs.router)
+    app.include_router(streamers.router)
+    app.include_router(sessions.router)
+    app.include_router(clips.router)
+    app.include_router(jobs.router)
 
     # 縮圖與貼圖要能被前端直接載到，否則剪輯台還是灰方塊
     settings = get_settings()
