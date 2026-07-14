@@ -44,9 +44,24 @@ def test_static_assets_are_served(client):
     assert resp.headers["content-type"] == "image/png"
 
 
-def test_thumbnail_urls_actually_resolve(client):
-    """catalog 宣稱的 thumbnailUrl 必須真的抓得到檔案 —— 宣稱有圖但 404 是最糟的。"""
+def test_every_single_thumbnail_resolves(client):
+    """catalog 宣稱的每一個 thumbnailUrl 都必須真的抓得到檔案。
+
+    「宣稱有圖但 404」是最糟的失敗方式 —— API 看起來是好的，前端卻整片破圖。
+    177 個縮圖（100 花字 + 58 濾鏡 + 12 貼圖 + 7 特效）一個都不能少。
+    """
     body = client.get("/api/catalogs").json()
-    for kind in ("filters", "vfx", "stickers"):
-        url = body[kind][0]["thumbnailUrl"]
-        assert client.get(url).status_code == 200, f"{kind} 的縮圖 404：{url}"
+    broken = []
+    for kind in ("textTemplates", "filters", "stickers", "vfx"):
+        for asset in body[kind]:
+            url = asset["thumbnailUrl"]
+            if client.get(url).status_code != 200:
+                broken.append(f"{kind}/{asset['id']} → {url}")
+    assert not broken, f"{len(broken)} 個縮圖 404：\n" + "\n".join(broken[:10])
+
+
+def test_sticker_images_resolve(client):
+    """貼圖的 imageUrl 是實際要疊到影片上的素材，不只是縮圖。"""
+    body = client.get("/api/catalogs").json()
+    for s in body["stickers"]:
+        assert client.get(s["imageUrl"]).status_code == 200, f"貼圖 404：{s['imageUrl']}"
