@@ -1,7 +1,6 @@
-import type { CSSProperties } from "react";
-import type { Clip, TextItem, TextStyle } from "../../types";
-import { findFilter, findFx, findSticker } from "../../mock";
-import { segAt } from "./state/derive";
+import type { Clip } from "../../types";
+import { activeFilter } from "./state/derive";
+import { findFilter } from "../../mock";
 import { VideoPlaceholder } from "../../components/VideoPlaceholder";
 import { fmtClock } from "../../lib/format";
 import styles from "./Preview.module.css";
@@ -14,40 +13,18 @@ type Props = {
   onTogglePlay: () => void;
 };
 
-/** Preview scale factor for the fx-text offset sliders, same as the handoff. */
-const FX_SCALE = 0.16;
-
-const overlaps = (i: { start: number; end: number }, t: number) => t >= i.start && t < i.end;
-
-function textStyleToCss(style: TextStyle): CSSProperties {
-  return {
-    fontFamily: style.fontFamily,
-    fontSize: style.fontSize,
-    color: style.color,
-    WebkitTextStroke: style.strokeWidth ? `${style.strokeWidth}px ${style.strokeColor}` : undefined,
-    textShadow: style.shadow ? "0 2px 6px rgba(0,0,0,.6)" : undefined,
-    textAlign: style.align,
-    transform: `translate(${style.dx * FX_SCALE}px, ${style.dy * FX_SCALE}px) scale(${style.scale / 100})`,
-  };
-}
-
+/**
+ * Minimal preview for the new track model: filter compositing only. Text,
+ * sticker and vfx overlay rendering is rebuilt on top of this in Task 9.
+ *
+ * The filter is applied only to <VideoPlaceholder> (the striped surface);
+ * every overlay (badge, filter name, ...) lives in the sibling `.overlays`
+ * layer so CSS `filter` never reaches it — otherwise picking a filter like
+ * "負片衝擊" (invert) would flip overlay text colors too.
+ */
 export function Preview({ clip, total, playhead, playing, onTogglePlay }: Props) {
-  const seg = segAt(clip, playhead) ?? clip.segments[0];
-  const filter = findFilter(seg.filter);
-
-  const activeText = clip.textTracks.flatMap((t) =>
-    t.items.filter((i) => overlaps(i, playhead)).map((i) => ({ item: i, kind: t.kind })),
-  );
-  const subtitles = activeText.filter((x) => x.kind === "subtitle").map((x) => x.item);
-  const fancies = activeText.filter((x) => x.kind === "fancy").map((x) => x.item);
-  const stickers = clip.stickers.filter((s) => overlaps(s, playhead));
-  const vfxItems = clip.vfx.filter((v) => overlaps(v, playhead));
-
-  const renderFancy = (item: TextItem) => (
-    <div key={item.id} className={styles.fancy} style={textStyleToCss(item.style)}>
-      {item.text}
-    </div>
-  );
+  const filterItem = activeFilter(clip, playhead);
+  const filter = filterItem ? findFilter(filterItem.filterId) : undefined;
 
   return (
     <>
@@ -68,33 +45,6 @@ export function Preview({ clip, total, playhead, playing, onTogglePlay }: Props)
             LIVE 回放
           </div>
           <div className={styles.filterName}>{filter?.name ?? "無濾鏡"}</div>
-
-          {stickers.map((s) => (
-            <div
-              key={s.id}
-              className={styles.sticker}
-              style={{ left: `${s.x}%`, top: `${s.y}%`, transform: `translate(-50%,-50%) scale(${s.scale / 100})` }}
-            >
-              {findSticker(s.assetId)?.name ?? s.assetId}
-            </div>
-          ))}
-
-          <div className={styles.fancyWrap}>{fancies.map(renderFancy)}</div>
-
-          {vfxItems.map((v) => (
-            <div key={v.id} className={styles.vfx}>
-              <span className={styles.vfxText}>{v.text}</span>
-              <span className={styles.vfxName}>{findFx(v.effectId)?.name ?? v.effectId}</span>
-            </div>
-          ))}
-
-          <div className={styles.subtitleWrap}>
-            {subtitles.map((s) => (
-              <div key={s.id} className={styles.subtitle} style={textStyleToCss(s.style)}>
-                {s.text}
-              </div>
-            ))}
-          </div>
         </div>
       </div>
 

@@ -1,13 +1,26 @@
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useEditorState } from "./state/useEditorState";
 import { useShortcuts } from "./state/useShortcuts";
+import { useResizableLayout } from "./layout/useResizableLayout";
+import { Splitter } from "./layout/Splitter";
 import { TopBar } from "./TopBar";
 import { Preview } from "./Preview";
-import { Timeline } from "./timeline/Timeline";
-import { AssetLibrary } from "./library/AssetLibrary";
-import { InspectorPanel } from "./inspector/InspectorPanel";
-import { FILTER_ASSETS } from "../../mock";
 import styles from "./EditorPage.module.css";
+
+const NARROW_QUERY = "(max-width: 1100px)";
+
+/** Whether the viewport is narrow enough to collapse the left rail into a strip. */
+function useIsNarrow() {
+  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW_QUERY).matches);
+  useEffect(() => {
+    const mql = window.matchMedia(NARROW_QUERY);
+    const onChange = () => setNarrow(mql.matches);
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+  return narrow;
+}
 
 export function EditorPage() {
   const { sessionId, clipId } = useParams();
@@ -16,6 +29,9 @@ export function EditorPage() {
 
 function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }) {
   const e = useEditorState(sessionId, clipId);
+  const { leftW, rightW, timelineH, onDragLeft, onDragRight, onDragTimeline } = useResizableLayout();
+  const narrow = useIsNarrow();
+  const [leftOpen, setLeftOpen] = useState(false);
 
   useShortcuts({
     onUndo: e.undo,
@@ -23,6 +39,11 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
     onDelete: () => e.selection.length && e.dispatch({ type: "deleteSelection", selection: e.selection }),
     onTogglePlay: e.togglePlay,
   });
+
+  // Leaving narrow mode should drop the flyout back into normal in-flow layout.
+  useEffect(() => {
+    if (!narrow) setLeftOpen(false);
+  }, [narrow]);
 
   if (!e.session || !e.clip) {
     return (
@@ -32,28 +53,36 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
     );
   }
 
-  // Re-roll: reassign every segment's filter (the closest analogue in the new model).
-  const reroll = () => {
-    if (!e.clip) return;
-    e.clip.segments.forEach((seg, i) => {
-      const f = FILTER_ASSETS[(i * 3 + Math.floor(performance.now())) % FILTER_ASSETS.length];
-      e.dispatch({ type: "setSegmentFilter", segId: seg.id, filterId: f.id });
-    });
-  };
+  const leftCollapsed = narrow && !leftOpen;
+  const leftClassName = [
+    styles.left,
+    leftCollapsed ? styles.leftNarrow : "",
+    narrow && leftOpen ? styles.leftOpen : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div className={styles.page}>
-      <TopBar
-        session={e.session}
-        clips={e.clips}
-        clipId={e.clip.id}
-        onSelectClip={e.selectClip}
-        onReroll={reroll}
-      />
+      <TopBar clipTitle={e.clip.title} />
       <div className={styles.workspace}>
-        <aside className={styles.left}>
-          <AssetLibrary />
+        <aside className={leftClassName} style={leftCollapsed ? undefined : { width: leftW }}>
+          {leftCollapsed ? (
+            <button type="button" className={styles.leftToggle} onClick={() => setLeftOpen(true)}>
+              備選
+            </button>
+          ) : (
+            <>
+              {narrow && (
+                <button type="button" className={styles.leftClose} onClick={() => setLeftOpen(false)}>
+                  ‹ 收合
+                </button>
+              )}
+              <div className={styles.placeholder}>備選影片與 AI 重新剪輯</div>
+            </>
+          )}
         </aside>
+        {!narrow && <Splitter orientation="vertical" onDrag={onDragLeft} />}
         <main className={styles.center}>
           <Preview
             clip={e.clip}
@@ -63,31 +92,14 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
             onTogglePlay={e.togglePlay}
           />
         </main>
-        <aside className={styles.right}>
-          <InspectorPanel clip={e.clip} selection={e.selection} onDispatch={e.dispatch} onSelect={e.select} />
+        <Splitter orientation="vertical" onDrag={onDragRight} />
+        <aside className={styles.right} style={{ width: rightW }}>
+          <div className={styles.placeholder}>素材與屬性</div>
         </aside>
       </div>
-      <section className={styles.timeline}>
-        <Timeline
-          clip={e.clip}
-          total={e.total}
-          playhead={e.playhead}
-          selection={e.selection}
-          onSelect={e.select}
-          onSetPlayhead={e.setPlayhead}
-          onAddTextTrack={(kind) => e.dispatch({ type: "addTextTrack", kind })}
-          onRemoveTextTrack={(trackId) => e.dispatch({ type: "removeTextTrack", trackId })}
-          onAddSticker={(assetId, atSec) => e.dispatch({ type: "addSticker", assetId, start: atSec })}
-          onAddVfx={(effectId, atSec) => e.dispatch({ type: "addVfx", effectId, start: atSec })}
-          dispatch={e.dispatch}
-          onSwap={(segId, toIndex) => e.dispatch({ type: "reorderSegment", segId, toIndex })}
-          canUndo={e.canUndo}
-          canRedo={e.canRedo}
-          onUndo={e.undo}
-          onRedo={e.redo}
-          selectionCount={e.selection.length}
-          onDeleteSelection={() => e.dispatch({ type: "deleteSelection", selection: e.selection })}
-        />
+      <Splitter orientation="horizontal" onDrag={onDragTimeline} />
+      <section className={styles.timeline} style={{ height: timelineH }}>
+        <div className={styles.placeholder}>時間軸</div>
       </section>
     </div>
   );

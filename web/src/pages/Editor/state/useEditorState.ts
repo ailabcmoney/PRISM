@@ -60,7 +60,7 @@ export function useEditorState(sessionId: string, initialClipId: string) {
       if (!additive) return sel;
       const merged = [...prev];
       for (const s of sel) {
-        const at = merged.findIndex((m) => m.kind === s.kind && m.id === s.id);
+        const at = merged.findIndex((m) => m.trackId === s.trackId && m.itemId === s.itemId);
         if (at >= 0) merged.splice(at, 1);
         else merged.push(s);
       }
