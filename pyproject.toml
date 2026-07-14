@@ -9,6 +9,7 @@ dependencies = [
   "openai>=2.45.0",
   "pydantic>=2.12,<3",
   "pydantic-settings>=2.12,<3",
+  "python-dotenv>=1.2.2",
   "uvicorn>=0.35,<1",
 ]
 
@@ -27,3 +28,5 @@ include = ["backend*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["gateway: 會真的打 LLM gateway（需要網路與 key）"]
+addopts = "-m 'not gateway'"
