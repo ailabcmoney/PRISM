@@ -8,6 +8,7 @@ import { TopBar } from "./TopBar";
 import { Preview } from "./Preview";
 import { LeftPanel } from "./left/LeftPanel";
 import { Timeline } from "./timeline/Timeline";
+import { InspectorPanel } from "./inspector/InspectorPanel";
 import styles from "./EditorPage.module.css";
 
 const NARROW_QUERY = "(max-width: 1100px)";
@@ -96,7 +97,13 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
         </main>
         <Splitter orientation="vertical" onDrag={onDragRight} />
         <aside className={styles.right} style={{ width: rightW }}>
-          <div className={styles.placeholder}>素材與屬性</div>
+          <InspectorPanel
+            clip={e.clip}
+            selection={e.selection}
+            playhead={e.playhead}
+            dispatch={e.dispatch}
+            onSelect={e.select}
+          />
         </aside>
       </div>
       <Splitter orientation="horizontal" onDrag={onDragTimeline} />

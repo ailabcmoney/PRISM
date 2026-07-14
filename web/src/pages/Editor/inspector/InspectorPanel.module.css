@@ -1,0 +1,250 @@
+/* Shared by InspectorPanel and every *Tab.tsx — one CSS module for the whole right rail. */
+
+.panel {
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- top nav: 文字 / 樣式 / 貼圖 / 濾鏡 / 特效 --- */
+
+.nav {
+  flex: none;
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+
+.navTab {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 11px 4px 9px;
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.navTab:hover { color: var(--text-2); }
+.navTab.on { color: var(--accent); border-bottom-color: var(--accent); }
+
+.body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.hint {
+  padding: 16px 15px;
+  font-size: 12.5px;
+  color: var(--text-3);
+  line-height: 1.5;
+}
+
+/* --- generic section grouping --- */
+
+.section {
+  flex: none;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--line-thin);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.sectionTitle {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--text-4);
+}
+
+/* --- search + category chips (template / sticker / vfx / filter grids) --- */
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.chip {
+  background: var(--card);
+  border: 1px solid var(--border-control);
+  border-radius: 8px;
+  color: var(--text-2);
+  font-size: 11px;
+  padding: 4px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.chip:hover { border-color: var(--accent-45); color: var(--text); }
+.chip.on { background: var(--accent-16); border-color: var(--accent-45); color: var(--accent); }
+
+/* --- asset grid (templates / stickers / vfx / filters) --- */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 9px;
+}
+
+.gridItem {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.empty { font-size: 12px; color: var(--text-4); padding: 6px 2px; }
+
+/* --- form fields (style tab) --- */
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  flex: 0 0 62px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.fieldControl,
+.field > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.fieldRow { display: flex; gap: 8px; min-width: 0; }
+.fieldRow > .field { flex: 1; min-width: 0; }
+
+.numInput,
+.textInput {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  background: var(--input-bg);
+  border: 1px solid var(--border-control);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+}
+.numInput:focus,
+.textInput:focus { outline: none; border-color: var(--accent-55); }
+
+.colorInput {
+  width: 100%;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 2px;
+  background: var(--input-bg);
+  border: 1px solid var(--border-control);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.checkboxField { display: flex; align-items: center; gap: 8px; }
+.checkboxField input { accent-color: var(--accent); width: 15px; height: 15px; }
+.checkboxField span { font-size: 12px; color: var(--text-3); }
+
+/* --- 0..100 sliders (position / intensity / scale) --- */
+
+.sliderField { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.sliderHead { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-3); }
+.sliderHead b { color: var(--text-2); font-family: var(--font-mono); font-weight: 500; }
+.sliderField input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+.applyBtn {
+  margin-top: 2px;
+  width: 100%;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border-control);
+  border-radius: 9px;
+  padding: 9px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.applyBtn:hover { border-color: var(--accent-45); color: var(--accent); }
+
+/* --- text tab: rows + highlight (重點字) editor --- */
+
+.textRows { display: flex; flex-direction: column; }
+
+.textRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border-bottom: 1px solid var(--line-thin);
+  cursor: pointer;
+}
+.textRow:hover { background: var(--accent-07); }
+.textRow.on { background: var(--accent-10); }
+.textRow > .textInput { flex: 1; min-width: 0; }
+
+.timecode {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-4);
+}
+
+.highlight {
+  padding: 4px 15px 14px;
+  border-bottom: 1px solid var(--line-thin);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  background: var(--accent-07);
+}
+
+.previewBox {
+  padding: 9px 10px;
+  background: var(--input-bg);
+  border: 1px solid var(--border-control);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: break-all;
+  color: var(--text-2);
+}
+
+.swatches { display: flex; gap: 7px; flex-wrap: wrap; }
+
+.swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.swatch.on { border-color: var(--text); box-shadow: 0 0 0 1px var(--accent); }
+
+.rowBtns { display: flex; gap: 8px; }
+.rowBtns .applyBtn { margin-top: 0; }
+
+/* --- selected-item property readout (sticker / vfx / transition) --- */
+
+.propBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-bottom: 4px;
+}
