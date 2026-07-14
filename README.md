@@ -37,6 +37,22 @@ repository secret `PR_WEBHOOK_URL`，值為接收通知的 HTTPS endpoint。未�
 只會留下 warning，不會阻擋合併。Webhook URL 不可直接寫入 workflow 或其他版本控制
 檔案。
 
+也可以在 repo 根目錄執行互動式設定腳本：
+
+```bash
+./scripts/configure-pr-webhook.sh
+```
+
+腳本會自動辨識目前的 GitHub repository，確認後透過 `gh secret set` 提示輸入 webhook
+URL。若要設定其他 repository，可傳入 `OWNER/REPO`：
+
+```bash
+./scripts/configure-pr-webhook.sh ailabcmoney/PRISM
+```
+
+輸入值不會寫入 repo 或出現在命令列參數中；再次執行會取代既有的
+`PR_WEBHOOK_URL`。
+
 送出的 JSON 包含事件名稱、可直接顯示的訊息、repository、操作者與 Pull Request
 資訊。`event` 的值為 `pull_request.opened` 或 `pull_request.merged`；同一段通知文字也會
 放在 `message`、`text` 與 `content`，方便不同 webhook consumer 取用。
