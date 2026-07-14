@@ -18,6 +18,8 @@ type Props = {
   onSetPlayhead: (t: number) => void;
   onAddTextTrack: (kind: "subtitle" | "fancy") => void;
   onRemoveTextTrack: (trackId: string) => void;
+  onAddSticker: (assetId: string, atSec: number) => void;
+  onAddVfx: (effectId: string, atSec: number) => void;
 };
 
 const TICK_STEPS = [0.5, 1, 2, 5, 10, 15, 30, 60];
@@ -36,6 +38,8 @@ export function Timeline({
   onSetPlayhead,
   onAddTextTrack,
   onRemoveTextTrack,
+  onAddSticker,
+  onAddVfx,
 }: Props) {
   const lanesRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
@@ -146,10 +150,24 @@ export function Timeline({
           ))}
           <div className={styles.lane} />
           <div className={styles.lane}>
-            <StickerTrack clip={clip} view={view} width={width} selection={selection} onSelect={onSelect} />
+            <StickerTrack
+              clip={clip}
+              view={view}
+              width={width}
+              selection={selection}
+              onSelect={onSelect}
+              onDropAsset={onAddSticker}
+            />
           </div>
           <div className={styles.lane}>
-            <VfxTrack clip={clip} view={view} width={width} selection={selection} onSelect={onSelect} />
+            <VfxTrack
+              clip={clip}
+              view={view}
+              width={width}
+              selection={selection}
+              onSelect={onSelect}
+              onDropAsset={onAddVfx}
+            />
           </div>
 
           <div className={styles.playhead} style={{ left: phX }}>

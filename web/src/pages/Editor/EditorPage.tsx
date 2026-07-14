@@ -3,6 +3,7 @@ import { useEditorState } from "./state/useEditorState";
 import { TopBar } from "./TopBar";
 import { Preview } from "./Preview";
 import { Timeline } from "./timeline/Timeline";
+import { AssetLibrary } from "./library/AssetLibrary";
 import styles from "./EditorPage.module.css";
 
 export function EditorPage() {
@@ -32,7 +33,7 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
       />
       <div className={styles.workspace}>
         <aside className={styles.left}>
-          <div className={styles.placeholder}>素材庫</div>
+          <AssetLibrary />
         </aside>
         <main className={styles.center}>
           <Preview
@@ -57,6 +58,8 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
           onSetPlayhead={e.setPlayhead}
           onAddTextTrack={(kind) => e.dispatch({ type: "addTextTrack", kind })}
           onRemoveTextTrack={(trackId) => e.dispatch({ type: "removeTextTrack", trackId })}
+          onAddSticker={(assetId, atSec) => e.dispatch({ type: "addSticker", assetId, start: atSec })}
+          onAddVfx={(effectId, atSec) => e.dispatch({ type: "addVfx", effectId, start: atSec })}
         />
       </section>
     </div>
