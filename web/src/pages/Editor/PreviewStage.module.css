@@ -9,6 +9,12 @@
   box-shadow: 0 24px 60px -20px #000, 0 0 0 6px #0e101755;
 }
 
+/* Asset-library drag hovering over the stage: an accent dashed ring signals "drop here". */
+.dropTarget {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+
 /* Filtered layer: only the striped surface + filter/tint live here, so CSS `filter`
    (which creates a new containing block) never reaches the overlay layer below. */
 .surface {

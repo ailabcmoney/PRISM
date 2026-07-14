@@ -20,7 +20,7 @@ export type EditorAction =
   | { type: "resizeItem"; sel: Selection; edge: "start" | "end"; timeSec: number }
   | { type: "deleteSelection"; selection: Selection[] }
   | { type: "moveItemToTrack"; sel: Selection; toTrackId: string }
-  | { type: "addItem"; trackId: string; assetId: string; start: number; text?: string }
+  | { type: "addItem"; trackId: string; assetId: string; start: number; text?: string; x?: number; y?: number }
   // text
   | { type: "setTextContent"; sel: Selection; text: string }
   | { type: "setTextStyle"; sel: Selection; patch: Partial<TextStyle> }
@@ -272,9 +272,14 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
             spans: [],
           };
           break;
-        case "sticker":
-          item = { id: itemId, kind: "sticker", start, end, assetId: action.assetId, x: 50, y: 50, scale: 100 };
+        case "sticker": {
+          // A drop straight onto the preview stage carries its own x/y (where the pointer let
+          // go); anything else (drag onto a timeline lane, etc.) falls back to dead center.
+          const x = action.x !== undefined ? roundPos(clamp(action.x, 0, 100)) : 50;
+          const y = action.y !== undefined ? roundPos(clamp(action.y, 0, 100)) : 50;
+          item = { id: itemId, kind: "sticker", start, end, assetId: action.assetId, x, y, scale: 100 };
           break;
+        }
         case "vfx":
           item = { id: itemId, kind: "vfx", start, end, effectId: action.assetId, intensity: 100 };
           break;

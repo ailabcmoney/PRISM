@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
-import type { ReactNode, PointerEvent as ReactPointerEvent } from "react";
+import type { ReactNode, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from "react";
 import type { Clip, Selection, StickerItem, TextItem, TextSpan, Track, VfxItem } from "../../types";
 import { activeFilter, itemsAt } from "./state/derive";
 import type { EditorAction } from "./state/editorReducer";
 import { findFilter, findSticker, findTemplate, findVfx } from "../../mock";
 import { AssetThumb } from "../../components/AssetThumb";
 import { VideoPlaceholder } from "../../components/VideoPlaceholder";
+import { ASSET_MIME, type AssetDrag } from "./timeline/TrackLane";
 import styles from "./PreviewStage.module.css";
 
 type Props = {
@@ -19,6 +20,9 @@ type Props = {
   dispatch?: (a: EditorAction) => void;
   /** Renders the expand-to-fullscreen button in the top-right corner when provided. */
   onExpand?: () => void;
+  /** Asset-library drag (see timeline/TrackLane's ASSET_MIME) dropped onto the stage, with the
+   * drop point as a percent of the frame's own box — same coordinate space as sticker x/y. */
+  onDropAsset?: (payload: AssetDrag, xPct: number, yPct: number) => void;
 };
 
 type Dragging = { trackId: string; itemId: string; kind: "text" | "sticker" };
@@ -70,9 +74,11 @@ export function PreviewStage({
   onSelect,
   dispatch,
   onExpand,
+  onDropAsset,
 }: Props) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<Dragging | null>(null);
+  const [assetDragOver, setAssetDragOver] = useState(false);
 
   const filterItem = activeFilter(clip, playhead);
   const filter = filterItem ? findFilter(filterItem.filterId) : undefined;
@@ -120,8 +126,50 @@ export function PreviewStage({
     setDragging(null);
   }
 
+  // Asset-library drop target (HTML5 DnD, separate machinery from the pointer-drag above):
+  // a sticker/vfx/filter dragged in from the right rail lands wherever the pointer let go.
+  function onAssetDragOver(ev: ReactDragEvent<HTMLDivElement>) {
+    if (!interactive || !onDropAsset || !ev.dataTransfer.types.includes(ASSET_MIME)) return;
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = "copy";
+    setAssetDragOver(true);
+  }
+
+  function onAssetDragLeave(ev: ReactDragEvent<HTMLDivElement>) {
+    // dragleave bubbles from every child boundary crossing (text/sticker overlays sit inside
+    // the frame), not just the frame's own edge — ignore it unless the pointer actually left
+    // the frame's box, or the ring would flicker every time it crosses a child element.
+    const related = ev.relatedTarget as Node | null;
+    if (related && frameRef.current?.contains(related)) return;
+    setAssetDragOver(false);
+  }
+
+  function onAssetDrop(ev: ReactDragEvent<HTMLDivElement>) {
+    setAssetDragOver(false);
+    if (!interactive || !onDropAsset) return;
+    const raw = ev.dataTransfer.getData(ASSET_MIME);
+    if (!raw) return;
+    ev.preventDefault();
+    let payload: AssetDrag;
+    try {
+      payload = JSON.parse(raw) as AssetDrag;
+    } catch {
+      return;
+    }
+    const rect = frameRef.current?.getBoundingClientRect();
+    const x = rect ? clampPct(((ev.clientX - rect.left) / rect.width) * 100) : 50;
+    const y = rect ? clampPct(((ev.clientY - rect.top) / rect.height) * 100) : 50;
+    onDropAsset(payload, x, y);
+  }
+
   return (
-    <div className={`${styles.frame} ${className ?? ""}`} ref={frameRef}>
+    <div
+      className={`${styles.frame} ${className ?? ""} ${assetDragOver ? styles.dropTarget : ""}`}
+      ref={frameRef}
+      onDragOver={onAssetDragOver}
+      onDragLeave={onAssetDragLeave}
+      onDrop={onAssetDrop}
+    >
       <VideoPlaceholder
         ratio="fill"
         showPlay={false}

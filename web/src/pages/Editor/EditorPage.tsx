@@ -96,6 +96,7 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
             selection={e.selection}
             onSelect={e.select}
             dispatch={e.dispatch}
+            addAssetItem={e.addAssetItem}
           />
         </main>
         <Splitter orientation="vertical" onDrag={onDragRight} />
