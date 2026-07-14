@@ -182,11 +182,28 @@ Clark 的 `rhythm` 家族本質上就是前端要的畫面特效：
 
 Clark 吃的是自己的 `commentlog` JSONL，Anri 吃的是自訂 JSON —— **兩邊都讀不懂這個 CSV**。沒有這支 parser，那兩組真實 log 完全無法使用。
 
-### 6.2 選段訊號終於可以被真的驗證
+### 6.2 選段訊號：真實資料的實際狀況
 
 Anri 的三路反應型訊號（chat velocity / gift burst / keyword density）在他的 repo 裡**從未在真實爆點資料上驗證過** —— 他手上只有均勻合成的假 log，過不了 `MIN_PEAK_EVENTS=5` 門檻。
 
-本 repo 有真實素材（兩組 74–75 分鐘的直播錄影 + 真實 Kibana log）。配上 §6.1 的 parser，**這三路訊號應在本次重做中被真的驗證**，這是本次相對於兩個 hackathon 專案的實質增益。
+本 repo 有真實素材，parser（§6.1）也確認可用。但實際跑過兩支真實 log 之後，發現**資料的限制比預期嚴重**：
+
+| | `3654414` | `6910008` |
+|---|---|---|
+| CSV 總列數 | 7938 | 5334 |
+| 解析出的 display chat | **530 則** | **577 則** |
+| 影片長度 | 74.0 分 | 74.8 分 |
+| 平均留言密度 | **7.2 則/分** | 7.7 則/分 |
+| **gift 事件** | **0** | **0** |
+
+log 裡的事件類型只有 `join`(2975)、`duration`(2974)、`msg_join`(1434)、`msg`(530)、`onRoomCreated`、`owner_leave`。**沒有任何禮物事件** —— 這份 Kibana log 只匯出了 chat worker 的 log，禮物服務的 log 不在其中。
+
+因此對 Phase 2 有兩個硬約束：
+
+1. **gift burst 這一路沒有資料來源。** Anri 的三路訊號實際上只剩兩路（chat velocity、keyword density）。前端 `Session` 型別的 `giftCount` 欄位目前也無法從這份 log 填出來。
+2. **chat 密度只有約 1.2 則／10 秒 bucket**，而 Anri 的峰值門檻是 `MIN_PEAK_EVENTS = 5`（每個 bucket 至少 5 則）。要達標得是平均的 4 倍以上。**他的門檻必須以真實資料重新校準**，直接沿用很可能一個峰值都抓不到。
+
+另外，`join`（觀眾進場，2975 筆）是這份 log 裡量最大的有意義事件，可以考慮作為一路新的熱度訊號 —— 但那是 Phase 2 要驗證的假設，不是既有能力。
 
 ### 6.3 Anri 的 Director agent 會輸出 BGM 欄位
 
