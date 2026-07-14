@@ -6,7 +6,13 @@
 
 **Architecture:** Keep the existing pure domain vertical slice and add a modular-monolith foundation around it. FastAPI owns REST/OpenAPI/SSE, async application use cases depend on ports, SQLAlchemy 2.0/Psycopg 3 adapters persist PostgreSQL state and a transactional outbox, and a separate worker process claims leased tasks. Large artifacts go through an object-store port; this plan uses a local filesystem adapter and does not choose or modify any AWS service.
 
-**Tech Stack:** Python 3.11+ (local baseline 3.14.6), FastAPI with Pydantic v2, Starlette `StreamingResponse`, SQLAlchemy 2.0 async ORM, Psycopg 3, Alembic 1.18, PostgreSQL in Docker Compose, uv, and the repository's existing `unittest` style.
+**Tech Stack:** Python 3.11+ (verified locally with uv-managed CPython 3.12.13), FastAPI with Pydantic v2, Starlette `StreamingResponse`, SQLAlchemy 2.0 async ORM, Psycopg 3, Alembic 1.18, PostgreSQL in Docker Compose, uv, and the repository's existing `unittest` style.
+
+## Execution Outcome (2026-07-14)
+
+Tasks 0–12 are implemented on `feat/editable-highlight-core`. The delivered scope includes the durable PostgreSQL graph/outbox, local content-addressed artifacts, leased fake-worker pipeline, REST/OpenAPI, retry/cancel, reconnectable SSE, Partner fixtures, runtime commands, and process-restart E2E. `./scripts/verify-backend-foundation.sh` completed with 79 passing tests and a byte-for-byte current OpenAPI artifact. No AWS CLI call, AWS mutation, frontend change, login, or RBAC was introduced.
+
+Implementation intentionally expanded a few originally abbreviated values to match the approved contract: Source probe/lifecycle fields, typed Job progress and attempts, Artifact attempt provenance/retention, lease fencing, and a PostgreSQL-free in-memory contract runtime.
 
 ## Global Constraints
 
@@ -61,6 +67,7 @@
 - `backend/adapters/postgres/unit_of_work.py` — transaction boundary and outbox/event append.
 - `backend/adapters/postgres/task_dispatcher.py` — leased `FOR UPDATE SKIP LOCKED` task claim/ack/release.
 - `backend/adapters/filesystem_object_store.py` — atomic content-addressed local artifacts.
+- `backend/adapters/memory.py` — PostgreSQL-free contract tooling adapter.
 - `backend/workers/handlers.py` — handler registry and deterministic fake analysis/variant handlers.
 - `backend/workers/runner.py` — one-shot and continuous worker loops.
 - `backend/api/schemas.py` — Pydantic v2 request/response DTOs.
@@ -75,10 +82,11 @@
 - `backend/api/app.py` — FastAPI application factory and CORS.
 - `backend/observability.py` — structured trace logging and in-process counters.
 - `backend/runtime.py` — API/worker/migration composition root.
-- `alembic.ini`, `migrations/env.py`, `migrations/versions/0001_foundation.py` — schema migration.
+- `alembic.ini`, `migrations/env.py`, `migrations/versions/0001_foundation.py`, `migrations/versions/0002_outbox_lease_token.py` — schema migrations.
 - `contracts/openapi/prism-backend-v1.json` — generated OpenAPI contract.
 - `contracts/fixtures/*.json` — stable Partner fixtures.
 - `scripts/export-openapi.py` — deterministic contract export.
+- `scripts/export_openapi.py` — importable exporter used by contract tests.
 - `scripts/verify-backend-foundation.sh` — complete local verification entrypoint.
 
 ### New tests
