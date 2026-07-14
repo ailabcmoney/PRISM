@@ -20,7 +20,7 @@ export type EditorAction =
   | { type: "resizeItem"; sel: Selection; edge: "start" | "end"; timeSec: number }
   | { type: "deleteSelection"; selection: Selection[] }
   | { type: "moveItemToTrack"; sel: Selection; toTrackId: string }
-  | { type: "addItem"; trackId: string; assetId: string; start: number }
+  | { type: "addItem"; trackId: string; assetId: string; start: number; text?: string }
   // text
   | { type: "setTextContent"; sel: Selection; text: string }
   | { type: "setTextStyle"; sel: Selection; patch: Partial<TextStyle> }
@@ -224,7 +224,17 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
       let item: TrackItem;
       switch (target.kind) {
         case "text":
-          item = { id: itemId, kind: "text", start, end, text: "新文字", x: 50, y: 50, style: DEFAULT_TEXT_STYLE, spans: [] };
+          item = {
+            id: itemId,
+            kind: "text",
+            start,
+            end,
+            text: action.text ?? "新文字",
+            x: 50,
+            y: 50,
+            style: DEFAULT_TEXT_STYLE,
+            spans: [],
+          };
           break;
         case "sticker":
           item = { id: itemId, kind: "sticker", start, end, assetId: action.assetId, x: 50, y: 50, scale: 100 };

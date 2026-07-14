@@ -106,6 +106,7 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
             playhead={e.playhead}
             dispatch={e.dispatch}
             onSelect={e.select}
+            addTextItem={e.addTextItem}
           />
         </aside>
       </div>

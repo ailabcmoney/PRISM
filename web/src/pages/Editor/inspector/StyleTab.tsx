@@ -24,16 +24,35 @@ const ALIGN_OPTIONS = [
 ];
 
 /** 樣式分頁: fancy-word templates plus the full TextStyle form for the currently selected text item. */
-export function StyleTab({ clip, selection, dispatch }: TabProps) {
+export function StyleTab({ clip, selection, playhead, dispatch, addTextItem }: TabProps) {
   const [search, setSearch] = useState("");
   const [colorTag, setColorTag] = useState(TEMPLATE_COLOR_TAGS[0]);
+  const [newText, setNewText] = useState("新文字");
 
   const sel = primarySelection(selection);
   const item = sel ? findItem(clip, sel) : undefined;
   const textItem = item && item.kind === "text" ? item : undefined;
 
   if (!sel || !textItem) {
-    return <div className={styles.hint}>請先在「逐字稿」分頁選取一段文字，才能設定它的樣式。</div>;
+    return (
+      <div className={styles.section}>
+        <div className={styles.sectionTitle}>新增文字</div>
+        <input
+          className={styles.textInput}
+          type="text"
+          value={newText}
+          onChange={(e) => setNewText(e.target.value)}
+        />
+        <button
+          type="button"
+          className={styles.applyBtn}
+          onClick={() => addTextItem(newText.trim() || "新文字", playhead)}
+        >
+          新增到目前播放頭
+        </button>
+        <div className={styles.empty}>還沒有選取文字，先在這裡新增一段，或到「逐字稿」分頁選取既有文字來調整樣式。</div>
+      </div>
+    );
   }
 
   const style = textItem.style;

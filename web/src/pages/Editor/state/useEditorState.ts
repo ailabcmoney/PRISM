@@ -74,6 +74,35 @@ export function useEditorState(sessionId: string, initialClipId: string) {
     setPlayhead(0);
   }, []);
 
+  // Adds a text item (creating a text track first if the clip has none) and selects it, so the
+  // caller (樣式 tab's "新增文字") can jump straight into editing the new block's style.
+  // addItem doesn't report the id it created — reducers stay pure and dispatch returns void —
+  // so we run it here against the current clip to diff the track's item ids before/after.
+  const addTextItem = useCallback(
+    (text: string, start: number) => {
+      const cur = clips.find((c) => c.id === clipId);
+      if (!cur) return;
+
+      let working = cur;
+      let trackId = working.tracks.find((t) => t.kind === "text")?.id;
+      if (!trackId) {
+        working = editorReducer(working, { type: "addTrack", kind: "text" });
+        trackId = working.tracks.find((t) => t.kind === "text")!.id;
+      }
+
+      const beforeIds = new Set(working.tracks.find((t) => t.id === trackId)?.items.map((i) => i.id) ?? []);
+      const nextClip = editorReducer(working, { type: "addItem", trackId, assetId: "", start, text });
+      const added = nextClip.tracks.find((t) => t.id === trackId)?.items.find((i) => !beforeIds.has(i.id));
+
+      setHistory((h) => {
+        const clipsNext = h.present.clips.map((c) => (c.id === clipId ? nextClip : c));
+        return pushHistory(h, { clips: clipsNext });
+      });
+      if (added) setSelection([{ trackId, itemId: added.id }]);
+    },
+    [clips, clipId],
+  );
+
   return {
     session,
     clips,
@@ -90,6 +119,7 @@ export function useEditorState(sessionId: string, initialClipId: string) {
     select,
     clearSelection: () => setSelection([]),
     dispatch,
+    addTextItem,
     undo: () => {
       setHistory((h) => undo(h));
       setSelection([]);

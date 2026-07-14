@@ -26,6 +26,8 @@ export type TabProps = {
   playhead: number;
   dispatch: (a: EditorAction) => void;
   onSelect: (sel: Selection[], additive: boolean) => void;
+  /** Add a text item at `start` (creating a text track if needed) and select it. Used by 樣式's "新增文字". */
+  addTextItem: (text: string, start: number) => void;
 };
 
 type Props = TabProps;
@@ -40,7 +42,7 @@ export function primarySelection(selection: Selection[]): Selection | undefined 
  * the newly selected item's kind (text/sticker/vfx/filter); the 樣式 tab is manual-only since a
  * selected text item shows in 逐字稿, not 樣式.
  */
-export function InspectorPanel({ clip, selection, playhead, dispatch, onSelect }: Props) {
+export function InspectorPanel({ clip, selection, playhead, dispatch, onSelect, addTextItem }: Props) {
   const [tab, setTab] = useState<TabId>("text");
 
   const sel = primarySelection(selection);
@@ -55,7 +57,7 @@ export function InspectorPanel({ clip, selection, playhead, dispatch, onSelect }
     else if (itemKind === "filter") setTab("filter");
   }, [sel?.trackId, sel?.itemId, itemKind]);
 
-  const tabProps: Props = { clip, selection, playhead, dispatch, onSelect };
+  const tabProps: Props = { clip, selection, playhead, dispatch, onSelect, addTextItem };
 
   return (
     <div className={styles.panel}>
