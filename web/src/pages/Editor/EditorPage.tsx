@@ -3,6 +3,7 @@ import { useEditorState } from "./useEditorState";
 import { TopBar } from "./TopBar";
 import { ClipBin } from "./ClipBin";
 import { Preview } from "./Preview";
+import { Inspector } from "./Inspector";
 import styles from "./EditorPage.module.css";
 
 export function EditorPage() {
@@ -45,7 +46,15 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
             onTogglePlay={e.togglePlay}
           />
         </main>
-        <aside className={styles.right}>右：屬性面板</aside>
+        <aside className={styles.right}>
+          <Inspector
+            seg={e.seg}
+            segIndex={e.segIndex}
+            segCount={e.clip.segments.length}
+            onPatch={e.patchSeg}
+            onDelete={e.deleteSeg}
+          />
+        </aside>
       </div>
       <section className={styles.timeline}>底部：時間軸（總長 {e.total.toFixed(1)}s）</section>
     </div>
