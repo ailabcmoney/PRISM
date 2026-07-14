@@ -12,7 +12,7 @@ export function ClipList({ clips }: Props) {
   return (
     <div className={styles.grid}>
       {clips.map((c) => {
-        const total = c.segments.reduce((a, s) => a + s.dur, 0);
+        const total = c.segments.reduce((a, s) => a + (s.srcEnd - s.srcStart), 0);
         const topScore = Math.max(...c.segments.map((s) => s.score));
         return (
           <button
