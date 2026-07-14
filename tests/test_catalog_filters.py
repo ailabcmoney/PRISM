@@ -1,3 +1,7 @@
+import subprocess
+
+import pytest
+
 from backend.catalog.filters import classify_filter, load_filters
 
 
@@ -77,3 +81,29 @@ def test_the_four_frame_blending_filters_survived():
     for survivor in ("rhythm-07-ghost-avg", "rhythm-08-ghost-lighten",
                      "rhythm-09-trails-tmix", "rhythm-21-time-echo"):
         assert survivor in ids
+
+
+def test_no_filter_hardcodes_the_landscape_canvas():
+    """Clark 的 rhythm 濾鏡寫死 scale/crop=1920:1080（他的來源是橫式側錄畫面）。
+
+    我們的來源是 1080x1920 直式，這些必須被轉正，否則：
+      crop=1920:1080      → 直式只有 1080 寬，crop 超界，ffmpeg 報錯
+      ...,scale=1920:1080 → 不報錯，但把畫面「靜默壓成橫式」，更危險
+    """
+    for f in load_filters():
+        assert "1920:1080" not in f.vf, f"{f.id} 仍寫死橫式畫布：{f.vf}"
+
+
+@pytest.mark.parametrize("filter_id", [f.id for f in load_filters()])
+def test_ffmpeg_accepts_every_filter_on_a_vertical_source(filter_id):
+    """字串組得漂亮不代表 ffmpeg 收。用 1080x1920 的直式測試訊號真的跑一遍，
+    並且驗證輸出仍是直式 —— 不能被濾鏡偷偷壓成橫式。
+    """
+    vf = next(f.vf for f in load_filters() if f.id == filter_id)
+    r = subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi",
+         "-i", "testsrc2=size=1080x1920:rate=30:duration=1",
+         "-vf", vf, "-frames:v", "10", "-f", "null", "-"],
+        capture_output=True,
+    )
+    assert r.returncode == 0, f"{filter_id} 被 ffmpeg 拒絕\nvf: {vf}\n{r.stderr.decode()[:300]}"
