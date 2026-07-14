@@ -21,6 +21,7 @@
   cursor: pointer;
 }
 .toolBtn:hover { border-color: var(--accent-45); color: var(--text); }
+.toolBtn:disabled { opacity: .35; cursor: not-allowed; }
 .zoomLabel { font-family: var(--font-mono); color: var(--text-2); min-width: 42px; }
 .spacer { margin-left: auto; }
 

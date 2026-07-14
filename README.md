@@ -64,3 +64,15 @@ PRISM/
 ├── backend/   # 後端服務
 └── web/       # 前端應用
 ```
+
+## 前端開發
+
+```bash
+cd web
+npm install
+npm run dev     # http://localhost:5173
+```
+
+`web/` 目前為純前端切版，資料全部來自 `src/mock/`（每支檔案標註了未來要接的 API endpoint）。
+剪輯台為四軌時間軸編輯器（video / word / sticker / VFX），支援縮放、拖拉、多選與 undo/redo；
+編輯操作集中在 `src/pages/Editor/state/editorReducer.ts`，與 dcut 的 EDL 操作一一對應。

@@ -25,6 +25,12 @@ type Props = {
   onAddVfx: (effectId: string, atSec: number) => void;
   dispatch: (a: EditorAction) => void;
   onSwap: (segId: string, toIndex: number) => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+  onDeleteSelection: () => void;
+  selectionCount: number;
 };
 
 const TICK_STEPS = [0.5, 1, 2, 5, 10, 15, 30, 60];
@@ -47,6 +53,12 @@ export function Timeline({
   onAddVfx,
   dispatch,
   onSwap,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+  onDeleteSelection,
+  selectionCount,
 }: Props) {
   const lanesRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
@@ -99,6 +111,17 @@ export function Timeline({
         <span className={styles.zoomLabel}>{zoomFactor.toFixed(1)}×</span>
         <button type="button" className={styles.toolBtn} onClick={zoomIn} title="放大">＋</button>
         <button type="button" className={styles.toolBtn} onClick={fitAll}>全片</button>
+        <button type="button" className={styles.toolBtn} disabled={!canUndo} onClick={onUndo} title="復原 ⌘Z">↺</button>
+        <button type="button" className={styles.toolBtn} disabled={!canRedo} onClick={onRedo} title="重做 ⌘⇧Z">↻</button>
+        <button
+          type="button"
+          className={styles.toolBtn}
+          disabled={!selectionCount}
+          onClick={onDeleteSelection}
+          title="刪除選中 (Delete)"
+        >
+          🗑 {selectionCount || ""}
+        </button>
         <span className={styles.spacer}>
           成品 {fmtClock(total)}　視窗 {fmtClock(view.start)}–{fmtClock(view.end)}
         </span>

@@ -1,5 +1,6 @@
 import { useParams, Link } from "react-router-dom";
 import { useEditorState } from "./state/useEditorState";
+import { useShortcuts } from "./state/useShortcuts";
 import { TopBar } from "./TopBar";
 import { Preview } from "./Preview";
 import { Timeline } from "./timeline/Timeline";
@@ -15,6 +16,13 @@ export function EditorPage() {
 
 function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }) {
   const e = useEditorState(sessionId, clipId);
+
+  useShortcuts({
+    onUndo: e.undo,
+    onRedo: e.redo,
+    onDelete: () => e.selection.length && e.dispatch({ type: "deleteSelection", selection: e.selection }),
+    onTogglePlay: e.togglePlay,
+  });
 
   if (!e.session || !e.clip) {
     return (
@@ -73,6 +81,12 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
           onAddVfx={(effectId, atSec) => e.dispatch({ type: "addVfx", effectId, start: atSec })}
           dispatch={e.dispatch}
           onSwap={(segId, toIndex) => e.dispatch({ type: "reorderSegment", segId, toIndex })}
+          canUndo={e.canUndo}
+          canRedo={e.canRedo}
+          onUndo={e.undo}
+          onRedo={e.redo}
+          selectionCount={e.selection.length}
+          onDeleteSelection={() => e.dispatch({ type: "deleteSelection", selection: e.selection })}
         />
       </section>
     </div>
