@@ -10,6 +10,15 @@ from backend.domain.batches import AnalysisRun, GenerationBatch, SourceMedia
 from backend.domain.jobs import Job, JobAttempt, JobEvent, TaskMessage
 
 
+TERMINAL_JOB_STATES = {
+    "succeeded",
+    "succeeded_with_warnings",
+    "failed",
+    "blocked",
+    "canceled",
+}
+
+
 class FakeClock:
     def now(self) -> datetime:
         return datetime(2026, 7, 14, tzinfo=timezone.utc)
@@ -115,6 +124,48 @@ class InMemoryUnitOfWork:
     async def add_artifact(self, artifact: Artifact) -> None:
         self.state.artifacts[artifact.artifact_id] = artifact
 
+    async def get_artifact(self, artifact_id: str) -> Artifact | None:
+        return self.state.artifacts.get(artifact_id)
+
+    async def list_jobs_for_batch(self, batch_id: str) -> tuple[Job, ...]:
+        return tuple(
+            job for job in self.state.jobs.values() if job.batch_id == batch_id
+        )
+
+    async def list_events_after(
+        self, batch_id: str, after: int, limit: int
+    ) -> tuple[JobEvent, ...]:
+        return tuple(
+            event
+            for event in self.state.events
+            if event.batch_id == batch_id and int(event.event_id or 0) > after
+        )[:limit]
+
+    async def latest_event_id(self, batch_id: str) -> int:
+        events = [
+            int(event.event_id or 0)
+            for event in self.state.events
+            if event.batch_id == batch_id
+        ]
+        return max(events, default=0)
+
+    async def earliest_event_id(self, batch_id: str) -> int | None:
+        events = [
+            int(event.event_id or 0)
+            for event in self.state.events
+            if event.batch_id == batch_id
+        ]
+        return min(events) if events else None
+
+    async def list_pending_tasks(self, batch_id: str) -> tuple[TaskMessage, ...]:
+        return tuple(
+            task for task in self.state.tasks.values() if task.batch_id == batch_id
+        )
+
+    async def is_batch_terminal(self, batch_id: str) -> bool:
+        jobs = await self.list_jobs_for_batch(batch_id)
+        return bool(jobs) and all(job.state.value in TERMINAL_JOB_STATES for job in jobs)
+
     async def get_idempotent_result(
         self, scope: str, key: str, request_hash: str
     ) -> Mapping[str, Any] | None:
@@ -144,3 +195,21 @@ class InMemoryUnitOfWorkFactory:
 
     def __call__(self) -> InMemoryUnitOfWork:
         return InMemoryUnitOfWork(self)
+
+
+def make_api_container():
+    from backend.api.dependencies import ApiContainer
+    from backend.application.create_batch import CreateGenerationBatch
+    from backend.application.queries import FoundationQueries
+    from backend.application.register_source import RegisterSourceMedia
+    from backend.config import Settings
+
+    uows = InMemoryUnitOfWorkFactory()
+    ids = FakeIdFactory()
+    clock = FakeClock()
+    return ApiContainer(
+        settings=Settings(_env_file=None),
+        register_source=RegisterSourceMedia(uows, ids, clock),
+        create_batch=CreateGenerationBatch(uows, ids, clock),
+        queries=FoundationQueries(uows),
+    )
