@@ -1,0 +1,21 @@
+.splitter {
+  flex: none;
+  background: transparent;
+  position: relative;
+  z-index: 5;
+}
+
+.splitter:hover,
+.dragging {
+  background: var(--accent-40);
+}
+
+.vertical {
+  width: 6px;
+  cursor: col-resize;
+}
+
+.horizontal {
+  height: 6px;
+  cursor: row-resize;
+}

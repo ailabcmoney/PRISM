@@ -1,0 +1,156 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Clip, Selection, TextStyle, TrackKind } from "../../../types";
+import { clipsOf, findSession } from "../../../mock";
+import { editorReducer, type EditorAction } from "./editorReducer";
+import { canRedo, canUndo, createHistory, pushHistory, redo, undo, type History } from "./history";
+import { totalDur } from "./derive";
+
+const TICK_MS = 80;
+const TICK_SEC = 0.08;
+
+/** All candidate clips of one session, edited in memory. History holds the whole set. */
+type EditorData = { clips: Clip[] };
+
+export function useEditorState(sessionId: string, initialClipId: string) {
+  const session = findSession(sessionId);
+  const [history, setHistory] = useState<History<EditorData>>(() =>
+    createHistory({
+      clips: clipsOf(sessionId).map((c) => structuredClone(c)),
+    }),
+  );
+  const [clipId, setClipId] = useState(initialClipId);
+  const [selection, setSelection] = useState<Selection[]>([]);
+  const [playing, setPlaying] = useState(false);
+  const [playhead, setPlayhead] = useState(0);
+
+  const clips = history.present.clips;
+  const clip = clips.find((c) => c.id === clipId) ?? clips[0];
+  const total = useMemo(() => (clip ? totalDur(clip) : 0), [clip]);
+
+  const totalRef = useRef(total);
+  totalRef.current = total;
+
+  useEffect(() => {
+    if (!playing) return;
+    const iv = setInterval(() => {
+      setPlayhead((prev) => {
+        const next = prev + TICK_SEC;
+        return next >= totalRef.current ? 0 : next;
+      });
+    }, TICK_MS);
+    return () => clearInterval(iv);
+  }, [playing]);
+
+  const dispatch = useCallback(
+    (action: EditorAction) => {
+      setHistory((h) => {
+        const cur = h.present.clips.find((c) => c.id === clipId);
+        if (!cur) return h;
+        const nextClip = editorReducer(cur, action);
+        if (nextClip === cur) return h;
+        const clipsNext = h.present.clips.map((c) => (c.id === clipId ? nextClip : c));
+        return pushHistory(h, { clips: clipsNext });
+      });
+    },
+    [clipId],
+  );
+
+  const select = useCallback((sel: Selection[], additive = false) => {
+    setSelection((prev) => {
+      if (!additive) return sel;
+      const merged = [...prev];
+      for (const s of sel) {
+        const at = merged.findIndex((m) => m.trackId === s.trackId && m.itemId === s.itemId);
+        if (at >= 0) merged.splice(at, 1);
+        else merged.push(s);
+      }
+      return merged;
+    });
+  }, []);
+
+  const selectClip = useCallback((id: string) => {
+    setClipId(id);
+    setSelection([]);
+    setPlayhead(0);
+  }, []);
+
+  // Adds an item of `kind` (creating a same-kind track first if the clip has none) and selects
+  // it, so the caller can jump straight into editing the new block (樣式 tab's "新增文字", or a
+  // sticker/vfx/filter dropped straight onto the preview). addItem doesn't report the id it
+  // created — reducers stay pure and dispatch returns void — so we run it here against the
+  // current clip to diff the track's item ids before/after.
+  const addAssetItem = useCallback(
+    (
+      kind: TrackKind,
+      assetId: string,
+      start: number,
+      opts?: { text?: string; x?: number; y?: number; style?: Partial<TextStyle> },
+    ) => {
+      const cur = clips.find((c) => c.id === clipId);
+      if (!cur) return;
+
+      let working = cur;
+      let trackId = working.tracks.find((t) => t.kind === kind)?.id;
+      if (!trackId) {
+        working = editorReducer(working, { type: "addTrack", kind });
+        trackId = working.tracks.find((t) => t.kind === kind)!.id;
+      }
+
+      const beforeIds = new Set(working.tracks.find((t) => t.id === trackId)?.items.map((i) => i.id) ?? []);
+      const nextClip = editorReducer(working, {
+        type: "addItem",
+        trackId,
+        assetId,
+        start,
+        text: opts?.text,
+        x: opts?.x,
+        y: opts?.y,
+        style: opts?.style,
+      });
+      const added = nextClip.tracks.find((t) => t.id === trackId)?.items.find((i) => !beforeIds.has(i.id));
+      // The track may have no free gap left (editorReducer's addItem returns the clip unchanged
+      // in that case) — skip the history push so undo doesn't leave a no-op step.
+      if (!added) return;
+
+      setHistory((h) => {
+        const clipsNext = h.present.clips.map((c) => (c.id === clipId ? nextClip : c));
+        return pushHistory(h, { clips: clipsNext });
+      });
+      setSelection([{ trackId, itemId: added.id }]);
+    },
+    [clips, clipId],
+  );
+
+  const addTextItem = useCallback(
+    (text: string, start: number, style?: Partial<TextStyle>) => addAssetItem("text", "", start, { text, style }),
+    [addAssetItem],
+  );
+
+  return {
+    session,
+    clips,
+    clip,
+    total,
+    playing,
+    playhead,
+    selection,
+    canUndo: canUndo(history),
+    canRedo: canRedo(history),
+    selectClip,
+    setPlayhead,
+    togglePlay: () => setPlaying((p) => !p),
+    select,
+    clearSelection: () => setSelection([]),
+    dispatch,
+    addTextItem,
+    addAssetItem,
+    undo: () => {
+      setHistory((h) => undo(h));
+      setSelection([]);
+    },
+    redo: () => {
+      setHistory((h) => redo(h));
+      setSelection([]);
+    },
+  };
+}

@@ -17,27 +17,86 @@ export type Session = {
   highlightCount: number;
 };
 
-/** One AI-generated candidate cut of a session. */
+/** One AI-generated candidate cut. All item times below are seconds on the FINISHED timeline. */
 export type Clip = {
   id: string;
   sessionId: string;
   title: string;
-  segments: Segment[];
+  coverAt: number | null; // cover frame, seconds on the finished timeline
+  segments: VideoSegment[]; // the video track
+  tracks: Track[]; // every other track, top-to-bottom as they stack on screen
 };
 
-export type Segment = {
+export type VideoSegment = {
   id: string;
-  tag: string;
-  punch: string; // big on-screen effect text
-  dur: number; // seconds
-  subtitle: string;
-  effect: string;
-  filter: string;
-  dx: number;
-  dy: number;
-  scale: number;
+  srcStart: number; // in-point in the source stream
+  srcEnd: number; // out-point in the source stream
+  transitionOut: string | null; // transition into the next segment; null on the last
   score: number;
   signalLabel: string;
   trigUser: string;
   trigText: string;
 };
+
+export type TrackKind = "text" | "sticker" | "vfx" | "filter";
+
+export type Track = {
+  id: string;
+  kind: TrackKind;
+  hidden: boolean; // eye toggle: preview skips it, data is kept
+  locked: boolean; // lock toggle: its items cannot be selected, dragged or deleted
+  items: TrackItem[];
+};
+
+type ItemBase = { id: string; start: number; end: number }; // finished-timeline seconds
+
+export type TextItem = ItemBase & {
+  kind: "text";
+  text: string;
+  x: number; // 0..100, percent of preview width (center point)
+  y: number; // 0..100, percent of preview height (center point)
+  style: TextStyle;
+  spans: TextSpan[]; // per-sentence highlighted ranges (重點字)
+};
+
+export type TextStyle = {
+  templateId: string | null; // fancy-word template; null = plain text
+  fontFamily: string;
+  fontSize: number;
+  color: string;
+  strokeWidth: number;
+  strokeColor: string;
+  shadow: boolean;
+  align: "left" | "center" | "right";
+  scale: number; // 40..150
+};
+
+export type TextSpan = { start: number; length: number; color: string };
+
+export type StickerItem = ItemBase & {
+  kind: "sticker";
+  assetId: string;
+  x: number;
+  y: number;
+  scale: number; // 40..150
+};
+
+export type VfxItem = ItemBase & { kind: "vfx"; effectId: string; intensity: number }; // 40..150
+export type FilterItem = ItemBase & { kind: "filter"; filterId: string };
+
+export type TrackItem = TextItem | StickerItem | VfxItem | FilterItem;
+
+export type Selection = { trackId: string; itemId: string } | { trackId: "video"; itemId: string };
+
+/** Asset catalogs. */
+export type StickerAsset = { id: string; name: string; category: string };
+export type VfxAsset = { id: string; name: string; category: string };
+export type FilterAsset = {
+  id: string;
+  family: string;
+  name: string;
+  vf: string; // ffmpeg filter string, for the backend
+  cssFilter: string; // preview approximation
+  tint: string;
+};
+export type TextTemplate = { id: string; name: string; family: string; colorTag: string };

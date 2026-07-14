@@ -1,11 +1,29 @@
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { useEditorState } from "./useEditorState";
+import { useEditorState } from "./state/useEditorState";
+import { useShortcuts } from "./state/useShortcuts";
+import { useResizableLayout } from "./layout/useResizableLayout";
+import { Splitter } from "./layout/Splitter";
 import { TopBar } from "./TopBar";
-import { ClipBin } from "./ClipBin";
 import { Preview } from "./Preview";
-import { Inspector } from "./Inspector";
-import { Timeline } from "./Timeline";
+import { LeftPanel } from "./left/LeftPanel";
+import { Timeline } from "./timeline/Timeline";
+import { InspectorPanel } from "./inspector/InspectorPanel";
 import styles from "./EditorPage.module.css";
+
+const NARROW_QUERY = "(max-width: 1100px)";
+
+/** Whether the viewport is narrow enough to collapse the left rail into a strip. */
+function useIsNarrow() {
+  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW_QUERY).matches);
+  useEffect(() => {
+    const mql = window.matchMedia(NARROW_QUERY);
+    const onChange = () => setNarrow(mql.matches);
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+  return narrow;
+}
 
 export function EditorPage() {
   const { sessionId, clipId } = useParams();
@@ -14,6 +32,21 @@ export function EditorPage() {
 
 function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }) {
   const e = useEditorState(sessionId, clipId);
+  const { leftW, rightW, timelineH, onDragLeft, onDragRight, onDragTimeline } = useResizableLayout();
+  const narrow = useIsNarrow();
+  const [leftOpen, setLeftOpen] = useState(false);
+
+  useShortcuts({
+    onUndo: e.undo,
+    onRedo: e.redo,
+    onDelete: () => e.selection.length && e.dispatch({ type: "deleteSelection", selection: e.selection }),
+    onTogglePlay: e.togglePlay,
+  });
+
+  // Leaving narrow mode should drop the flyout back into normal in-flow layout.
+  useEffect(() => {
+    if (!narrow) setLeftOpen(false);
+  }, [narrow]);
 
   if (!e.session || !e.clip) {
     return (
@@ -23,47 +56,75 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
     );
   }
 
+  const leftCollapsed = narrow && !leftOpen;
+  const leftClassName = [
+    styles.left,
+    leftCollapsed ? styles.leftNarrow : "",
+    narrow && leftOpen ? styles.leftOpen : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <div className={styles.page}>
-      <TopBar
-        session={e.session}
-        clips={e.clips}
-        clipId={e.clip.id}
-        onSelectClip={e.selectClip}
-        onReroll={e.reroll}
-      />
+      <TopBar clipTitle={e.clip.title} />
       <div className={styles.workspace}>
-        <aside className={styles.left}>
-          <ClipBin session={e.session} clips={e.clips} clipId={e.clip.id} onSelectClip={e.selectClip} />
+        <aside className={leftClassName} style={leftCollapsed ? undefined : { width: leftW }}>
+          {leftCollapsed ? (
+            <button type="button" className={styles.leftToggle} onClick={() => setLeftOpen(true)}>
+              備選
+            </button>
+          ) : (
+            <>
+              {narrow && (
+                <button type="button" className={styles.leftClose} onClick={() => setLeftOpen(false)}>
+                  ‹ 收合
+                </button>
+              )}
+              <LeftPanel clips={e.clips} clipId={e.clip.id} onSelectClip={e.selectClip} />
+            </>
+          )}
         </aside>
+        {!narrow && <Splitter orientation="vertical" onDrag={onDragLeft} />}
         <main className={styles.center}>
           <Preview
-            seg={e.seg}
-            segIndex={e.segIndex}
-            segCount={e.clip.segments.length}
+            clip={e.clip}
             total={e.total}
             playhead={e.playhead}
             playing={e.playing}
             onTogglePlay={e.togglePlay}
+            selection={e.selection}
+            onSelect={e.select}
+            dispatch={e.dispatch}
+            addAssetItem={e.addAssetItem}
           />
         </main>
-        <aside className={styles.right}>
-          <Inspector
-            seg={e.seg}
-            segIndex={e.segIndex}
-            segCount={e.clip.segments.length}
-            onPatch={e.patchSeg}
-            onDelete={e.deleteSeg}
+        <Splitter orientation="vertical" onDrag={onDragRight} />
+        <aside className={styles.right} style={{ width: rightW }}>
+          <InspectorPanel
+            clip={e.clip}
+            selection={e.selection}
+            playhead={e.playhead}
+            dispatch={e.dispatch}
+            onSelect={e.select}
+            addTextItem={e.addTextItem}
           />
         </aside>
       </div>
-      <section className={styles.timeline}>
+      <Splitter orientation="horizontal" onDrag={onDragTimeline} />
+      <section className={styles.timeline} style={{ height: timelineH }}>
         <Timeline
-          segs={e.clip.segments}
-          selId={e.seg.id}
-          playhead={e.playhead}
+          clip={e.clip}
           total={e.total}
-          onSelectSeg={e.selectSeg}
+          playhead={e.playhead}
+          selection={e.selection}
+          onSelect={e.select}
+          onSetPlayhead={e.setPlayhead}
+          dispatch={e.dispatch}
+          canUndo={e.canUndo}
+          canRedo={e.canRedo}
+          onUndo={e.undo}
+          onRedo={e.redo}
         />
       </section>
     </div>

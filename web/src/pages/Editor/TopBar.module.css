@@ -9,50 +9,18 @@
   background: var(--panel);
 }
 
-.brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
-.logo {
-  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 15px;
-  background: linear-gradient(135deg, #ff5a5f, #ff8fb8 55%, #ffcf33);
-  box-shadow: 0 4px 14px -4px #ff5a5f88;
-}
-.title { font-size: 14px; font-weight: 900; letter-spacing: .5px; line-height: 1.1; }
-.sub {
-  font-size: 11px; color: var(--text-3); line-height: 1.2;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;
-}
-
-.switcher {
-  display: flex; gap: 4px; padding: 4px; margin: 0 auto;
-  background: var(--card); border: 1px solid #1f2430; border-radius: 12px;
-}
-
-.tab {
-  display: flex; align-items: center; gap: 7px;
-  border: none; border-radius: 9px; padding: 7px 13px;
-  font-size: 13px; font-weight: 700; cursor: pointer; transition: .12s;
-  background: transparent; color: #8b93a6;
-  max-width: 220px;
-}
-.tab.on {
-  background: var(--accent-18);
+.title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent-50);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.tabName { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.count {
-  font-family: var(--font-mono); font-size: 11px; padding: 1px 6px; border-radius: 20px;
-  background: var(--line-soft); color: var(--text-4);
-}
-.tab.on .count { background: var(--accent-25); color: var(--accent); }
 
 .actions { display: flex; gap: 9px; align-items: center; flex: none; }
-
-.ghost {
-  display: flex; align-items: center; gap: 7px;
-  background: #171a24; color: var(--text);
-  border: 1px solid var(--border-control); border-radius: 10px;
-  padding: 9px 13px; font-size: 13px; font-weight: 500; cursor: pointer;
-}
 
 .primary {
   display: flex; align-items: center; gap: 7px;

@@ -26,6 +26,9 @@
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 10.5px;
   padding: 3px 8px;
   border-radius: 8px;

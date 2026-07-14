@@ -1,0 +1,107 @@
+.wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+
+.toolbar {
+  height: 34px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line-thin);
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.toolBtn {
+  background: var(--card);
+  color: var(--text-2);
+  border: 1px solid var(--border-control);
+  border-radius: 7px;
+  padding: 3px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.toolBtn:hover { border-color: var(--accent-45); color: var(--text); }
+.toolBtn:disabled { opacity: .35; cursor: not-allowed; }
+.zoomLabel { font-family: var(--font-mono); color: var(--text-2); min-width: 42px; }
+
+.trackHControl { display: flex; align-items: center; gap: 5px; color: var(--text-3); }
+.trackHControl input[type="range"] { width: 72px; accent-color: var(--accent); }
+
+.spacer { margin-left: auto; }
+
+/* The single scroll container for both columns: since .names and .lanes are plain (non-
+   overflowing) flex children here, .body's one scrollbar moves them in lockstep — no manual
+   scrollTop syncing needed, and it keeps .lanes' own height equal to its full content height
+   (see .playhead below). */
+.body { flex: 1; display: flex; min-height: 0; overflow-y: auto; }
+
+.names { width: 132px; flex: none; border-right: 1px solid var(--line-thin); background: var(--panel); }
+.rulerCell { border-bottom: 1px solid var(--line-thin); }
+
+/* align-self: flex-start opts .lanes out of .body's default align-items: stretch. Without it,
+   .lanes' own box is forced to .body's *visible* cross size instead of its actual content size
+   (ruler + every track row); once that content is taller than the visible panel — the normal
+   case with several tracks — the box falls short of the real content height even though the
+   content keeps painting past it via .lanes' own overflow: visible. That box height is exactly
+   what .playhead's top:0/bottom:0 resolves against (see below), so the shortfall used to leave
+   the playhead's rod ungrabbable — and its line invisible — over every track past that cutoff. */
+.lanes { flex: 1; min-width: 0; position: relative; align-self: flex-start; }
+.ruler { position: relative; border-bottom: 1px solid var(--line-thin); }
+.tick { position: absolute; top: 4px; font-family: var(--font-mono); font-size: 10px; color: var(--text-5); }
+.tickLine { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line-thin); }
+
+.lane { border-bottom: 1px solid var(--line-thin); position: relative; }
+
+/* top:0/bottom:0 resolve against the containing block's own box height. Because .lanes has no
+   overflow of its own (see .body) and opts out of .body's stretch sizing (see .lanes'
+   align-self above), that height is its full content height — ruler + every track row — not
+   just the visible viewport, so this line always reaches the last track's bottom edge and
+   scrolls together with the rest of .body's content. */
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  z-index: 6;
+  pointer-events: none;
+  animation: phPulse 1.6s infinite;
+}
+.knob {
+  position: absolute;
+  top: 0;
+  left: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  transition: transform .12s;
+}
+
+/* Grabbable hit area for scrubbing: wider than the visible 2px line so it's easy to grab,
+   centered on it, transparent so it doesn't add its own visual weight. This is the only part
+   of .playhead that receives pointer events — see Timeline.tsx's onScrubPointerDown. */
+.hitArea {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  width: 12px;
+  cursor: ew-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* :hover on .playhead still fires when its (pointer-events: auto) .hitArea child is hovered —
+   pointer-events: none only removes an element from its own hit-testing, not from the hover
+   chain of its descendants. .scrubbing covers the same visual state for the whole drag, since
+   the pointer routinely leaves .hitArea's bounds once it's captured. */
+.playhead:hover,
+.playhead.scrubbing {
+  box-shadow: 0 0 14px var(--accent-70), 0 0 3px var(--accent);
+}
+.playhead:hover .knob,
+.playhead.scrubbing .knob {
+  transform: scale(1.3);
+}

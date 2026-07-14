@@ -1,0 +1,118 @@
+.track { position: relative; height: 100%; }
+/* Locked tracks: items cannot be selected, dragged, resized or dropped onto. */
+.track.locked { pointer-events: none; }
+
+.block {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 7px;
+  padding: 4px 7px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  background: var(--accent-11);
+  color: var(--text);
+  font-size: 11px;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: background .12s;
+}
+.block:hover { background: var(--accent-16); }
+.block.on {
+  background: var(--accent-24);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 6px 18px -8px var(--accent-70);
+}
+.block.locked { opacity: .6; cursor: not-allowed; }
+
+.segBlock { background: var(--accent-18); }
+.segBlock.on { background: var(--accent-28); }
+
+.blockTitle { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blockSub { font-family: var(--font-mono); font-size: 9.5px; color: var(--text-2); opacity: .8; }
+
+/** Transition marker sitting on the seam between two segments. */
+.transition {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+  border-radius: 4px;
+  transform: rotate(45deg);
+  background: var(--card);
+  border: 1px solid var(--accent-45);
+  z-index: 3;
+}
+
+.handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  z-index: 2;
+}
+.handleStart { left: 0; }
+.handleEnd { right: 0; }
+.handle:hover { background: var(--accent-40); }
+
+.marquee {
+  position: absolute;
+  border: 1px solid var(--accent);
+  background: var(--accent-16);
+  pointer-events: none;
+  z-index: 7;
+}
+
+/* Snap guide: a full-height dashed line at the time the current drag is snapped to. Relies on
+   the same trick as Timeline.module.css's .playhead — .lanes has no overflow of its own, so
+   top:0/bottom:0 resolves against its full scrollable content height, not just the viewport. */
+.snapLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed var(--accent);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Floating time readout that follows the cursor while dragging a block or handle. */
+.dragTooltip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 10px));
+  background: var(--card);
+  border: 1px solid var(--accent-45);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 8;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.5);
+}
+
+.swapBtn {
+  position: absolute;
+  right: 8px;
+  top: 4px;
+  background: var(--card);
+  color: var(--text-3);
+  border: 1px solid var(--border-control);
+  border-radius: 6px;
+  font-size: 10px;
+  padding: 1px 5px;
+  cursor: pointer;
+  z-index: 3;
+}
+.swapBtn:hover { color: var(--accent); border-color: var(--accent-45); }

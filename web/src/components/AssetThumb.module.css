@@ -1,0 +1,33 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.tile {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background-color: var(--ph-bg);
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--ph-stripe-a) 0 14px,
+    var(--ph-stripe-b) 14px 28px
+  );
+  border: 1px solid var(--line-soft);
+  border-radius: 9px;
+}
+.tile.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-40); }
+
+.glyph { color: var(--ph-icon); }
+
+.label {
+  font-size: 11.5px;
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

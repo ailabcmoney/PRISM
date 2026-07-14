@@ -17,7 +17,7 @@
   border-radius: 9px;
   display: grid;
   place-items: center;
-  font-size: 15px;
+  color: #fff;
   background: linear-gradient(135deg, #ff5a5f, #ff8fb8 55%, #ffcf33);
   box-shadow: 0 4px 14px -4px #ff5a5f88;
 }

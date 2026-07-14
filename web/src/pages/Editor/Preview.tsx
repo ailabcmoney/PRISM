@@ -1,80 +1,62 @@
-import type { Segment } from "../../types";
-import { FILTER_CSS, FILTER_TINT } from "../../mock";
-import { VideoPlaceholder } from "../../components/VideoPlaceholder";
+import { useState } from "react";
+import type { Clip, Selection, TrackKind } from "../../types";
+import type { EditorAction } from "./state/editorReducer";
 import { fmtClock } from "../../lib/format";
+import { PreviewStage } from "./PreviewStage";
+import { PreviewModal } from "./PreviewModal";
+import type { AssetDrag } from "./timeline/TrackLane";
 import styles from "./Preview.module.css";
 
 type Props = {
-  seg: Segment;
-  segIndex: number;
-  segCount: number;
+  clip: Clip;
   total: number;
   playhead: number;
   playing: boolean;
   onTogglePlay: () => void;
+  selection: Selection[];
+  onSelect: (sel: Selection[], additive: boolean) => void;
+  dispatch: (a: EditorAction) => void;
+  addAssetItem: (
+    kind: TrackKind,
+    assetId: string,
+    start: number,
+    opts?: { text?: string; x?: number; y?: number },
+  ) => void;
 };
 
-/** Preview scale factor for the fx-text offset sliders, same as the handoff. */
-const FX_SCALE = 0.16;
+/** Interactive 9:16 stage + transport controls, with an expand button that opens a read-only
+ * fullscreen preview (<PreviewModal>) sharing the same <PreviewStage>. */
+export function Preview({
+  clip,
+  total,
+  playhead,
+  playing,
+  onTogglePlay,
+  selection,
+  onSelect,
+  dispatch,
+  addAssetItem,
+}: Props) {
+  const [expanded, setExpanded] = useState(false);
 
-export function Preview({ seg, segIndex, segCount, total, playhead, playing, onTogglePlay }: Props) {
-  const chat = [
-    { user: seg.trigUser, text: seg.trigText },
-    { user: "觀眾123", text: "這段一定要剪出來" },
-    { user: "路人甲", text: "哈哈哈哈笑死" },
-  ];
+  // Sticker/vfx/filter dragged straight onto the stage from the right rail: starts at the
+  // current playhead; only stickers carry x/y (vfx/filter items have no position of their own).
+  function handleDropAsset(payload: AssetDrag, x: number, y: number) {
+    addAssetItem(payload.kind, payload.id, playhead, payload.kind === "sticker" ? { x, y } : undefined);
+  }
 
   return (
     <>
-      <div className={styles.frame}>
-        {/* Base layer: filter/tint apply only to the striped surface, never to the overlay text
-            below — CSS `filter` creates a new containing block that would otherwise reach into
-            children and color-shift the subtitles/chat (e.g. invert the whole overlay). */}
-        <VideoPlaceholder
-          ratio="fill"
-          showPlay={false}
-          filter={FILTER_CSS[seg.filter]}
-          tint={FILTER_TINT[seg.filter]}
-          className={styles.base}
-        />
-
-        <div className={styles.overlays}>
-          <div className={styles.vignette} />
-
-          <div className={styles.badge}>
-            <span className={styles.dot} />
-            LIVE 回放
-          </div>
-          <div className={styles.filterName}>{seg.filter}</div>
-
-          <div className={styles.chat}>
-            {chat.map((c, i) => (
-              <div
-                key={`${c.user}-${i}`}
-                className={styles.bubble}
-                style={{ animation: `floatUp .4s ${i * 0.08}s both` }}
-              >
-                <b className={styles.bubbleUser}>{c.user}</b> {c.text}
-              </div>
-            ))}
-          </div>
-
-          <div className={styles.punchWrap}>
-            <div
-              className={styles.punch}
-              style={{
-                transform: `translate(${seg.dx * FX_SCALE}px, ${seg.dy * FX_SCALE}px) scale(${seg.scale / 100}) rotate(-3deg)`,
-              }}
-            >
-              {seg.punch}
-            </div>
-          </div>
-
-          <div className={styles.subtitle}>
-            <div className={styles.subtitleText}>{seg.subtitle}</div>
-          </div>
-        </div>
-      </div>
+      <PreviewStage
+        clip={clip}
+        playhead={playhead}
+        interactive
+        selection={selection}
+        onSelect={onSelect}
+        dispatch={dispatch}
+        onExpand={() => setExpanded(true)}
+        onDropAsset={handleDropAsset}
+      />
 
       <div className={styles.transport}>
         <button type="button" className={styles.play} onClick={onTogglePlay}>
@@ -85,10 +67,14 @@ export function Preview({ seg, segIndex, segCount, total, playhead, playing, onT
           <span className={styles.tot}>/ {fmtClock(total)}</span>
         </div>
         <div className={styles.scrub}>
-          <div className={styles.scrubFill} style={{ width: `${Math.min(100, (playhead / total) * 100)}%` }} />
+          <div
+            className={styles.scrubFill}
+            style={{ width: `${total ? Math.min(100, (playhead / total) * 100) : 0}%` }}
+          />
         </div>
-        <div className={styles.segLabel}>段 {segIndex + 1}／{segCount} · {seg.tag}</div>
       </div>
+
+      {expanded && <PreviewModal clip={clip} playhead={playhead} onClose={() => setExpanded(false)} />}
     </>
   );
 }
