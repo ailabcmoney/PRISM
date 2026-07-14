@@ -2,6 +2,7 @@ import { useParams, Link } from "react-router-dom";
 import { useEditorState } from "./state/useEditorState";
 import { TopBar } from "./TopBar";
 import { Preview } from "./Preview";
+import { Timeline } from "./timeline/Timeline";
 import styles from "./EditorPage.module.css";
 
 export function EditorPage() {
@@ -47,7 +48,14 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
         </aside>
       </div>
       <section className={styles.timeline}>
-        <div className={styles.placeholder}>時間軸（總長 {e.total.toFixed(1)}s）</div>
+        <Timeline
+          clip={e.clip}
+          total={e.total}
+          playhead={e.playhead}
+          selection={e.selection}
+          onSelect={e.select}
+          onSetPlayhead={e.setPlayhead}
+        />
       </section>
     </div>
   );
