@@ -147,6 +147,14 @@ class Repo:
             for r in rows
         ]
 
+    def set_session_duration(self, id: str, duration_sec: float) -> None:
+        conn = connect(self.db_path)
+        try:
+            conn.execute("UPDATE sessions SET duration_sec=? WHERE id=?", (duration_sec, id))
+            conn.commit()
+        finally:
+            conn.close()
+
     def set_session_counts(
         self,
         id: str,
