@@ -19,6 +19,18 @@ class Settings(BaseSettings):
     data_dir: Path = _REPO_ROOT / ".local" / "data"
 
     @property
+    def db_path(self) -> Path:
+        return self.data_dir / "prism.db"
+
+    @property
+    def sessions_dir(self) -> Path:
+        return self.data_dir / "sessions"
+
+    @property
+    def transcripts_dir(self) -> Path:
+        return self.data_dir / "transcripts"
+
+    @property
     def fx_catalog_path(self) -> Path:
         return self.assets_dir / "fx_catalog.json"
 
