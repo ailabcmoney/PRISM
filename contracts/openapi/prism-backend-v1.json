@@ -1,779 +1,927 @@
 {
   "components": {
     "schemas": {
-      "ArtifactMetadataResponse": {
-        "additionalProperties": false,
+      "Body_create_session_api_sessions_post": {
         "properties": {
-          "artifactId": {
-            "title": "Artifactid",
-            "type": "string"
-          },
-          "artifactType": {
-            "title": "Artifacttype",
-            "type": "string"
-          },
-          "contentSha256": {
-            "title": "Contentsha256",
-            "type": "string"
-          },
-          "createdAt": {
-            "format": "date-time",
-            "title": "Createdat",
-            "type": "string"
-          },
-          "inputArtifactIds": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Inputartifactids",
-            "type": "array"
-          },
-          "lifecycle": {
-            "title": "Lifecycle",
-            "type": "string"
-          },
-          "locator": {
-            "title": "Locator",
-            "type": "string"
-          },
-          "mediaType": {
-            "title": "Mediatype",
-            "type": "string"
-          },
-          "producerAttemptId": {
+          "log": {
             "anyOf": [
               {
+                "contentMediaType": "application/octet-stream",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Producerattemptid"
+            "title": "Log"
           },
-          "producerJobId": {
-            "title": "Producerjobid",
+          "streamerId": {
+            "title": "Streamerid",
             "type": "string"
           },
-          "provenance": {
-            "additionalProperties": true,
-            "title": "Provenance",
-            "type": "object"
-          },
-          "retentionClass": {
-            "title": "Retentionclass",
+          "streamerName": {
+            "title": "Streamername",
             "type": "string"
           },
-          "schemaVersion": {
-            "title": "Schemaversion",
+          "title": {
+            "title": "Title",
             "type": "string"
           },
-          "sizeBytes": {
-            "title": "Sizebytes",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "artifactId",
-          "artifactType",
-          "schemaVersion",
-          "locator",
-          "contentSha256",
-          "sizeBytes",
-          "mediaType",
-          "producerJobId",
-          "producerAttemptId",
-          "inputArtifactIds",
-          "provenance",
-          "lifecycle",
-          "retentionClass",
-          "createdAt"
-        ],
-        "title": "ArtifactMetadataResponse",
-        "type": "object"
-      },
-      "BatchCreatedResponse": {
-        "additionalProperties": false,
-        "properties": {
-          "analysisConfig": {
-            "additionalProperties": true,
-            "title": "Analysisconfig",
-            "type": "object"
-          },
-          "analysisRunId": {
-            "title": "Analysisrunid",
-            "type": "string"
-          },
-          "batchId": {
-            "title": "Batchid",
-            "type": "string"
-          },
-          "createdAt": {
-            "format": "date-time",
-            "title": "Createdat",
-            "type": "string"
-          },
-          "defaultTargetDurationMs": {
-            "title": "Defaulttargetdurationms",
-            "type": "integer"
-          },
-          "editorialConfig": {
-            "additionalProperties": true,
-            "title": "Editorialconfig",
-            "type": "object"
-          },
-          "perProfileTargetDurationMs": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "title": "Perprofiletargetdurationms",
-            "type": "object"
-          },
-          "profileIds": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Profileids",
-            "type": "array"
-          },
-          "schemaVersion": {
-            "title": "Schemaversion",
-            "type": "string"
-          },
-          "sourceMediaId": {
-            "title": "Sourcemediaid",
-            "type": "string"
-          },
-          "variantJobIds": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Variantjobids",
-            "type": "array"
-          }
-        },
-        "required": [
-          "batchId",
-          "sourceMediaId",
-          "analysisRunId",
-          "profileIds",
-          "variantJobIds",
-          "defaultTargetDurationMs",
-          "perProfileTargetDurationMs",
-          "analysisConfig",
-          "editorialConfig",
-          "schemaVersion",
-          "createdAt"
-        ],
-        "title": "BatchCreatedResponse",
-        "type": "object"
-      },
-      "BatchSnapshotResponse": {
-        "additionalProperties": false,
-        "properties": {
-          "analysisConfig": {
-            "additionalProperties": true,
-            "title": "Analysisconfig",
-            "type": "object"
-          },
-          "analysisRunId": {
-            "title": "Analysisrunid",
-            "type": "string"
-          },
-          "batchId": {
-            "title": "Batchid",
-            "type": "string"
-          },
-          "createdAt": {
-            "format": "date-time",
-            "title": "Createdat",
-            "type": "string"
-          },
-          "defaultTargetDurationMs": {
-            "title": "Defaulttargetdurationms",
-            "type": "integer"
-          },
-          "editorialConfig": {
-            "additionalProperties": true,
-            "title": "Editorialconfig",
-            "type": "object"
-          },
-          "eventCursor": {
-            "title": "Eventcursor",
-            "type": "integer"
-          },
-          "jobs": {
-            "items": {
-              "$ref": "#/components/schemas/JobResponse"
-            },
-            "title": "Jobs",
-            "type": "array"
-          },
-          "outputArtifactIds": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Outputartifactids",
-            "type": "array"
-          },
-          "perProfileTargetDurationMs": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "title": "Perprofiletargetdurationms",
-            "type": "object"
-          },
-          "profileIds": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Profileids",
-            "type": "array"
-          },
-          "schemaVersion": {
-            "title": "Schemaversion",
-            "type": "string"
-          },
-          "sourceMediaId": {
-            "title": "Sourcemediaid",
-            "type": "string"
-          },
-          "state": {
-            "title": "State",
-            "type": "string"
-          },
-          "variantJobIds": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Variantjobids",
-            "type": "array"
-          }
-        },
-        "required": [
-          "batchId",
-          "sourceMediaId",
-          "analysisRunId",
-          "profileIds",
-          "variantJobIds",
-          "defaultTargetDurationMs",
-          "perProfileTargetDurationMs",
-          "analysisConfig",
-          "editorialConfig",
-          "schemaVersion",
-          "createdAt",
-          "state",
-          "jobs",
-          "outputArtifactIds",
-          "eventCursor"
-        ],
-        "title": "BatchSnapshotResponse",
-        "type": "object"
-      },
-      "CreateBatchRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "analysisConfig": {
-            "additionalProperties": true,
-            "title": "Analysisconfig",
-            "type": "object"
-          },
-          "defaultTargetDurationMs": {
-            "default": 120000,
-            "exclusiveMinimum": 0.0,
-            "title": "Defaulttargetdurationms",
-            "type": "integer"
-          },
-          "editorialConfig": {
-            "additionalProperties": true,
-            "title": "Editorialconfig",
-            "type": "object"
-          },
-          "perProfileTargetDurationMs": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "title": "Perprofiletargetdurationms",
-            "type": "object"
-          },
-          "profileIds": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Profileids",
-            "type": "array"
-          },
-          "sourceMediaId": {
-            "minLength": 1,
-            "title": "Sourcemediaid",
+          "video": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Video",
             "type": "string"
           }
         },
         "required": [
-          "sourceMediaId"
+          "video",
+          "streamerId",
+          "streamerName",
+          "title"
         ],
-        "title": "CreateBatchRequest",
+        "title": "Body_create_session_api_sessions_post",
         "type": "object"
       },
-      "ErrorResponse": {
-        "additionalProperties": false,
+      "Catalogs": {
         "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/FilterAsset"
+            },
+            "title": "Filters",
+            "type": "array"
           },
-          "details": {
-            "additionalProperties": true,
-            "title": "Details",
-            "type": "object"
+          "stickers": {
+            "items": {
+              "$ref": "#/components/schemas/StickerAsset"
+            },
+            "title": "Stickers",
+            "type": "array"
           },
-          "message": {
-            "title": "Message",
-            "type": "string"
+          "textTemplates": {
+            "items": {
+              "$ref": "#/components/schemas/TextTemplate"
+            },
+            "title": "Texttemplates",
+            "type": "array"
           },
-          "schemaVersion": {
-            "default": "prism.error/1",
-            "title": "Schemaversion",
-            "type": "string"
-          },
-          "traceId": {
-            "title": "Traceid",
-            "type": "string"
+          "vfx": {
+            "items": {
+              "$ref": "#/components/schemas/VfxAsset"
+            },
+            "title": "Vfx",
+            "type": "array"
           }
         },
         "required": [
-          "code",
-          "message",
-          "traceId"
+          "textTemplates",
+          "filters",
+          "stickers",
+          "vfx"
         ],
-        "title": "ErrorResponse",
+        "title": "Catalogs",
         "type": "object"
       },
-      "JobProgressResponse": {
+      "Clip": {
         "additionalProperties": false,
         "properties": {
-          "completed": {
-            "title": "Completed",
-            "type": "integer"
-          },
-          "total": {
+          "coverAt": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "number"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Total"
+            "title": "Coverat"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/VideoSegment"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "sessionId": {
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/Track"
+            },
+            "title": "Tracks",
+            "type": "array"
           }
         },
         "required": [
-          "completed",
-          "total"
+          "id",
+          "sessionId",
+          "title"
         ],
-        "title": "JobProgressResponse",
+        "title": "Clip",
         "type": "object"
       },
-      "JobResponse": {
+      "FilterAsset": {
+        "properties": {
+          "cssFilter": {
+            "title": "Cssfilter",
+            "type": "string"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "needsOverlay": {
+            "title": "Needsoverlay",
+            "type": "boolean"
+          },
+          "thumbnailUrl": {
+            "title": "Thumbnailurl",
+            "type": "string"
+          },
+          "tint": {
+            "title": "Tint",
+            "type": "string"
+          },
+          "vf": {
+            "title": "Vf",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "family",
+          "name",
+          "vf",
+          "cssFilter",
+          "tint",
+          "thumbnailUrl",
+          "needsOverlay"
+        ],
+        "title": "FilterAsset",
+        "type": "object"
+      },
+      "FilterItem": {
         "additionalProperties": false,
         "properties": {
-          "attemptNumber": {
-            "title": "Attemptnumber",
-            "type": "integer"
+          "end": {
+            "title": "End",
+            "type": "number"
           },
-          "batchId": {
-            "title": "Batchid",
+          "filterId": {
+            "title": "Filterid",
             "type": "string"
           },
-          "cancelRequestedAt": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cancelrequestedat"
-          },
-          "canceledAt": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Canceledat"
-          },
-          "createdAt": {
-            "format": "date-time",
-            "title": "Createdat",
+          "id": {
+            "title": "Id",
             "type": "string"
           },
-          "dependsOn": {
+          "kind": {
+            "const": "filter",
+            "title": "Kind",
+            "type": "string"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "kind",
+          "filterId"
+        ],
+        "title": "FilterItem",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/ValidationError"
             },
-            "title": "Dependson",
+            "title": "Detail",
             "type": "array"
-          },
-          "inputArtifactIds": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Inputartifactids",
-            "type": "array"
-          },
-          "jobId": {
-            "title": "Jobid",
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Job": {
+        "properties": {
+          "detail": {
+            "default": "",
+            "title": "Detail",
             "type": "string"
           },
-          "jobType": {
-            "title": "Jobtype",
+          "error": {
+            "default": "",
+            "title": "Error",
             "type": "string"
           },
-          "maxAttempts": {
-            "title": "Maxattempts",
-            "type": "integer"
+          "id": {
+            "title": "Id",
+            "type": "string"
           },
-          "outputArtifactIds": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Outputartifactids",
-            "type": "array"
-          },
-          "parentJobId": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Parentjobid"
-          },
-          "profileId": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Profileid"
+          "kind": {
+            "const": "process",
+            "title": "Kind",
+            "type": "string"
           },
           "progress": {
-            "$ref": "#/components/schemas/JobProgressResponse"
+            "default": 0.0,
+            "title": "Progress",
+            "type": "number"
           },
-          "schemaVersion": {
-            "title": "Schemaversion",
+          "sessionId": {
+            "title": "Sessionid",
             "type": "string"
           },
-          "stage": {
-            "title": "Stage",
-            "type": "string"
-          },
-          "state": {
-            "title": "State",
-            "type": "string"
-          },
-          "terminalError": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "error"
             ],
-            "title": "Terminalerror"
-          },
-          "updatedAt": {
-            "format": "date-time",
-            "title": "Updatedat",
+            "title": "Status",
             "type": "string"
           },
           "warnings": {
+            "default": [],
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "type": "string"
             },
             "title": "Warnings",
             "type": "array"
           }
         },
         "required": [
-          "jobId",
-          "batchId",
-          "parentJobId",
-          "jobType",
-          "state",
-          "stage",
-          "profileId",
-          "dependsOn",
-          "inputArtifactIds",
-          "outputArtifactIds",
-          "progress",
-          "attemptNumber",
-          "maxAttempts",
-          "warnings",
-          "terminalError",
-          "cancelRequestedAt",
-          "canceledAt",
-          "schemaVersion",
-          "createdAt",
-          "updatedAt"
+          "id",
+          "sessionId",
+          "kind",
+          "status"
         ],
-        "title": "JobResponse",
+        "title": "Job",
         "type": "object"
       },
-      "RegisterSourceRequest": {
-        "additionalProperties": false,
+      "Session": {
         "properties": {
-          "contentSha256": {
-            "anyOf": [
-              {
-                "pattern": "^[0-9a-f]{64}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Contentsha256"
+          "commentCount": {
+            "default": 0,
+            "title": "Commentcount",
+            "type": "integer"
           },
-          "originalLocator": {
-            "minLength": 1,
-            "title": "Originallocator",
+          "durationSec": {
+            "title": "Durationsec",
+            "type": "number"
+          },
+          "giftCount": {
+            "default": 0,
+            "title": "Giftcount",
+            "type": "integer"
+          },
+          "highlightCount": {
+            "default": 0,
+            "title": "Highlightcount",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
             "type": "string"
           },
-          "sizeBytes": {
-            "anyOf": [
-              {
-                "minimum": 0.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sizebytes"
+          "streamerId": {
+            "title": "Streamerid",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
           }
         },
         "required": [
-          "originalLocator"
+          "id",
+          "streamerId",
+          "title",
+          "durationSec"
         ],
-        "title": "RegisterSourceRequest",
+        "title": "Session",
         "type": "object"
       },
-      "SourceMediaResponse": {
+      "StickerAsset": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "imageUrl": {
+            "title": "Imageurl",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "thumbnailUrl": {
+            "title": "Thumbnailurl",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "imageUrl",
+          "thumbnailUrl",
+          "source"
+        ],
+        "title": "StickerAsset",
+        "type": "object"
+      },
+      "StickerItem": {
         "additionalProperties": false,
         "properties": {
-          "audioTracks": {
+          "assetId": {
+            "title": "Assetid",
+            "type": "string"
+          },
+          "end": {
+            "title": "End",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "sticker",
+            "title": "Kind",
+            "type": "string"
+          },
+          "scale": {
+            "default": 100.0,
+            "maximum": 150.0,
+            "minimum": 40.0,
+            "title": "Scale",
+            "type": "number"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "number"
+          },
+          "x": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "kind",
+          "assetId",
+          "x",
+          "y"
+        ],
+        "title": "StickerItem",
+        "type": "object"
+      },
+      "Streamer": {
+        "properties": {
+          "contract": {
+            "default": "非簽約",
+            "title": "Contract",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rookie": {
+            "default": false,
+            "title": "Rookie",
+            "type": "boolean"
+          },
+          "skills": {
+            "default": [],
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "type": "string"
             },
-            "title": "Audiotracks",
-            "type": "array"
-          },
-          "chatLogArtifactId": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chatlogartifactid"
-          },
-          "contentSha256": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Contentsha256"
-          },
-          "createdAt": {
-            "format": "date-time",
-            "title": "Createdat",
-            "type": "string"
-          },
-          "durationMs": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Durationms"
-          },
-          "lifecycleState": {
-            "title": "Lifecyclestate",
-            "type": "string"
-          },
-          "originalLocator": {
-            "title": "Originallocator",
-            "type": "string"
-          },
-          "probeStatus": {
-            "title": "Probestatus",
-            "type": "string"
-          },
-          "schemaVersion": {
-            "title": "Schemaversion",
-            "type": "string"
-          },
-          "sizeBytes": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sizebytes"
-          },
-          "sourceMediaId": {
-            "title": "Sourcemediaid",
-            "type": "string"
-          },
-          "videoTracks": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "title": "Videotracks",
+            "title": "Skills",
             "type": "array"
           }
         },
         "required": [
-          "sourceMediaId",
-          "schemaVersion",
-          "originalLocator",
-          "contentSha256",
-          "sizeBytes",
-          "probeStatus",
-          "durationMs",
-          "videoTracks",
-          "audioTracks",
-          "chatLogArtifactId",
-          "lifecycleState",
-          "createdAt"
+          "id",
+          "name"
         ],
-        "title": "SourceMediaResponse",
+        "title": "Streamer",
+        "type": "object"
+      },
+      "TextItem": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "text",
+            "title": "Kind",
+            "type": "string"
+          },
+          "spans": {
+            "items": {
+              "$ref": "#/components/schemas/TextSpan"
+            },
+            "title": "Spans",
+            "type": "array"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "number"
+          },
+          "style": {
+            "$ref": "#/components/schemas/TextStyle"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "x": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "kind",
+          "text",
+          "x",
+          "y",
+          "style"
+        ],
+        "title": "TextItem",
+        "type": "object"
+      },
+      "TextSpan": {
+        "additionalProperties": false,
+        "description": "重點字：對文字內容的字元範圍套色。",
+        "properties": {
+          "color": {
+            "title": "Color",
+            "type": "string"
+          },
+          "length": {
+            "exclusiveMinimum": 0.0,
+            "title": "Length",
+            "type": "integer"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "length",
+          "color"
+        ],
+        "title": "TextSpan",
+        "type": "object"
+      },
+      "TextStyle": {
+        "additionalProperties": false,
+        "properties": {
+          "align": {
+            "default": "center",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align",
+            "type": "string"
+          },
+          "color": {
+            "default": "#ffffff",
+            "title": "Color",
+            "type": "string"
+          },
+          "fontFamily": {
+            "default": "jf-openhuninn",
+            "title": "Fontfamily",
+            "type": "string"
+          },
+          "fontSize": {
+            "default": 64,
+            "title": "Fontsize",
+            "type": "integer"
+          },
+          "scale": {
+            "default": 100.0,
+            "maximum": 150.0,
+            "minimum": 40.0,
+            "title": "Scale",
+            "type": "number"
+          },
+          "shadow": {
+            "default": false,
+            "title": "Shadow",
+            "type": "boolean"
+          },
+          "strokeColor": {
+            "default": "#000000",
+            "title": "Strokecolor",
+            "type": "string"
+          },
+          "strokeWidth": {
+            "default": 0,
+            "title": "Strokewidth",
+            "type": "integer"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid"
+          }
+        },
+        "title": "TextStyle",
+        "type": "object"
+      },
+      "TextTemplate": {
+        "properties": {
+          "colorTag": {
+            "title": "Colortag",
+            "type": "string"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "thumbnailUrl": {
+            "title": "Thumbnailurl",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "family",
+          "colorTag",
+          "thumbnailUrl"
+        ],
+        "title": "TextTemplate",
+        "type": "object"
+      },
+      "Track": {
+        "additionalProperties": false,
+        "description": "tracks[0] 是螢幕最上層（前端型別註解：top-to-bottom as they stack on screen）。\nrender compiler 疊圖時必須反向遍歷。",
+        "properties": {
+          "hidden": {
+            "default": false,
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "filter": "#/components/schemas/FilterItem",
+                  "sticker": "#/components/schemas/StickerItem",
+                  "text": "#/components/schemas/TextItem",
+                  "vfx": "#/components/schemas/VfxItem"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/TextItem"
+                },
+                {
+                  "$ref": "#/components/schemas/StickerItem"
+                },
+                {
+                  "$ref": "#/components/schemas/VfxItem"
+                },
+                {
+                  "$ref": "#/components/schemas/FilterItem"
+                }
+              ]
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "text",
+              "sticker",
+              "vfx",
+              "filter"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "locked": {
+            "default": false,
+            "title": "Locked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ],
+        "title": "Track",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VfxAsset": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "needsOverlay": {
+            "title": "Needsoverlay",
+            "type": "boolean"
+          },
+          "thumbnailUrl": {
+            "title": "Thumbnailurl",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "thumbnailUrl",
+          "needsOverlay"
+        ],
+        "title": "VfxAsset",
+        "type": "object"
+      },
+      "VfxItem": {
+        "additionalProperties": false,
+        "properties": {
+          "effectId": {
+            "title": "Effectid",
+            "type": "string"
+          },
+          "end": {
+            "title": "End",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "intensity": {
+            "default": 100.0,
+            "maximum": 150.0,
+            "minimum": 40.0,
+            "title": "Intensity",
+            "type": "number"
+          },
+          "kind": {
+            "const": "vfx",
+            "title": "Kind",
+            "type": "string"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "kind",
+          "effectId"
+        ],
+        "title": "VfxItem",
+        "type": "object"
+      },
+      "VideoSegment": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "score": {
+            "default": 0.0,
+            "title": "Score",
+            "type": "number"
+          },
+          "signalLabel": {
+            "default": "",
+            "title": "Signallabel",
+            "type": "string"
+          },
+          "srcEnd": {
+            "title": "Srcend",
+            "type": "number"
+          },
+          "srcStart": {
+            "title": "Srcstart",
+            "type": "number"
+          },
+          "transitionOut": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transitionout"
+          },
+          "trigText": {
+            "default": "",
+            "title": "Trigtext",
+            "type": "string"
+          },
+          "trigUser": {
+            "default": "",
+            "title": "Triguser",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "srcStart",
+          "srcEnd"
+        ],
+        "title": "VideoSegment",
         "type": "object"
       }
     }
   },
   "info": {
-    "title": "PRISM Backend API",
-    "version": "1.0.0"
+    "title": "PRISM Backend",
+    "version": "0.3.0"
   },
   "openapi": "3.1.0",
   "paths": {
-    "/v1/artifacts/{artifactId}": {
+    "/api/catalogs": {
       "get": {
-        "operationId": "get_artifact_v1_artifacts__artifactId__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "artifactId",
-            "required": true,
-            "schema": {
-              "title": "Artifactid",
-              "type": "string"
-            }
-          }
-        ],
+        "description": "剪輯台的四個素材目錄。前端用它取代 web/src/mock/assets.ts。",
+        "operationId": "get_catalogs_api_catalogs_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ArtifactMetadataResponse"
+                  "$ref": "#/components/schemas/Catalogs"
                 }
               }
             },
             "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Resource not found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request conflicts with current state"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request validation failed"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Internal server error"
           }
         },
-        "summary": "Get Artifact",
+        "summary": "Get Catalogs",
         "tags": [
-          "artifacts"
+          "catalogs"
         ]
       }
     },
-    "/v1/generation-batches": {
-      "post": {
-        "operationId": "create_generation_batch_v1_generation_batches_post",
+    "/api/clips/{clip_id}": {
+      "put": {
+        "operationId": "save_clip_api_clips__clip_id__put",
         "parameters": [
           {
-            "in": "header",
-            "name": "Idempotency-Key",
+            "in": "path",
+            "name": "clip_id",
             "required": true,
             "schema": {
-              "maxLength": 200,
-              "minLength": 1,
-              "title": "Idempotency-Key",
+              "title": "Clip Id",
               "type": "string"
             }
           }
@@ -782,80 +930,76 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateBatchRequest"
+                "$ref": "#/components/schemas/Clip"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "202": {
+          "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BatchCreatedResponse"
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Save Clip Api Clips  Clip Id  Put",
+                  "type": "object"
                 }
               }
             },
             "description": "Successful Response"
           },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Resource not found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request conflicts with current state"
-          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             },
-            "description": "Request validation failed"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Internal server error"
+            "description": "Validation Error"
           }
         },
-        "summary": "Create Generation Batch",
+        "summary": "Save Clip",
         "tags": [
-          "generation-batches"
+          "clips"
         ]
       }
     },
-    "/v1/generation-batches/{batchId}": {
+    "/api/health": {
       "get": {
-        "operationId": "get_generation_batch_v1_generation_batches__batchId__get",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Api Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/api/jobs/{job_id}": {
+      "get": {
+        "operationId": "get_job_api_jobs__job_id__get",
         "parameters": [
           {
             "in": "path",
-            "name": "batchId",
+            "name": "job_id",
             "required": true,
             "schema": {
-              "title": "Batchid",
+              "title": "Job Id",
               "type": "string"
             }
           }
@@ -865,80 +1009,131 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BatchSnapshotResponse"
+                  "$ref": "#/components/schemas/Job"
                 }
               }
             },
             "description": "Successful Response"
           },
-          "404": {
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             },
-            "description": "Resource not found"
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/sessions": {
+      "post": {
+        "operationId": "create_session_api_sessions_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_session_api_sessions_post"
+              }
+            }
           },
-          "409": {
+          "required": true
+        },
+        "responses": {
+          "201": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Create Session Api Sessions Post",
+                  "type": "object"
                 }
               }
             },
-            "description": "Request conflicts with current state"
+            "description": "Successful Response"
           },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             },
-            "description": "Request validation failed"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Internal server error"
+            "description": "Validation Error"
           }
         },
-        "summary": "Get Generation Batch",
+        "summary": "Create Session",
         "tags": [
-          "generation-batches"
+          "sessions"
         ]
       }
     },
-    "/v1/generation-batches/{batchId}/cancel": {
-      "post": {
-        "operationId": "cancel_generation_batch_v1_generation_batches__batchId__cancel_post",
+    "/api/sessions/{session_id}/clips": {
+      "get": {
+        "operationId": "get_clips_api_sessions__session_id__clips_get",
         "parameters": [
           {
             "in": "path",
-            "name": "batchId",
+            "name": "session_id",
             "required": true,
             "schema": {
-              "title": "Batchid",
+              "title": "Session Id",
               "type": "string"
             }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Get Clips Api Sessions  Session Id  Clips Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Clips",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/process": {
+      "post": {
+        "operationId": "start_process_api_sessions__session_id__process_post",
+        "parameters": [
           {
-            "in": "header",
-            "name": "Idempotency-Key",
+            "in": "path",
+            "name": "session_id",
             "required": true,
             "schema": {
-              "maxLength": 200,
-              "minLength": 1,
-              "title": "Idempotency-Key",
+              "title": "Session Id",
               "type": "string"
             }
           }
@@ -948,97 +1143,44 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BatchSnapshotResponse"
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Start Process Api Sessions  Session Id  Process Post",
+                  "type": "object"
                 }
               }
             },
             "description": "Successful Response"
           },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Resource not found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request conflicts with current state"
-          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             },
-            "description": "Request validation failed"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Internal server error"
+            "description": "Validation Error"
           }
         },
-        "summary": "Cancel Generation Batch",
+        "summary": "Start Process",
         "tags": [
-          "generation-batches"
+          "sessions"
         ]
       }
     },
-    "/v1/generation-batches/{batchId}/events": {
+    "/api/sessions/{session_id}/source": {
       "get": {
-        "operationId": "stream_generation_batch_events_v1_generation_batches__batchId__events_get",
+        "operationId": "get_source_api_sessions__session_id__source_get",
         "parameters": [
           {
             "in": "path",
-            "name": "batchId",
+            "name": "session_id",
             "required": true,
             "schema": {
-              "title": "Batchid",
+              "title": "Session Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "after",
-            "required": false,
-            "schema": {
-              "default": 0,
-              "minimum": 0,
-              "title": "After",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "header",
-            "name": "Last-Event-ID",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Last-Event-Id"
             }
           }
         ],
@@ -1051,63 +1193,58 @@
             },
             "description": "Successful Response"
           },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Resource not found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request conflicts with current state"
-          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             },
-            "description": "Request validation failed"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Internal server error"
+            "description": "Validation Error"
           }
         },
-        "summary": "Stream Generation Batch Events",
+        "summary": "Get Source",
         "tags": [
-          "events"
+          "sessions"
         ]
       }
     },
-    "/v1/jobs/{jobId}": {
+    "/api/streamers": {
       "get": {
-        "operationId": "get_job_v1_jobs__jobId__get",
+        "operationId": "list_streamers_api_streamers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Streamer"
+                  },
+                  "title": "Response List Streamers Api Streamers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Streamers",
+        "tags": [
+          "streamers"
+        ]
+      }
+    },
+    "/api/streamers/{streamer_id}/sessions": {
+      "get": {
+        "operationId": "list_sessions_api_streamers__streamer_id__sessions_get",
         "parameters": [
           {
             "in": "path",
-            "name": "jobId",
+            "name": "streamer_id",
             "required": true,
             "schema": {
-              "title": "Jobid",
+              "title": "Streamer Id",
               "type": "string"
             }
           }
@@ -1117,378 +1254,30 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobResponse"
+                  "items": {
+                    "$ref": "#/components/schemas/Session"
+                  },
+                  "title": "Response List Sessions Api Streamers  Streamer Id  Sessions Get",
+                  "type": "array"
                 }
               }
             },
             "description": "Successful Response"
           },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Resource not found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request conflicts with current state"
-          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             },
-            "description": "Request validation failed"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Internal server error"
+            "description": "Validation Error"
           }
         },
-        "summary": "Get Job",
+        "summary": "List Sessions",
         "tags": [
-          "jobs"
-        ]
-      }
-    },
-    "/v1/jobs/{jobId}/cancel": {
-      "post": {
-        "operationId": "cancel_job_v1_jobs__jobId__cancel_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "jobId",
-            "required": true,
-            "schema": {
-              "title": "Jobid",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": true,
-            "schema": {
-              "maxLength": 200,
-              "minLength": 1,
-              "title": "Idempotency-Key",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JobResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Resource not found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request conflicts with current state"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request validation failed"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Internal server error"
-          }
-        },
-        "summary": "Cancel Job",
-        "tags": [
-          "jobs"
-        ]
-      }
-    },
-    "/v1/jobs/{jobId}/retry": {
-      "post": {
-        "operationId": "retry_job_v1_jobs__jobId__retry_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "jobId",
-            "required": true,
-            "schema": {
-              "title": "Jobid",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": true,
-            "schema": {
-              "maxLength": 200,
-              "minLength": 1,
-              "title": "Idempotency-Key",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JobResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Resource not found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request conflicts with current state"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request validation failed"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Internal server error"
-          }
-        },
-        "summary": "Retry Job",
-        "tags": [
-          "jobs"
-        ]
-      }
-    },
-    "/v1/source-media": {
-      "post": {
-        "operationId": "register_source_media_v1_source_media_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": true,
-            "schema": {
-              "maxLength": 200,
-              "minLength": 1,
-              "title": "Idempotency-Key",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterSourceRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SourceMediaResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Resource not found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request conflicts with current state"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request validation failed"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Internal server error"
-          }
-        },
-        "summary": "Register Source Media",
-        "tags": [
-          "source-media"
-        ]
-      }
-    },
-    "/v1/source-media/{sourceMediaId}": {
-      "get": {
-        "operationId": "get_source_media_v1_source_media__sourceMediaId__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "sourceMediaId",
-            "required": true,
-            "schema": {
-              "title": "Sourcemediaid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SourceMediaResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Resource not found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request conflicts with current state"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Request validation failed"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Internal server error"
-          }
-        },
-        "summary": "Get Source Media",
-        "tags": [
-          "source-media"
+          "streamers"
         ]
       }
     }

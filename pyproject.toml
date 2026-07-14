@@ -1,21 +1,23 @@
 [project]
 name = "prism-backend"
-version = "0.2.0"
-description = "Backend-only editable livestream highlight pipeline"
-requires-python = ">=3.11"
+version = "0.3.0"
+description = "PRISM backend: livestream highlight pipeline with an editable multi-track clip model"
+requires-python = ">=3.12,<3.13"
 dependencies = [
-  "alembic>=1.18,<1.19",
   "fastapi>=0.128,<1",
+  "faster-whisper>=1.2.1",
+  "openai>=2.45.0",
   "pydantic>=2.12,<3",
   "pydantic-settings>=2.12,<3",
-  "psycopg[binary]>=3.3,<4",
-  "sqlalchemy[asyncio]>=2.0.51,<2.1",
+  "python-dotenv>=1.2.2",
+  "python-multipart>=0.0.32",
   "uvicorn>=0.35,<1",
 ]
 
 [dependency-groups]
 dev = [
   "httpx>=0.28,<1",
+  "pytest>=8.4,<9",
 ]
 
 [build-system]
@@ -24,3 +26,8 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["backend*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["gateway: 會真的打 LLM gateway（需要網路與 key）"]
+addopts = "-m 'not gateway'"

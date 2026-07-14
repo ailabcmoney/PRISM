@@ -1,84 +1,74 @@
-"""Resolve clip-relative editorial anchors onto the derived program timeline."""
+"""來源時間 ↔ 成品時間的換算。
+
+前端的 VideoSegment 用來源時間（原片秒數），所有 TrackItem 用成品時間
+（剪接拼起來之後的秒數）。後端是這個換算的唯一真相來源。
+
+硬不變量：program_duration = Σ(srcEnd - srcStart)。
+轉場只在段落邊界內做（fade out/in），不消耗時間；xfade 型轉場會吃掉
+重疊時間、破壞這條不變量，因此不允許。
+
+所有區間都是半開的 [start, end)。
+"""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
-from .model import EditableHighlightProject, TimeRange
 
-
-@dataclass(frozen=True, slots=True)
-class ResolvedVideoClip:
-    clip_id: str
-    source_range: TimeRange
-    program_range: TimeRange
+class HasSrcRange(Protocol):
+    src_start: float
+    src_end: float
 
 
 @dataclass(frozen=True, slots=True)
-class ResolvedTrackItem:
-    item_id: str
-    track: str
-    program_range: TimeRange
+class SegmentSpan:
+    """一個 segment 同時在來源與成品兩個座標系上的位置。"""
+
+    src_start: float
+    src_end: float
+    prog_start: float
+    prog_end: float
 
 
-@dataclass(frozen=True, slots=True)
-class ResolvedTimeline:
-    duration_ms: int
-    video_clips: tuple[ResolvedVideoClip, ...]
-    track_items: tuple[ResolvedTrackItem, ...]
+def program_duration(segments: Sequence[HasSrcRange]) -> float:
+    return float(sum(s.src_end - s.src_start for s in segments))
 
 
-class TimelineCompiler:
-    """Compile canonical source/clip anchors into read-only program times."""
-
-    def compile(self, project: EditableHighlightProject) -> ResolvedTimeline:
-        cursor_ms = 0
-        resolved_clips: list[ResolvedVideoClip] = []
-        program_start_by_clip: dict[str, int] = {}
-
-        for clip in project.video_clips:
-            program_start_by_clip[clip.clip_id] = cursor_ms
-            program_range = TimeRange(cursor_ms, cursor_ms + clip.source_range.duration_ms)
-            resolved_clips.append(
-                ResolvedVideoClip(
-                    clip_id=clip.clip_id,
-                    source_range=clip.source_range,
-                    program_range=program_range,
-                )
+def build_spans(segments: Sequence[HasSrcRange]) -> list[SegmentSpan]:
+    """把 segments 依序首尾相接地攤在成品時間軸上。"""
+    spans: list[SegmentSpan] = []
+    cursor = 0.0
+    for s in segments:
+        duration = s.src_end - s.src_start
+        spans.append(
+            SegmentSpan(
+                src_start=s.src_start,
+                src_end=s.src_end,
+                prog_start=cursor,
+                prog_end=cursor + duration,
             )
-            cursor_ms = program_range.end_ms
-
-        resolved_items: list[ResolvedTrackItem] = []
-        track_groups = (
-            ("subtitle", project.tracks.subtitles),
-            ("effect", project.tracks.effects),
-            ("audience", project.tracks.audience),
-            ("audio", project.tracks.audio),
         )
-        for track_name, items in track_groups:
-            for item in items:
-                start_ms = program_start_by_clip[item.anchor.clip_id] + item.anchor.offset_ms
-                resolved_items.append(
-                    ResolvedTrackItem(
-                        item_id=item.cue_id,
-                        track=track_name,
-                        program_range=TimeRange(start_ms, start_ms + item.anchor.duration_ms),
-                    )
-                )
+        cursor += duration
+    return spans
 
-        clip_ranges = {item.clip_id: item.program_range for item in resolved_clips}
-        for layer in project.tracks.filters:
-            resolved_items.append(
-                ResolvedTrackItem(
-                    item_id=layer.layer_id,
-                    track="filter",
-                    program_range=clip_ranges[layer.clip_id],
-                )
-            )
 
-        resolved_items.sort(key=lambda item: (item.program_range.start_ms, item.track, item.item_id))
-        return ResolvedTimeline(
-            duration_ms=cursor_ms,
-            video_clips=tuple(resolved_clips),
-            track_items=tuple(resolved_items),
-        )
+def program_to_source(spans: Sequence[SegmentSpan], t: float) -> float | None:
+    """成品時間 → 來源時間。落在時間軸之外回 None。"""
+    for span in spans:
+        if span.prog_start <= t < span.prog_end:
+            return span.src_start + (t - span.prog_start)
+    return None
+
+
+def source_to_program(spans: Sequence[SegmentSpan], t: float) -> float | None:
+    """來源時間 → 成品時間。沒有任何 segment 涵蓋這個時間點時回 None。
+
+    同一個來源時間可能被多個 segment 使用（同一段被剪進去兩次），
+    這時回傳第一個涵蓋它的 segment。
+    """
+    for span in spans:
+        if span.src_start <= t < span.src_end:
+            return span.prog_start + (t - span.src_start)
+    return None

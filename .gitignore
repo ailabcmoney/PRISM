@@ -1,3 +1,16 @@
 .claude
 AGENTS.md
 CLAUDE.md
+.env
+.env.*
+!.env.example
+
+# vendor 進來的素材（由 scripts/vendor_assets.py 從上層 hackathon 目錄重建）
+assets/
+
+# 執行期產物
+.local/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

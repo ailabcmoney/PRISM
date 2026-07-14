@@ -1,0 +1,78 @@
+from pathlib import Path
+
+import pytest
+
+from backend.jobs.worker import JobWorker
+from backend.store.db import init_schema
+from backend.store.repo import Repo, SessionRow
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Repo:
+    db = tmp_path / "t.db"
+    init_schema(db)
+    r = Repo(db)
+    r.upsert_streamer("3654414", "村莊妮")
+    r.create_session(
+        SessionRow(
+            id="sess1",
+            streamer_id="3654414",
+            title="t",
+            duration_sec=1.0,
+            comment_count=0,
+            gift_count=0,
+            highlight_count=0,
+            video_path="/x",
+            log_path=None,
+            created_at="2026-01-01T00:00:00Z",
+        )
+    )
+    return r
+
+
+def test_run_next_executes_handler_and_marks_done(repo):
+    seen = []
+    worker = JobWorker(repo, {"process": lambda job: seen.append(job.id) or ["a warning"]})
+    repo.create_job("j1", "sess1", "process")
+
+    assert worker.run_next() is True
+    assert seen == ["j1"]
+    job = repo.get_job("j1")
+    assert job.status == "done"
+    assert job.warnings == ["a warning"]
+
+
+def test_run_next_returns_false_when_queue_empty(repo):
+    worker = JobWorker(repo, {"process": lambda job: []})
+    assert worker.run_next() is False
+
+
+def test_handler_exception_marks_job_error(repo):
+    def boom(job):
+        raise RuntimeError("ASR 掛了")
+
+    worker = JobWorker(repo, {"process": boom})
+    repo.create_job("j1", "sess1", "process")
+
+    assert worker.run_next() is True  # 有處理到（雖然失敗）
+    job = repo.get_job("j1")
+    assert job.status == "error"
+    assert "ASR 掛了" in job.error
+
+
+def test_unknown_kind_fails_the_job(repo):
+    worker = JobWorker(repo, {})  # 沒註冊任何 handler
+    repo.create_job("j1", "sess1", "process")
+    worker.run_next()
+    assert repo.get_job("j1").status == "error"
+
+
+def test_recover_requeues_stuck_running_jobs(repo):
+    repo.create_job("j1", "sess1", "process")
+    repo.claim_next_job()  # → running（模擬上次跑到一半被砍）
+    worker = JobWorker(repo, {"process": lambda job: []})
+
+    assert worker.recover() == 1
+    assert repo.get_job("j1").status == "queued"
+    assert worker.run_next() is True  # 復原後跑得起來
+    assert repo.get_job("j1").status == "done"

@@ -1,38 +1,25 @@
-"""Importable deterministic OpenAPI exporter."""
+"""匯出 OpenAPI 契約（CLI 外殼；實際邏輯在 backend/api/contract.py）。
 
-import argparse
-import json
+用法：
+    uv run python scripts/export_openapi.py contracts/openapi/prism-backend-v1.json
+"""
+
+from __future__ import annotations
+
+import sys
 from pathlib import Path
 
-from fastapi import FastAPI
+from backend.api.contract import export_openapi
 
 
-def export_openapi(app: FastAPI, destination: Path) -> None:
-    payload = json.dumps(
-        app.openapi(), ensure_ascii=False, indent=2, sort_keys=True
-    ) + "\n"
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_name(f".{destination.name}.tmp")
-    temporary.write_text(payload, encoding="utf-8")
-    temporary.replace(destination)
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Export the PRISM backend OpenAPI contract."
-    )
-    parser.add_argument("destination", type=Path)
-    args = parser.parse_args()
-
-    from backend.runtime import build_test_runtime
-
-    runtime = build_test_runtime()
-    try:
-        export_openapi(runtime.app, args.destination)
-    finally:
-        runtime.close_sync()
-    return 0
+def main() -> None:
+    if len(sys.argv) != 2:
+        sys.exit("用法：python scripts/export_openapi.py <輸出路徑>")
+    out = Path(sys.argv[1])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(export_openapi(), encoding="utf-8")
+    print(f"✅ 契約已匯出：{out}")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

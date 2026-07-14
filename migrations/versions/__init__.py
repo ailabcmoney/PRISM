@@ -1,1 +1,0 @@
-"""PRISM database schema revisions."""

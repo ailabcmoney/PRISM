@@ -1,171 +1,147 @@
+"""Lang Live Kibana CSV parser。
+
+這支 parser 是三個專案裡唯一讀得懂 ~/langlive-hackathon-data/*_log.csv 的程式碼。
+它的真實格式（見 backend/ingest/chat_log.py::_lang_live_csv）：
+
+  CSV 欄位            @timestamp / message / msg
+  message             一坨 JSON 字串，裡面混雜大量系統事件
+  display chat        payload["msg"] == "msg" 且 payload["c"]["type"] == 0
+  chat 內容           payload["c"]["msg"]
+  chat 作者           payload["c"]["name"]
+  chat 時間           payload["c"]["at"]（epoch 毫秒）
+  時間對齊            影片 0ms = owner_leave - 影片長度；另需 onRoomCreated 當 room origin
+"""
+
 import csv
-from datetime import datetime, timezone
-import io
 import json
+from datetime import UTC, datetime
 from pathlib import Path
-import tempfile
-import unittest
 
-from backend.adapters.chat_log import AutoDetectChatLogReader
-from backend.domain.model import AudienceEventKind
+import pytest
+
+from backend.ingest.chat_log import AutoDetectChatLogReader, ChatLogFormatError
+from backend.ingest.events import AudienceEventKind
+
+FIXTURE = Path(__file__).parent / "fixtures" / "langlive_sample.csv"
+
+ROOM_CREATED = "2026-06-17T13:00:00.000Z"
+OWNER_LEAVE = "2026-06-17T13:01:00.000Z"
+VIDEO_DURATION_MS = 60_000  # 影片 0ms 因此落在 13:00:00
 
 
-class AutoDetectChatLogReaderTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.temp_dir = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp_dir.cleanup)
-        self.root = Path(self.temp_dir.name)
-        self.reader = AutoDetectChatLogReader()
+def _epoch_ms(iso: str) -> int:
+    return int(datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp() * 1000)
 
-    def test_reads_clark_commentlog_jsonl(self) -> None:
-        path = self.root / "comments.jsonl"
-        records = [
-            {
-                "seq": 1,
-                "video_time_s": 1.25,
-                "type": "chat",
-                "user": "viewer",
-                "text": "哈哈哈",
-                "confidence": 0.9,
-            },
-            {
-                "seq": 2,
-                "video_time_s": 2,
-                "type": "system",
-                "text": "system message",
-            },
-        ]
-        path.write_text(
-            "\n".join(json.dumps(item, ensure_ascii=False) for item in records),
-            encoding="utf-8",
-        )
 
-        result = self.reader.read(str(path))
+def _chat(iso: str, text: str, author: str) -> dict:
+    return {
+        "msg": "msg",
+        "time": iso,
+        "c": {"type": 0, "at": _epoch_ms(iso), "msg": text, "name": author},
+    }
 
-        self.assertEqual("clark-commentlog-jsonl", result.format)
-        self.assertEqual(2, result.record_count)
-        self.assertEqual(2, len(result.events))
-        self.assertEqual(1_250, result.events[0].at_ms)
-        self.assertEqual(AudienceEventKind.CHAT, result.events[0].kind)
-        self.assertEqual("embedded-relative-timestamp", result.alignment_method)
 
-    def test_reads_anri_normalized_event_json(self) -> None:
-        path = self.root / "events.json"
-        path.write_text(
-            json.dumps(
-                {
-                    "events": [
-                        {
-                            "t": 12.345,
-                            "type": "gift",
-                            "user": "fan",
-                            "gift": "rocket",
-                            "value": 100,
-                        }
-                    ]
-                }
-            ),
-            encoding="utf-8",
-        )
-
-        result = self.reader.read(str(path))
-
-        self.assertEqual("normalized-events-json", result.format)
-        self.assertEqual(12_345, result.events[0].at_ms)
-        self.assertEqual(AudienceEventKind.GIFT, result.events[0].kind)
-        self.assertEqual("rocket", result.events[0].gift_name)
-
-    def test_uses_video_end_and_duration_instead_of_room_created_as_origin(self) -> None:
-        path = self.root / "lang-live.csv"
-        origin = datetime(2026, 6, 17, 11, 24, tzinfo=timezone.utc)
-        origin_ms = int(origin.timestamp() * 1000)
-        payloads = [
-            {
-                "time": "2026-06-17T11:24:00.000Z",
-                "msg": "onRoomCreated",
-                "live_id": "live-1",
-            },
-            {
-                "time": "2026-06-17T11:24:01.250Z",
-                "msg": "msg",
-                "live_id": "live-1",
-                "c": {
-                    "at": origin_ms + 1_250,
-                    "type": 0,
-                    "name": "viewer",
-                    "msg": "太強了",
-                },
-            },
-            {
-                "time": "2026-06-17T11:24:10.000Z",
-                "msg": "owner_leave",
-                "live_id": "live-1",
-            },
-            {
-                "time": "2026-06-17T11:24:09.000Z",
-                "msg": "duration",
-                "live_id": "live-1",
-            },
-        ]
-        buffer = io.StringIO()
-        writer = csv.DictWriter(buffer, fieldnames=["@timestamp", "message", "msg"])
+def _write_csv(path: Path, payloads: list[dict]) -> None:
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=["@timestamp", "message", "msg"])
         writer.writeheader()
-        for payload in payloads:
+        for p in payloads:
             writer.writerow(
                 {
-                    "@timestamp": "unused",
-                    "message": json.dumps(payload, ensure_ascii=False),
-                    "msg": payload["msg"],
+                    "@timestamp": "",
+                    "message": json.dumps(p, ensure_ascii=False),
+                    "msg": p.get("msg", ""),
                 }
             )
-        path.write_text(buffer.getvalue(), encoding="utf-8")
-
-        result = self.reader.read(str(path), video_duration_ms=8_000)
-
-        self.assertEqual("lang-live-kibana-csv", result.format)
-        self.assertEqual("owner_leave-minus-video-duration", result.alignment_method)
-        self.assertEqual(2_000, result.alignment_offset_ms)
-        self.assertEqual("2026-06-17T11:24:02Z", result.time_origin)
-        self.assertEqual(4, result.record_count)
-        self.assertEqual(0, len(result.events))
-
-    def test_maps_lang_live_chat_into_video_time(self) -> None:
-        path = self.root / "aligned.csv"
-        origin = datetime(2026, 6, 17, 11, 24, tzinfo=timezone.utc)
-        origin_ms = int(origin.timestamp() * 1000)
-        payloads = [
-            {"time": "2026-06-17T11:24:00.000Z", "msg": "onRoomCreated"},
-            {
-                "time": "2026-06-17T11:24:03.250Z",
-                "msg": "msg",
-                "c": {
-                    "at": origin_ms + 3_250,
-                    "type": 0,
-                    "name": "viewer",
-                    "msg": "太強了",
-                },
-            },
-            {"time": "2026-06-17T11:24:10.000Z", "msg": "owner_leave"},
-        ]
-        buffer = io.StringIO()
-        writer = csv.DictWriter(buffer, fieldnames=["@timestamp", "message", "msg"])
-        writer.writeheader()
-        for payload in payloads:
-            writer.writerow(
-                {
-                    "@timestamp": "unused",
-                    "message": json.dumps(payload, ensure_ascii=False),
-                    "msg": payload["msg"],
-                }
-            )
-        path.write_text(buffer.getvalue(), encoding="utf-8")
-
-        result = self.reader.read(str(path), video_duration_ms=8_000)
-
-        self.assertEqual(1, len(result.events))
-        self.assertEqual(1_250, result.events[0].at_ms)
-        self.assertEqual("太強了", result.events[0].text)
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_csv_without_owner_leave_is_rejected(tmp_path):
+    """沒有 owner_leave 就無法把絕對 UTC 推回影片時間。必須明確報錯，不得用猜的。"""
+    path = tmp_path / "no_leave.csv"
+    _write_csv(path, [
+        {"msg": "onRoomCreated", "time": ROOM_CREATED},
+        _chat("2026-06-17T13:00:30.000Z", "笑死", "阿明"),
+    ])
+    with pytest.raises(ChatLogFormatError, match="owner_leave"):
+        AutoDetectChatLogReader().read(path, video_duration_ms=VIDEO_DURATION_MS)
+
+
+def test_csv_without_room_created_is_rejected(tmp_path):
+    path = tmp_path / "no_room.csv"
+    _write_csv(path, [
+        {"msg": "owner_leave", "time": OWNER_LEAVE},
+        _chat("2026-06-17T13:00:30.000Z", "笑死", "阿明"),
+    ])
+    with pytest.raises(ChatLogFormatError, match="onRoomCreated"):
+        AutoDetectChatLogReader().read(path, video_duration_ms=VIDEO_DURATION_MS)
+
+
+def test_display_chat_is_aligned_to_video_time(tmp_path):
+    """影片 0ms = owner_leave - 影片長度。13:00:30 的留言 → 影片 30000ms。"""
+    path = tmp_path / "aligned.csv"
+    _write_csv(path, [
+        {"msg": "onRoomCreated", "time": ROOM_CREATED},
+        {"msg": "owner_leave", "time": OWNER_LEAVE},
+        _chat("2026-06-17T13:00:30.000Z", "笑死", "阿明"),
+    ])
+
+    result = AutoDetectChatLogReader().read(path, video_duration_ms=VIDEO_DURATION_MS)
+
+    assert result.format == "lang-live-kibana-csv"
+    assert result.alignment_method == "owner_leave-minus-video-duration"
+    chats = [e for e in result.events if e.kind is AudienceEventKind.CHAT]
+    assert len(chats) == 1
+    assert chats[0].at_ms == 30_000
+    assert chats[0].text == "笑死"
+    assert chats[0].author == "阿明"
+
+
+def test_system_log_noise_is_ignored(tmp_path):
+    """真實的 Kibana log 混了大量系統事件（relation_pfid_notmatch 之類），
+    只有 msg=="msg" 且 c.type==0 的 display chat 算數。"""
+    path = tmp_path / "noisy.csv"
+    _write_csv(path, [
+        {"msg": "onRoomCreated", "time": ROOM_CREATED},
+        {"msg": "owner_leave", "time": OWNER_LEAVE},
+        {"msg": "relation_pfid_notmatch", "time": "2026-06-17T13:00:10.000Z", "pfid": 6851482},
+        {"msg": "heartbeat", "time": "2026-06-17T13:00:20.000Z"},
+        _chat("2026-06-17T13:00:30.000Z", "笑死", "阿明"),
+        # c.type != 0 的不是 display chat（例如系統廣播）
+        {"msg": "msg", "time": "2026-06-17T13:00:40.000Z",
+         "c": {"type": 5, "at": _epoch_ms("2026-06-17T13:00:40.000Z"), "msg": "系統公告"}},
+    ])
+
+    result = AutoDetectChatLogReader().read(path, video_duration_ms=VIDEO_DURATION_MS)
+
+    assert len(result.events) == 1
+    assert result.events[0].text == "笑死"
+    assert result.record_count == 6  # 全部的列都算進 record_count
+    assert any("Ignored 5 record" in w for w in result.warnings)
+
+
+def test_chat_before_the_video_starts_is_dropped(tmp_path):
+    """開播前（影片 0ms 之前）的留言不屬於這支影片。"""
+    path = tmp_path / "early.csv"
+    _write_csv(path, [
+        {"msg": "onRoomCreated", "time": "2026-06-17T12:55:00.000Z"},
+        {"msg": "owner_leave", "time": OWNER_LEAVE},
+        _chat("2026-06-17T12:56:00.000Z", "還沒開始", "早鳥"),  # 影片 0ms 之前
+        _chat("2026-06-17T13:00:30.000Z", "笑死", "阿明"),
+    ])
+
+    result = AutoDetectChatLogReader().read(path, video_duration_ms=VIDEO_DURATION_MS)
+
+    assert [e.text for e in result.events] == ["笑死"]
+    assert any("before the room-created origin" in w for w in result.warnings)
+
+
+def test_real_langlive_csv_parses_without_crashing():
+    """真實 Kibana CSV 的前 200 行。可能沒有 onRoomCreated/owner_leave（它們在檔案頭尾），
+    那樣會明確報 ChatLogFormatError —— 那是正確行為，不是 bug。
+    重點是：不得拋出非預期的例外。"""
+    try:
+        result = AutoDetectChatLogReader().read(FIXTURE, video_duration_ms=4_438_633)
+    except ChatLogFormatError:
+        return
+    assert result.format == "lang-live-kibana-csv"
+    assert result.record_count > 0

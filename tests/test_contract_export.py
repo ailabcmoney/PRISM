@@ -1,87 +1,59 @@
-"""Contract export and Partner fixture compatibility tests."""
-
 import json
 from pathlib import Path
-import tempfile
-import unittest
 
-from backend.api.schemas import BatchSnapshotResponse, ErrorResponse, EventEnvelope
-from backend.runtime import build_test_runtime
-from scripts.export_openapi import export_openapi
+from backend.api.contract import export_openapi
+
+CONTRACT = Path(__file__).parent.parent / "contracts" / "openapi" / "prism-backend-v1.json"
 
 
-ROOT = Path(__file__).resolve().parents[1]
-FIXTURES = ROOT / "contracts" / "fixtures"
+def test_contract_is_up_to_date():
+    """API 改了但契約沒重新匯出 → 這個測試會擋下來。"""
+    assert CONTRACT.read_text(encoding="utf-8") == export_openapi(), (
+        "契約過期了。跑："
+        "uv run python scripts/export_openapi.py contracts/openapi/prism-backend-v1.json"
+    )
 
 
-class ContractExportTests(unittest.TestCase):
-    def test_export_is_deterministic_and_has_all_foundation_routes(self) -> None:
-        runtime = build_test_runtime()
-        self.addCleanup(runtime.close_sync)
-        self.assertIsNone(runtime.engine)
-        with tempfile.TemporaryDirectory() as directory:
-            first = Path(directory) / "one.json"
-            second = Path(directory) / "two.json"
-            export_openapi(runtime.app, first)
-            export_openapi(runtime.app, second)
-            self.assertEqual(first.read_bytes(), second.read_bytes())
-            document = json.loads(first.read_text(encoding="utf-8"))
-
-        expected_paths = {
-            "/v1/source-media",
-            "/v1/source-media/{sourceMediaId}",
-            "/v1/generation-batches",
-            "/v1/generation-batches/{batchId}",
-            "/v1/generation-batches/{batchId}/cancel",
-            "/v1/generation-batches/{batchId}/events",
-            "/v1/jobs/{jobId}",
-            "/v1/jobs/{jobId}/retry",
-            "/v1/jobs/{jobId}/cancel",
-            "/v1/artifacts/{artifactId}",
-        }
-        self.assertEqual(expected_paths, set(document["paths"]))
-        schemas = document["components"]["schemas"]
-        self.assertIn("BatchSnapshotResponse", schemas)
-        self.assertIn("ErrorResponse", schemas)
-
-    def test_partner_fixtures_validate_against_api_schemas(self) -> None:
-        queued = BatchSnapshotResponse.model_validate_json(
-            (FIXTURES / "batch-nine-jobs.json").read_text(encoding="utf-8")
-        )
-        failed = BatchSnapshotResponse.model_validate_json(
-            (FIXTURES / "batch-partial-failure.json").read_text(encoding="utf-8")
-        )
-        self.assertEqual(10, len(queued.jobs))
-        self.assertEqual(9, sum(job.job_type == "variant" for job in queued.jobs))
-        self.assertEqual(9, len(queued.variant_job_ids))
-        self.assertEqual("failed", failed.state)
-        self.assertEqual(8, sum(job.state == "succeeded" and job.job_type == "variant" for job in failed.jobs))
-        self.assertEqual(1, sum(job.state == "failed" for job in failed.jobs))
-        replay = json.loads(
-            (FIXTURES / "sse-replay.json").read_text(encoding="utf-8")
-        )
-        events = tuple(EventEnvelope.model_validate(item) for item in replay)
-        self.assertEqual([1, 2, 3], [event.event_id for event in events])
-        ErrorResponse.model_validate_json(
-            (FIXTURES / "error-revision-conflict.json").read_text(
-                encoding="utf-8"
-            )
-        )
-
-    def test_partner_fixtures_do_not_contain_secrets_or_local_paths(self) -> None:
-        forbidden = (
-            "AKIA",
-            "ASIA",
-            "aws_secret_access_key",
-            "X-Amz-Signature",
-            "/Users/",
-            "/home/",
-        )
-        for fixture in sorted(FIXTURES.glob("*.json")):
-            payload = fixture.read_text(encoding="utf-8")
-            for marker in forbidden:
-                self.assertNotIn(marker, payload, f"{fixture.name}: {marker}")
+def test_contract_has_the_catalogs_endpoint():
+    schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    assert "/api/catalogs" in schema["paths"]
+    assert "/api/health" in schema["paths"]
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_contract_exposes_camel_case_fields():
+    """契約是前後端的介面。欄位必須是 camelCase，否則前端接不上。"""
+    schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    props = schema["components"]["schemas"]["FilterAsset"]["properties"]
+    assert "cssFilter" in props
+    assert "thumbnailUrl" in props
+    assert "needsOverlay" in props
+    assert "css_filter" not in props  # 不得洩漏 python 的 snake_case
+
+
+def test_contract_has_no_legacy_batch_or_job_models():
+    """舊契約的 batch/job/variant/SSE 模型全數作廢，不得殘留。"""
+    raw = CONTRACT.read_text(encoding="utf-8")
+    for legacy in ("GenerationBatch", "VariantJob", "AnalysisRun", "resync_required"):
+        assert legacy not in raw
+
+
+def test_contract_has_the_2b_endpoints():
+    schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    for path in (
+        "/api/sessions",
+        "/api/sessions/{session_id}/process",
+        "/api/sessions/{session_id}/clips",
+        "/api/sessions/{session_id}/source",
+        "/api/streamers",
+        "/api/streamers/{streamer_id}/sessions",
+        "/api/clips/{clip_id}",
+        "/api/jobs/{job_id}",
+    ):
+        assert path in schema["paths"], f"契約缺少 {path}"
+
+
+def test_contract_streamer_session_fields_are_camel_case():
+    schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    session = schema["components"]["schemas"]["Session"]["properties"]
+    assert {"streamerId", "durationSec", "commentCount", "highlightCount"} <= set(session)
+    assert "streamer_id" not in session
