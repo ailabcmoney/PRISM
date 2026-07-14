@@ -38,11 +38,60 @@
 }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live-dot); animation: blink 1.4s infinite; }
 
-.filterName {
+.topRight {
   position: absolute; top: 14px; right: 14px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  pointer-events: none;
+}
+
+.coverTag {
+  background: var(--accent); color: var(--accent-on);
+  padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 800;
+}
+
+.filterName {
   background: rgba(0,0,0,.55); backdrop-filter: blur(4px);
   padding: 5px 10px; border-radius: 8px;
   font-size: 11px; font-family: var(--font-mono);
+}
+
+/* --- text / sticker overlays: directly draggable in the preview --- */
+
+.textBlock {
+  position: absolute;
+  white-space: nowrap;
+  line-height: 1.25;
+  user-select: none;
+  cursor: grab;
+  touch-action: none;
+}
+.textBlock.locked { cursor: default; }
+.textBlock.dragging { cursor: grabbing; }
+.textBlock.selected { outline: 1.5px dashed var(--accent); outline-offset: 6px; border-radius: 3px; }
+
+.stickerWrap {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none;
+}
+/* Stretches <AssetThumb>'s own root (it has no size props) to the 64px * scale/100 box below. */
+.stickerWrap > div { width: 100%; }
+.stickerWrap.locked { cursor: default; }
+.stickerWrap.dragging { cursor: grabbing; }
+
+/* --- vfx: name + intensity tags, no real visual effect in this pass --- */
+
+.vfxStack {
+  position: absolute; left: 14px; bottom: 14px;
+  display: flex; flex-direction: column; gap: 4px;
+  pointer-events: none;
+}
+.vfxTag {
+  align-self: flex-start;
+  background: rgba(0,0,0,.55); backdrop-filter: blur(4px);
+  padding: 4px 8px; border-radius: 6px;
+  font-size: 10.5px; color: var(--text-2); font-family: var(--font-mono);
 }
 
 .transport { width: 100%; max-width: 520px; display: flex; align-items: center; gap: 14px; margin-top: 14px; }

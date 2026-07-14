@@ -93,6 +93,9 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
             playhead={e.playhead}
             playing={e.playing}
             onTogglePlay={e.togglePlay}
+            selection={e.selection}
+            onSelect={e.select}
+            dispatch={e.dispatch}
           />
         </main>
         <Splitter orientation="vertical" onDrag={onDragRight} />
