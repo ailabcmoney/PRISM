@@ -9,4 +9,5 @@ Requires-Dist: openai>=2.45.0
 Requires-Dist: pydantic<3,>=2.12
 Requires-Dist: pydantic-settings<3,>=2.12
 Requires-Dist: python-dotenv>=1.2.2
+Requires-Dist: python-multipart>=0.0.32
 Requires-Dist: uvicorn<1,>=0.35
