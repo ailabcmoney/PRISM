@@ -54,9 +54,10 @@ const FANCY_STYLE: TextStyle = {
   templateId: null, // overridden per item with the seed's templateId
   fontFamily: "Noto Sans TC",
   fontSize: 34,
-  color: "#fbbf24",
+  // White fill + purple stroke reads clearly on dark footage (the old amber/black combo didn't).
+  color: "#ffffff",
   strokeWidth: 2,
-  strokeColor: "#000000",
+  strokeColor: "#a855f7",
   shadow: true,
   align: "center",
   scale: 110,
