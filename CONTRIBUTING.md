@@ -22,23 +22,22 @@ PRISM 採用 contract-first 協作方式。API 契約是前後端共同的介面
 - Breaking change 必須在 PR 明確標示，並附上遷移方式；能向後相容時優先採用相容設計。
 - 契約測試負責防止介面走樣，不能取代必要的整合測試與端到端測試。
 
-Foundation 的正式契約與 Partner mock 固定放在：
-
-- `contracts/openapi/prism-backend-v1.json`
-- `contracts/fixtures/*.json`
+正式契約固定放在 `contracts/openapi/prism-backend-v1.json`。
 
 修改 API schema 或 route 後，執行：
 
 ```bash
-uv run python scripts/export-openapi.py contracts/openapi/prism-backend-v1.json
-uv run python -m unittest tests.test_contract_export -v
-uv run python scripts/export-openapi.py /tmp/prism-openapi.json
-cmp /tmp/prism-openapi.json contracts/openapi/prism-backend-v1.json
+uv run python scripts/export_openapi.py contracts/openapi/prism-backend-v1.json
+uv run pytest tests/test_contract_export.py -v
 ```
 
-OpenAPI 由 PostgreSQL-free 的 contract runtime 產生，輸出必須 deterministic。Fixture 必須
-通過同一組 Pydantic response/event schema，且不可包含 signed URL、憑證或開發者本機絕對
-路徑。
+輸出必須 deterministic（排序 + 固定縮排），否則契約測試每次都會 diff。契約不得包含
+signed URL、憑證或開發者本機絕對路徑。
+
+**契約的基準是前端的資料模型**（`web/src/types/index.ts`）。前端型別是最泛化的超集，
+後端實作它的子集：後端能力不足時，正確的做法是「不提供該項目」（例如做不到的濾鏡就
+不放進 catalog）或「降級並回 warning」，而不是要求前端修改型別。API 的 JSON 一律
+camelCase。
 
 ## Commit 與 Pull Request
 
