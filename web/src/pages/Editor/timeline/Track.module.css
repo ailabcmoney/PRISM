@@ -72,6 +72,36 @@
   z-index: 7;
 }
 
+/* Snap guide: a full-height dashed line at the time the current drag is snapped to. Relies on
+   the same trick as Timeline.module.css's .playhead — .lanes has no overflow of its own, so
+   top:0/bottom:0 resolves against its full scrollable content height, not just the viewport. */
+.snapLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed var(--accent);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Floating time readout that follows the cursor while dragging a block or handle. */
+.dragTooltip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 10px));
+  background: var(--card);
+  border: 1px solid var(--accent-45);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 8;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.5);
+}
+
 .swapBtn {
   position: absolute;
   right: 8px;

@@ -1,4 +1,4 @@
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from "react";
 import type { Selection, Track, TrackItem } from "../../../types";
 import { findFilter, findSticker, findVfx } from "../../../mock";
 import { t2x, x2t, type View } from "./geometry";
@@ -38,18 +38,22 @@ function labelFor(item: TrackItem): string {
 export function TrackLane({ track, view, width, selection, onBlockPointerDown, onDropAsset }: Props) {
   const isOn = (id: string) => selection.some((s) => s.trackId === track.id && s.itemId === id);
 
-  return (
-    <div
-      className={`${styles.track} ${track.locked ? styles.locked : ""}`}
-      onDragOver={(ev) => {
-        if (track.locked) return;
+  // Locked tracks must not respond to pointer or drop interaction at all. This used to be
+  // enforced only via the .locked CSS class (pointer-events: none), which does not cover drop
+  // events; the handlers below are now omitted entirely (not just early-returned) when locked,
+  // so there is nothing left listening regardless of how the event reaches the DOM node.
+  const handleDragOver = track.locked
+    ? undefined
+    : (ev: ReactDragEvent<HTMLDivElement>) => {
         if (ev.dataTransfer.types.includes(ASSET_MIME)) {
           ev.preventDefault();
           ev.dataTransfer.dropEffect = "copy";
         }
-      }}
-      onDrop={(ev) => {
-        if (track.locked) return;
+      };
+
+  const handleDrop = track.locked
+    ? undefined
+    : (ev: ReactDragEvent<HTMLDivElement>) => {
         const raw = ev.dataTransfer.getData(ASSET_MIME);
         if (!raw) return;
         ev.preventDefault();
@@ -62,7 +66,13 @@ export function TrackLane({ track, view, width, selection, onBlockPointerDown, o
         if (payload.kind !== track.kind) return; // dropped on the wrong kind of track; ignore
         const x = ev.clientX - ev.currentTarget.getBoundingClientRect().left;
         onDropAsset(payload.id, Math.max(0, x2t(x, view, width)));
-      }}
+      };
+
+  return (
+    <div
+      className={`${styles.track} ${track.locked ? styles.locked : ""}`}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
     >
       {track.items.map((item) => {
         const left = t2x(item.start, view, width);
@@ -74,17 +84,17 @@ export function TrackLane({ track, view, width, selection, onBlockPointerDown, o
             key={item.id}
             className={`${styles.block} ${isOn(item.id) ? styles.on : ""} ${track.locked ? styles.locked : ""}`}
             style={{ left, width: Math.max(2, right - left - 2) }}
-            onPointerDown={(ev) => onBlockPointerDown(ev, sel, "move")}
+            onPointerDown={track.locked ? undefined : (ev) => onBlockPointerDown(ev, sel, "move")}
             title={label}
           >
             <div
               className={`${styles.handle} ${styles.handleStart}`}
-              onPointerDown={(ev) => onBlockPointerDown(ev, sel, "resize-start")}
+              onPointerDown={track.locked ? undefined : (ev) => onBlockPointerDown(ev, sel, "resize-start")}
             />
             <div className={styles.blockTitle}>{label}</div>
             <div
               className={`${styles.handle} ${styles.handleEnd}`}
-              onPointerDown={(ev) => onBlockPointerDown(ev, sel, "resize-end")}
+              onPointerDown={track.locked ? undefined : (ev) => onBlockPointerDown(ev, sel, "resize-end")}
             />
           </div>
         );

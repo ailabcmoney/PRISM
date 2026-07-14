@@ -36,6 +36,19 @@ function tickStep(span: number, width: number) {
   return TICK_STEPS[TICK_STEPS.length - 1];
 }
 
+/**
+ * mm:ss.s — only the drag tooltip needs sub-second precision; fmtClock in lib/format.ts stays
+ * mm:ss since other pages depend on that format.
+ */
+function fmtClockTenths(sec: number): string {
+  // Round to the nearest tenth first so the minute/second split below never sees a value like
+  // 59.999996 (float error) and misprints "1:60.0" instead of carrying into the next minute.
+  const s = Math.round(Math.max(0, sec) * 10) / 10;
+  const m = Math.floor(s / 60);
+  const rem = s - m * 60;
+  return `${m}:${rem.toFixed(1).padStart(4, "0")}`;
+}
+
 export function Timeline({
   clip,
   total,
@@ -211,6 +224,19 @@ export function Timeline({
               className={trackStyles.marquee}
               style={{ left: drag.marquee.x, top: drag.marquee.y, width: drag.marquee.w, height: drag.marquee.h }}
             />
+          )}
+
+          {drag.snapLineT != null && (
+            <div className={trackStyles.snapLine} style={{ left: t2x(drag.snapLineT, view, width) }} />
+          )}
+
+          {drag.dragTooltip && (
+            <div
+              className={trackStyles.dragTooltip}
+              style={{ left: drag.dragTooltip.x, top: drag.dragTooltip.y }}
+            >
+              {fmtClockTenths(drag.dragTooltip.t)}
+            </div>
           )}
 
           {/* Spans the full scrollable content height (ruler through the last track), not just

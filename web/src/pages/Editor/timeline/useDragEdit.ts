@@ -28,6 +28,12 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
   const dragRef = useRef<DragState | null>(null);
   dragRef.current = drag;
 
+  // Time the drag is currently snapped to (for the Timeline's guide line), and the floating
+  // "new position" readout that follows the cursor. Both are drag-session-scoped UI state, not
+  // part of DragState itself since they don't affect the drag's own state machine.
+  const [snapLineT, setSnapLineT] = useState<number | null>(null);
+  const [dragTooltip, setDragTooltip] = useState<{ x: number; y: number; t: number } | null>(null);
+
   /** Times worth snapping to: playhead + every segment boundary. */
   const snapTargets = useCallback(() => {
     const layout = segLayout(clip);
@@ -37,16 +43,18 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
   const snap = useCallback(
     (t: number) => {
       const pps = pxPerSec(view, width);
-      let best = t;
+      let value = t;
+      let snappedTo: number | null = null;
       let bestPx = SNAP_PX;
       for (const target of snapTargets()) {
         const px = Math.abs((target - t) * pps);
         if (px < bestPx) {
           bestPx = px;
-          best = target;
+          value = target;
+          snappedTo = target;
         }
       }
-      return best;
+      return { value, snappedTo };
     },
     [snapTargets, view, width],
   );
@@ -88,6 +96,10 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
       const d = dragRef.current;
       if (!d) return;
       const pps = pxPerSec(view, width);
+      // onPointerMove is only ever wired to the .lanes element, so currentTarget is stable
+      // across every branch below.
+      const rect = ev.currentTarget.getBoundingClientRect();
+      const cursor = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
 
       if (d.mode === "move") {
         // Continuous delta dispatch: send only the incremental step since the last move,
@@ -98,6 +110,19 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
         if (Math.abs(step) < 0.0005) return;
         dispatch({ type: "moveItems", selection, deltaSec: step });
         setDrag({ ...d, lastDelta: rawDelta });
+
+        // Move never snaps today (it dispatches a continuous delta, not an absolute target),
+        // so there is no snap point to show a guide for.
+        setSnapLineT(null);
+        // Video segments are filtered out of moveItems by the reducer (dragging the segment
+        // body only selects it, see VideoTrack.tsx), so they never actually move; showing a
+        // "new start" readout for them would be misleading.
+        if (d.sel.trackId === "video") {
+          setDragTooltip(null);
+        } else {
+          const item = clip.tracks.find((tr) => tr.id === d.sel.trackId)?.items.find((i) => i.id === d.sel.itemId);
+          setDragTooltip(item ? { ...cursor, t: item.start } : null);
+        }
         return;
       }
 
@@ -112,31 +137,42 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
             deltaSec,
           });
           setDrag({ ...d, startX: ev.clientX });
+          setSnapLineT(null);
+          // Reads the value from before this step's dispatch lands (state updates apply on
+          // the next render) — one pointermove tick of lag, imperceptible at pointer sampling
+          // rates.
+          const seg = clip.segments.find((s) => s.id === d.sel.itemId);
+          const segT = seg ? (d.mode === "resize-start" ? seg.srcStart : seg.srcEnd) : null;
+          setDragTooltip(segT != null ? { ...cursor, t: segT } : null);
         } else {
-          const rect = ev.currentTarget.getBoundingClientRect();
-          const t = snap(x2t(ev.clientX - rect.left, view, width));
+          const { value: t, snappedTo } = snap(x2t(cursor.x, view, width));
           dispatch({
             type: "resizeItem",
             sel: d.sel,
             edge: d.mode === "resize-start" ? "start" : "end",
             timeSec: t,
           });
+          setSnapLineT(snappedTo);
+          setDragTooltip({ ...cursor, t });
         }
         return;
       }
 
       if (d.mode === "marquee") {
-        const rect = ev.currentTarget.getBoundingClientRect();
-        setDrag({ ...d, x: ev.clientX - rect.left, y: ev.clientY - rect.top });
+        setDrag({ ...d, x: cursor.x, y: cursor.y });
+        setSnapLineT(null);
+        setDragTooltip(null);
       }
     },
-    [dispatch, selection, snap, view, width],
+    [clip, dispatch, selection, snap, view, width],
   );
 
   const onPointerUp = useCallback(
     (ev: ReactPointerEvent<HTMLDivElement>) => {
       const d = dragRef.current;
       setDrag(null);
+      setSnapLineT(null);
+      setDragTooltip(null);
       if (!d) return;
 
       if (d.mode === "move") {
@@ -200,5 +236,7 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
     onPointerUp,
     marquee,
     dragging: !!drag,
+    snapLineT,
+    dragTooltip,
   };
 }
