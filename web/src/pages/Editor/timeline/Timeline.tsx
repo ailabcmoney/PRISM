@@ -165,15 +165,13 @@ export function Timeline({
             />
           </div>
           {clip.textTracks.map((t) => (
-            <div key={t.id} className={styles.lane}>
+            <div key={t.id} className={styles.lane} data-track-id={t.id} data-track-kind="text">
               <TextTrack
                 track={t}
                 view={view}
                 width={width}
                 selection={selection}
                 onBlockPointerDown={drag.onBlockPointerDown}
-                dragging={drag.dragging}
-                onDispatch={dispatch}
               />
             </div>
           ))}

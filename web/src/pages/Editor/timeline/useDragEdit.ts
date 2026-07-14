@@ -133,7 +133,29 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
     (ev: React.PointerEvent) => {
       const d = dragRef.current;
       setDrag(null);
-      if (!d || d.mode !== "marquee") return;
+      if (!d) return;
+
+      if (d.mode === "move") {
+        const textSel = selection.find((s) => s.kind === "text");
+        if (!textSel) return;
+        // Cross-track drop detection must live here (the .lanes-level pointerup),
+        // not on each TextTrack's own lane: onBlockPointerDown calls setPointerCapture,
+        // and per the Pointer Events spec every subsequent pointerup is redirected to
+        // the captured element, so a handler on some *other* track's lane never fires.
+        // Reading the element under the release point from the DOM sidesteps capture
+        // entirely, since it doesn't rely on the event being dispatched to that element.
+        const el = document.elementFromPoint(ev.clientX, ev.clientY);
+        const laneEl = el?.closest<HTMLElement>("[data-track-kind='text']");
+        const targetTrackId = laneEl?.dataset.trackId;
+        if (!targetTrackId) return;
+        const currentTrack = clip.textTracks.find((t) => t.items.some((i) => i.id === textSel.id));
+        if (currentTrack && currentTrack.id !== targetTrackId) {
+          dispatch({ type: "moveTextToTrack", itemId: textSel.id, trackId: targetTrackId });
+        }
+        return;
+      }
+
+      if (d.mode !== "marquee") return;
 
       // Marquee: select every block whose time range intersects the swept x-range.
       const x1 = Math.min(d.startX, d.x);
@@ -152,7 +174,7 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
       ];
       onSelect(picked, ev.metaKey || ev.ctrlKey);
     },
-    [clip, onSelect, view, width],
+    [clip, dispatch, onSelect, selection, view, width],
   );
 
   const marquee =
