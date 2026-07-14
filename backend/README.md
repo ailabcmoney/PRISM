@@ -22,6 +22,9 @@ uv run python scripts/export-openapi.py contracts/openapi/prism-backend-v1.json
 uv run python -m unittest discover -s tests -v
 ```
 
+也可以用 `./scripts/verify-backend-foundation.sh` 一次完成 PostgreSQL 啟動、migration、全測試、
+OpenAPI freshness 與 scoped whitespace 檢查。
+
 API 預設在 `127.0.0.1:8000`，可用 `python -m backend api --host ... --port ...`
 調整；Worker 可用 `python -m backend worker --once` 只取一個 task。Migration 是明確的獨立
 步驟，不會在 API 啟動時暗中執行。環境變數範例見專案根目錄 `.env.example`。
