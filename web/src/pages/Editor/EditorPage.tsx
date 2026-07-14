@@ -4,6 +4,7 @@ import { TopBar } from "./TopBar";
 import { ClipBin } from "./ClipBin";
 import { Preview } from "./Preview";
 import { Inspector } from "./Inspector";
+import { Timeline } from "./Timeline";
 import styles from "./EditorPage.module.css";
 
 export function EditorPage() {
@@ -56,7 +57,15 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
           />
         </aside>
       </div>
-      <section className={styles.timeline}>底部：時間軸（總長 {e.total.toFixed(1)}s）</section>
+      <section className={styles.timeline}>
+        <Timeline
+          segs={e.clip.segments}
+          selId={e.seg.id}
+          playhead={e.playhead}
+          total={e.total}
+          onSelectSeg={e.selectSeg}
+        />
+      </section>
     </div>
   );
 }
