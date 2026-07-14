@@ -1,43 +1,83 @@
-import type { Clip, Selection, StickerItem, TextItem, TextStyle, VfxItem } from "../../../types";
-import { segDur, totalDur } from "./derive";
+import type {
+  Clip,
+  FilterItem,
+  Selection,
+  StickerItem,
+  TextItem,
+  TextSpan,
+  TextStyle,
+  Track,
+  TrackItem,
+  TrackKind,
+  VfxItem,
+} from "../../../types";
+import { totalDur } from "./derive";
 
 export const MIN_DUR = 0.2;
 
 export type EditorAction =
-  | { type: "setTextContent"; itemId: string; text: string }
-  | { type: "setTextStyle"; itemId: string; patch: Partial<TextStyle> }
-  | { type: "applyStyleToTrack"; trackId: string; style: TextStyle }
+  // items (generic across all four kinds)
   | { type: "moveItems"; selection: Selection[]; deltaSec: number }
-  | { type: "moveTextToTrack"; itemId: string; trackId: string }
   | { type: "resizeItem"; sel: Selection; edge: "start" | "end"; timeSec: number }
+  | { type: "deleteSelection"; selection: Selection[] }
+  | { type: "moveItemToTrack"; sel: Selection; toTrackId: string }
+  | { type: "addItem"; trackKind: TrackKind; assetId: string; start: number }
+  // text
+  | { type: "setTextContent"; sel: Selection; text: string }
+  | { type: "setTextStyle"; sel: Selection; patch: Partial<TextStyle> }
+  | { type: "setTextPosition"; sel: Selection; x: number; y: number }
+  | { type: "addSpan"; sel: Selection; span: TextSpan }
+  | { type: "clearSpans"; sel: Selection }
+  | { type: "applyStyleToTrack"; trackId: string; style: TextStyle }
+  // sticker / vfx / filter
+  | { type: "setStickerPosition"; sel: Selection; x: number; y: number }
+  | { type: "setStickerScale"; sel: Selection; scale: number }
+  | { type: "setVfxIntensity"; sel: Selection; intensity: number }
+  | { type: "setFilterAsset"; sel: Selection; filterId: string }
+  // video segments
   | { type: "resizeSegment"; segId: string; edge: "start" | "end"; deltaSec: number }
   | { type: "reorderSegment"; segId: string; toIndex: number }
-  | { type: "setSegmentFilter"; segId: string; filterId: string }
   | { type: "setTransition"; segId: string; transition: string }
-  | { type: "addTextTrack"; kind: "subtitle" | "fancy" }
-  | { type: "removeTextTrack"; trackId: string }
-  | { type: "addSticker"; assetId: string; start: number }
-  | { type: "addVfx"; effectId: string; start: number }
-  | { type: "deleteSelection"; selection: Selection[] };
+  | { type: "setCover"; at: number | null }
+  // tracks
+  | { type: "addTrack"; kind: TrackKind }
+  | { type: "removeTrack"; trackId: string }
+  | { type: "toggleTrackHidden"; trackId: string }
+  | { type: "toggleTrackLocked"; trackId: string };
+
+const DEFAULT_TEXT_STYLE: TextStyle = {
+  templateId: null,
+  fontFamily: "Noto Sans TC",
+  fontSize: 24,
+  color: "#ffffff",
+  strokeWidth: 0,
+  strokeColor: "#000000",
+  shadow: true,
+  align: "center",
+  scale: 100,
+};
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+
+/** All ids currently used anywhere in the clip — segments, tracks, items — for fresh-id generation. */
+function allIds(clip: Clip): string[] {
+  return [
+    ...clip.segments.map((s) => s.id),
+    ...clip.tracks.map((t) => t.id),
+    ...clip.tracks.flatMap((t) => t.items.map((i) => i.id)),
+  ];
+}
+
 const uid = (prefix: string, taken: string[]) => {
   let n = taken.length + 1;
   while (taken.includes(`${prefix}${n}`)) n += 1;
   return `${prefix}${n}`;
 };
 
-const allTextItems = (clip: Clip) => clip.textTracks.flatMap((t) => t.items);
-
-function mapTextItem(clip: Clip, itemId: string, fn: (item: TextItem) => TextItem): Clip {
-  return {
-    ...clip,
-    textTracks: clip.textTracks.map((t) => ({
-      ...t,
-      items: t.items.map((i) => (i.id === itemId ? fn(i) : i)),
-    })),
-  };
-}
+const isText = (i: TrackItem): i is TextItem => i.kind === "text";
+const isSticker = (i: TrackItem): i is StickerItem => i.kind === "sticker";
+const isVfx = (i: TrackItem): i is VfxItem => i.kind === "vfx";
+const isFilter = (i: TrackItem): i is FilterItem => i.kind === "filter";
 
 /** Shift one item's start/end by delta, clamped to [0, total]; length is preserved. */
 function shift<T extends { start: number; end: number }>(item: T, delta: number, total: number): T {
@@ -46,69 +86,216 @@ function shift<T extends { start: number; end: number }>(item: T, delta: number,
   return { ...item, start, end: start + len };
 }
 
+/** Drag one edge of an item, clamped so it never gets shorter than MIN_DUR or leaves [0, total]. */
+function fitEdge<T extends { start: number; end: number }>(
+  item: T,
+  edge: "start" | "end",
+  timeSec: number,
+  total: number,
+): T {
+  if (edge === "start") {
+    return { ...item, start: clamp(timeSec, 0, item.end - MIN_DUR) };
+  }
+  return { ...item, end: clamp(timeSec, item.start + MIN_DUR, total) };
+}
+
+/** Update the item matched by `sel`, narrowed to kind `T`, inside its own track. Locked tracks are not special-cased here (see reducer notes). */
+function mapTrackItem<T extends TrackItem>(
+  clip: Clip,
+  sel: Selection,
+  guard: (item: TrackItem) => item is T,
+  fn: (item: T) => T,
+): Clip {
+  return {
+    ...clip,
+    tracks: clip.tracks.map((tr) => {
+      if (tr.id !== sel.trackId) return tr;
+      return {
+        ...tr,
+        items: tr.items.map((item) => (item.id === sel.itemId && guard(item) ? fn(item) : item)),
+      };
+    }),
+  };
+}
+
 export function editorReducer(clip: Clip, action: EditorAction): Clip {
-  const total = totalDur(clip);
-
   switch (action.type) {
-    case "setTextContent":
-      return mapTextItem(clip, action.itemId, (i) => ({ ...i, text: action.text }));
-
-    case "setTextStyle":
-      return mapTextItem(clip, action.itemId, (i) => ({ ...i, style: { ...i.style, ...action.patch } }));
-
-    case "applyStyleToTrack":
-      return {
-        ...clip,
-        textTracks: clip.textTracks.map((t) =>
-          t.id !== action.trackId ? t : { ...t, items: t.items.map((i) => ({ ...i, style: { ...action.style } })) },
-        ),
-      };
-
     case "moveItems": {
-      const ids = (kind: Selection["kind"]) =>
-        action.selection.filter((s) => s.kind === kind).map((s) => s.id);
-      const textIds = ids("text");
-      const stickerIds = ids("sticker");
-      const vfxIds = ids("vfx");
+      const total = totalDur(clip);
+      const targets = new Set(
+        action.selection.filter((s) => s.trackId !== "video").map((s) => `${s.trackId}:${s.itemId}`),
+      );
       return {
         ...clip,
-        textTracks: clip.textTracks.map((t) => ({
-          ...t,
-          items: t.items.map((i) => (textIds.includes(i.id) ? shift(i, action.deltaSec, total) : i)),
-        })),
-        stickers: clip.stickers.map((s) => (stickerIds.includes(s.id) ? shift(s, action.deltaSec, total) : s)),
-        vfx: clip.vfx.map((v) => (vfxIds.includes(v.id) ? shift(v, action.deltaSec, total) : v)),
-      };
-    }
-
-    case "moveTextToTrack": {
-      const item = allTextItems(clip).find((i) => i.id === action.itemId);
-      if (!item) return clip;
-      return {
-        ...clip,
-        textTracks: clip.textTracks.map((t) => {
-          if (t.id === action.trackId) return { ...t, items: [...t.items, item] };
-          return { ...t, items: t.items.filter((i) => i.id !== action.itemId) };
+        tracks: clip.tracks.map((tr) => {
+          if (tr.locked) return tr;
+          return {
+            ...tr,
+            items: tr.items.map((item) =>
+              targets.has(`${tr.id}:${item.id}`) ? shift(item, action.deltaSec, total) : item,
+            ),
+          };
         }),
       };
     }
 
     case "resizeItem": {
-      const fit = <T extends { start: number; end: number }>(i: T): T => {
-        if (action.edge === "start") {
-          const start = clamp(action.timeSec, 0, i.end - MIN_DUR);
-          return { ...i, start };
-        }
-        const end = clamp(action.timeSec, i.start + MIN_DUR, total);
-        return { ...i, end };
+      const { trackId, itemId } = action.sel;
+      if (trackId === "video") return clip;
+      const total = totalDur(clip);
+      return {
+        ...clip,
+        tracks: clip.tracks.map((tr) => {
+          if (tr.id !== trackId || tr.locked) return tr;
+          return {
+            ...tr,
+            items: tr.items.map((item) =>
+              item.id === itemId ? fitEdge(item, action.edge, action.timeSec, total) : item,
+            ),
+          };
+        }),
       };
-      const { kind, id } = action.sel;
-      if (kind === "text") return mapTextItem(clip, id, fit);
-      if (kind === "sticker")
-        return { ...clip, stickers: clip.stickers.map((s) => (s.id === id ? fit(s) : s)) };
-      if (kind === "vfx") return { ...clip, vfx: clip.vfx.map((v) => (v.id === id ? fit(v) : v)) };
-      return clip;
     }
+
+    case "deleteSelection": {
+      const segIds = action.selection.filter((s) => s.trackId === "video").map((s) => s.itemId);
+      const itemTargets = new Set(
+        action.selection.filter((s) => s.trackId !== "video").map((s) => `${s.trackId}:${s.itemId}`),
+      );
+
+      // Never delete the last remaining segment.
+      const segments =
+        segIds.length && clip.segments.length > segIds.length
+          ? clip.segments.filter((s) => !segIds.includes(s.id))
+          : clip.segments;
+      const segmentsFinal = segments.map((s, i) => (i === segments.length - 1 ? { ...s, transitionOut: null } : s));
+
+      const newTotal = segmentsFinal.reduce((a, s) => a + (s.srcEnd - s.srcStart), 0);
+
+      // Clamp every track's items to the (possibly shorter) new total duration,
+      // dropping the ones that fell entirely off the end.
+      const fitToTotal = (item: TrackItem): TrackItem | null => {
+        if (item.start >= newTotal) return null;
+        const end = Math.min(item.end, newTotal);
+        if (end - item.start < MIN_DUR) return null;
+        return { ...item, end };
+      };
+
+      const tracks = clip.tracks.map((tr) => {
+        const items = tr.locked ? tr.items : tr.items.filter((item) => !itemTargets.has(`${tr.id}:${item.id}`));
+        return {
+          ...tr,
+          items: items.map(fitToTotal).filter((i): i is TrackItem => i !== null),
+        };
+      });
+
+      return { ...clip, segments: segmentsFinal, tracks };
+    }
+
+    case "moveItemToTrack": {
+      const { trackId, itemId } = action.sel;
+      if (trackId === "video") return clip;
+      const source = clip.tracks.find((tr) => tr.id === trackId);
+      const dest = clip.tracks.find((tr) => tr.id === action.toTrackId);
+      if (!source || !dest || source.id === dest.id) return clip;
+      if (source.locked || dest.locked) return clip;
+      if (source.kind !== dest.kind) return clip;
+      const item = source.items.find((i) => i.id === itemId);
+      if (!item) return clip;
+      return {
+        ...clip,
+        tracks: clip.tracks.map((tr) => {
+          if (tr.id === source.id) return { ...tr, items: tr.items.filter((i) => i.id !== itemId) };
+          if (tr.id === dest.id) return { ...tr, items: [...tr.items, item] };
+          return tr;
+        }),
+      };
+    }
+
+    case "addItem": {
+      const total = totalDur(clip);
+      const start = clamp(action.start, 0, Math.max(0, total - 2));
+      const end = Math.min(total, start + 2);
+      const ids = allIds(clip);
+
+      let tracks: Track[] = clip.tracks;
+      let target = tracks.find((tr) => tr.kind === action.trackKind);
+      if (!target) {
+        target = {
+          id: uid(`${clip.id}-tk-${action.trackKind}`, ids),
+          kind: action.trackKind,
+          hidden: false,
+          locked: false,
+          items: [],
+        };
+        tracks = [...tracks, target];
+        ids.push(target.id);
+      }
+
+      const itemId = uid(`${clip.id}-${action.trackKind}`, ids);
+      let item: TrackItem;
+      switch (action.trackKind) {
+        case "text":
+          item = { id: itemId, kind: "text", start, end, text: "新文字", x: 50, y: 50, style: DEFAULT_TEXT_STYLE, spans: [] };
+          break;
+        case "sticker":
+          item = { id: itemId, kind: "sticker", start, end, assetId: action.assetId, x: 50, y: 50, scale: 100 };
+          break;
+        case "vfx":
+          item = { id: itemId, kind: "vfx", start, end, effectId: action.assetId, intensity: 100 };
+          break;
+        case "filter":
+          item = { id: itemId, kind: "filter", start, end, filterId: action.assetId };
+          break;
+      }
+
+      const targetId = target.id;
+      return { ...clip, tracks: tracks.map((tr) => (tr.id === targetId ? { ...tr, items: [...tr.items, item] } : tr)) };
+    }
+
+    case "setTextContent":
+      return mapTrackItem(clip, action.sel, isText, (i) => ({ ...i, text: action.text }));
+
+    case "setTextStyle":
+      return mapTrackItem(clip, action.sel, isText, (i) => ({ ...i, style: { ...i.style, ...action.patch } }));
+
+    case "setTextPosition":
+      return mapTrackItem(clip, action.sel, isText, (i) => ({ ...i, x: action.x, y: action.y }));
+
+    case "addSpan": {
+      const newSpan = action.span;
+      const newEnd = newSpan.start + newSpan.length;
+      return mapTrackItem(clip, action.sel, isText, (i) => ({
+        ...i,
+        // Drop any existing span that intersects the new range, then add the new one.
+        spans: [...i.spans.filter((s) => s.start + s.length <= newSpan.start || s.start >= newEnd), newSpan],
+      }));
+    }
+
+    case "clearSpans":
+      return mapTrackItem(clip, action.sel, isText, (i) => ({ ...i, spans: [] }));
+
+    case "applyStyleToTrack":
+      return {
+        ...clip,
+        tracks: clip.tracks.map((tr) =>
+          tr.id !== action.trackId
+            ? tr
+            : { ...tr, items: tr.items.map((i) => (isText(i) ? { ...i, style: { ...action.style } } : i)) },
+        ),
+      };
+
+    case "setStickerPosition":
+      return mapTrackItem(clip, action.sel, isSticker, (i) => ({ ...i, x: action.x, y: action.y }));
+
+    case "setStickerScale":
+      return mapTrackItem(clip, action.sel, isSticker, (i) => ({ ...i, scale: action.scale }));
+
+    case "setVfxIntensity":
+      return mapTrackItem(clip, action.sel, isVfx, (i) => ({ ...i, intensity: action.intensity }));
+
+    case "setFilterAsset":
+      return mapTrackItem(clip, action.sel, isFilter, (i) => ({ ...i, filterId: action.filterId }));
 
     case "resizeSegment":
       return {
@@ -136,105 +323,42 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
       return {
         ...clip,
         segments: segments.map((s, i) =>
-          i === segments.length - 1
-            ? { ...s, transitionOut: null }
-            : { ...s, transitionOut: s.transitionOut ?? "硬切" },
+          i === segments.length - 1 ? { ...s, transitionOut: null } : { ...s, transitionOut: s.transitionOut ?? "硬切" },
         ),
       };
     }
-
-    case "setSegmentFilter":
-      return {
-        ...clip,
-        segments: clip.segments.map((s) => (s.id === action.segId ? { ...s, filter: action.filterId } : s)),
-      };
 
     case "setTransition":
       return {
         ...clip,
         segments: clip.segments.map((s, i) =>
-          s.id === action.segId && i < clip.segments.length - 1
-            ? { ...s, transitionOut: action.transition }
-            : s,
+          s.id === action.segId && i < clip.segments.length - 1 ? { ...s, transitionOut: action.transition } : s,
         ),
       };
 
-    case "addTextTrack": {
-      const id = uid(`${clip.id}-tt`, clip.textTracks.map((t) => t.id));
-      return { ...clip, textTracks: [...clip.textTracks, { id, kind: action.kind, items: [] }] };
+    case "setCover": {
+      const total = totalDur(clip);
+      const at = action.at === null ? null : clamp(action.at, 0, total);
+      return { ...clip, coverAt: at };
     }
 
-    case "removeTextTrack":
-      if (clip.textTracks.length <= 1) return clip;
-      return { ...clip, textTracks: clip.textTracks.filter((t) => t.id !== action.trackId) };
-
-    case "addSticker": {
-      const start = clamp(action.start, 0, Math.max(0, total - 2));
-      const item: StickerItem = {
-        id: uid(`${clip.id}-stk`, clip.stickers.map((s) => s.id)),
-        assetId: action.assetId,
-        start,
-        end: Math.min(total, start + 2),
-        x: 50,
-        y: 50,
-        scale: 100,
-      };
-      return { ...clip, stickers: [...clip.stickers, item] };
+    case "addTrack": {
+      const id = uid(`${clip.id}-tk-${action.kind}`, allIds(clip));
+      return { ...clip, tracks: [...clip.tracks, { id, kind: action.kind, hidden: false, locked: false, items: [] }] };
     }
 
-    case "addVfx": {
-      const start = clamp(action.start, 0, Math.max(0, total - 2));
-      const item: VfxItem = {
-        id: uid(`${clip.id}-vfx`, clip.vfx.map((v) => v.id)),
-        effectId: action.effectId,
-        start,
-        end: Math.min(total, start + 2),
-        text: "高光",
-      };
-      return { ...clip, vfx: [...clip.vfx, item] };
+    case "removeTrack": {
+      const target = clip.tracks.find((tr) => tr.id === action.trackId);
+      if (!target) return clip;
+      const sameKindCount = clip.tracks.filter((tr) => tr.kind === target.kind).length;
+      if (sameKindCount <= 1) return clip;
+      return { ...clip, tracks: clip.tracks.filter((tr) => tr.id !== action.trackId) };
     }
 
-    case "deleteSelection": {
-      const ids = (kind: Selection["kind"]) =>
-        action.selection.filter((s) => s.kind === kind).map((s) => s.id);
-      const segIds = ids("segment");
-      const textIds = ids("text");
-      const stickerIds = ids("sticker");
-      const vfxIds = ids("vfx");
+    case "toggleTrackHidden":
+      return { ...clip, tracks: clip.tracks.map((tr) => (tr.id === action.trackId ? { ...tr, hidden: !tr.hidden } : tr)) };
 
-      // Never delete the last remaining segment.
-      const segments =
-        segIds.length && clip.segments.length > segIds.length
-          ? clip.segments.filter((s) => !segIds.includes(s.id))
-          : clip.segments;
-
-      const next: Clip = {
-        ...clip,
-        segments: segments.map((s, i) =>
-          i === segments.length - 1 ? { ...s, transitionOut: null } : s,
-        ),
-        textTracks: clip.textTracks.map((t) => ({
-          ...t,
-          items: t.items.filter((i) => !textIds.includes(i.id)),
-        })),
-        stickers: clip.stickers.filter((s) => !stickerIds.includes(s.id)),
-        vfx: clip.vfx.filter((v) => !vfxIds.includes(v.id)),
-      };
-
-      // Deleting segments shortens the cut: drop items that fell off the end, clamp the rest.
-      const newTotal = next.segments.reduce((a, s) => a + segDur(s), 0);
-      const fit = <T extends { start: number; end: number }>(items: T[]) =>
-        items
-          .filter((i) => i.start < newTotal)
-          .map((i) => (i.end > newTotal ? { ...i, end: newTotal } : i))
-          .filter((i) => i.end - i.start >= MIN_DUR);
-
-      return {
-        ...next,
-        textTracks: next.textTracks.map((t) => ({ ...t, items: fit(t.items) })),
-        stickers: fit(next.stickers),
-        vfx: fit(next.vfx),
-      };
-    }
+    case "toggleTrackLocked":
+      return { ...clip, tracks: clip.tracks.map((tr) => (tr.id === action.trackId ? { ...tr, locked: !tr.locked } : tr)) };
   }
 }
