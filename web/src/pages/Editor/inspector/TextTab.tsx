@@ -88,6 +88,9 @@ export function TextTab({ clip, selection, dispatch, onSelect }: TabProps) {
                 onChange={(e) =>
                   dispatch({ type: "setTextContent", sel: { trackId, itemId: item.id }, text: e.target.value })
                 }
+                // Focusing the input (e.g. via keyboard Tab, not just a mouse click that already
+                // bubbles to the row's onClick) should also select this item.
+                onFocus={() => onSelect([{ trackId, itemId: item.id }], false)}
                 onSelect={() => captureSelection(item)}
                 onKeyUp={() => captureSelection(item)}
                 onMouseUp={() => captureSelection(item)}
