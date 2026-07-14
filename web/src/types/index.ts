@@ -22,39 +22,45 @@ export type Clip = {
   id: string;
   sessionId: string;
   title: string;
-  segments: VideoSegment[];
-  textTracks: TextTrack[];
-  stickers: StickerItem[];
-  vfx: VfxItem[];
+  coverAt: number | null; // cover frame, seconds on the finished timeline
+  segments: VideoSegment[]; // the video track
+  tracks: Track[]; // every other track, top-to-bottom as they stack on screen
 };
 
 export type VideoSegment = {
   id: string;
   srcStart: number; // in-point in the source stream
   srcEnd: number; // out-point in the source stream
-  filter: string; // FilterAsset id
-  transitionOut: string | null; // transition to the next segment; null on the last one
+  transitionOut: string | null; // transition into the next segment; null on the last
   score: number;
   signalLabel: string;
   trigUser: string;
   trigText: string;
 };
 
-export type TextTrack = {
+export type TrackKind = "text" | "sticker" | "vfx" | "filter";
+
+export type Track = {
   id: string;
-  kind: "subtitle" | "fancy";
-  items: TextItem[];
+  kind: TrackKind;
+  hidden: boolean; // eye toggle: preview skips it, data is kept
+  locked: boolean; // lock toggle: its items cannot be selected, dragged or deleted
+  items: TrackItem[];
 };
 
-export type TextItem = {
-  id: string;
+type ItemBase = { id: string; start: number; end: number }; // finished-timeline seconds
+
+export type TextItem = ItemBase & {
+  kind: "text";
   text: string;
-  start: number;
-  end: number;
+  x: number; // 0..100, percent of preview width (center point)
+  y: number; // 0..100, percent of preview height (center point)
   style: TextStyle;
+  spans: TextSpan[]; // per-sentence highlighted ranges (重點字)
 };
 
 export type TextStyle = {
+  templateId: string | null; // fancy-word template; null = plain text
   fontFamily: string;
   fontSize: number;
   color: string;
@@ -62,41 +68,35 @@ export type TextStyle = {
   strokeColor: string;
   shadow: boolean;
   align: "left" | "center" | "right";
-  dx: number; // -400..400
-  dy: number; // -400..400
   scale: number; // 40..150
 };
 
-export type StickerItem = {
-  id: string;
+export type TextSpan = { start: number; length: number; color: string };
+
+export type StickerItem = ItemBase & {
+  kind: "sticker";
   assetId: string;
-  start: number;
-  end: number;
-  x: number; // 0..100, percent of the preview width
-  y: number; // 0..100, percent of the preview height
+  x: number;
+  y: number;
   scale: number; // 40..150
 };
 
-export type VfxItem = {
-  id: string;
-  effectId: string; // FxAsset id
-  start: number;
-  end: number;
-  text: string;
-};
+export type VfxItem = ItemBase & { kind: "vfx"; effectId: string; intensity: number }; // 40..150
+export type FilterItem = ItemBase & { kind: "filter"; filterId: string };
 
-/** Asset library, shaped after dcut's GET /catalog. */
-export type FxAsset = { id: string; family: string; name: string; motion: string[] };
+export type TrackItem = TextItem | StickerItem | VfxItem | FilterItem;
+
+export type Selection = { trackId: string; itemId: string } | { trackId: "video"; itemId: string };
+
+/** Asset catalogs. */
+export type StickerAsset = { id: string; name: string; category: string };
+export type VfxAsset = { id: string; name: string; category: string };
 export type FilterAsset = {
   id: string;
   family: string;
   name: string;
   vf: string; // ffmpeg filter string, for the backend
-  cssFilter: string; // preview-only approximation
-  tint: string; // full-bleed overlay, mix-blend-mode: screen
+  cssFilter: string; // preview approximation
+  tint: string;
 };
-export type StickerAsset = { id: string; name: string; category: string };
-
-/** What is currently selected on the timeline. Multiple items may be selected at once. */
-export type SelKind = "segment" | "text" | "sticker" | "vfx";
-export type Selection = { kind: SelKind; id: string };
+export type TextTemplate = { id: string; name: string; family: string; colorTag: string };

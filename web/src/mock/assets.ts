@@ -1,43 +1,46 @@
-import type { FilterAsset, FxAsset, StickerAsset } from "../types";
+import type { FilterAsset, StickerAsset, TextTemplate, VfxAsset } from "../types";
 
-// TODO(api): replace with GET /catalog (dcut) — effects + filters; stickers have no dcut catalog yet
+// TODO(api): replace with GET /catalog (dcut) — effects/filters; thumbnails are not in the contract yet
 
-/** dcut fx families (10). Each family here carries a few variants, not the full 100. */
-export const FX_ASSETS: FxAsset[] = [
-  { id: "baofxiao-01-slam", family: "baofxiao", name: "爆笑大字報·砸落", motion: ["slam"] },
-  { id: "baofxiao-02-bounce", family: "baofxiao", name: "爆笑大字報·彈跳", motion: ["bounce"] },
-  { id: "baofxiao-04-shake", family: "baofxiao", name: "爆笑大字報·抖動", motion: ["shake"] },
-  { id: "baochong-01-count", family: "baochong", name: "暴衝計數·連擊數字", motion: ["count"] },
-  { id: "baochong-03-rocket", family: "baochong", name: "暴衝計數·火箭噴發", motion: ["rocket"] },
-  { id: "baochong-07-firework", family: "baochong", name: "暴衝計數·煙火", motion: ["firework"] },
-  { id: "jingxia-01-zoom", family: "jingxia", name: "驚嚇衝擊·爆縮", motion: ["zoom"] },
-  { id: "jingxia-05-glitch", family: "jingxia", name: "驚嚇衝擊·雜訊", motion: ["glitch"] },
-  { id: "jinju-02-fadeout", family: "jinju", name: "金句抽暗·壓暗", motion: ["fadeout"] },
-  { id: "jinju-06-typewriter", family: "jinju", name: "金句抽暗·打字機", motion: ["typewriter"] },
-  { id: "chaofeng-03-strike", family: "chaofeng", name: "嘲諷吐槽·刪除線", motion: ["strike"] },
-  { id: "chaofeng-08-stamp", family: "chaofeng", name: "嘲諷吐槽·蓋章", motion: ["stamp"] },
-  { id: "ktv-01-wipe", family: "ktv", name: "KTV逐字·掃色", motion: ["wipe"] },
-  { id: "ktv-06-ktvball", family: "ktv", name: "KTV逐字·卡拉球跳", motion: ["ktvball"] },
-  { id: "retie-02-flame", family: "retie", name: "熱血賽事·火焰", motion: ["flame"] },
-  { id: "retie-05-speedline", family: "retie", name: "熱血賽事·速度線", motion: ["speedline"] },
-  { id: "biaoti-01-slide", family: "biaoti", name: "開場標題·滑入", motion: ["slide"] },
-  { id: "biaoti-04-split", family: "biaoti", name: "開場標題·分割", motion: ["split"] },
-  { id: "ganga-02-crow", family: "ganga", name: "尷尬冷場·烏鴉飛過", motion: ["crow"] },
-  { id: "xuannian-03-countdown", family: "xuannian", name: "懸念倒數·倒數", motion: ["countdown"] },
+/** Fancy-word templates. Was dcut's "特效字" catalog — now a text style, not a track item. */
+export const TEXT_TEMPLATES: TextTemplate[] = [
+  { id: "baofxiao-01-slam", name: "爆笑大字報·砸落", family: "baofxiao", colorTag: "暖色" },
+  { id: "baofxiao-02-bounce", name: "爆笑大字報·彈跳", family: "baofxiao", colorTag: "暖色" },
+  { id: "baochong-01-count", name: "暴衝計數·連擊數字", family: "baochong", colorTag: "螢光" },
+  { id: "baochong-03-rocket", name: "暴衝計數·火箭噴發", family: "baochong", colorTag: "螢光" },
+  { id: "jingxia-01-zoom", name: "驚嚇衝擊·爆縮", family: "jingxia", colorTag: "冷色" },
+  { id: "jingxia-05-glitch", name: "驚嚇衝擊·雜訊", family: "jingxia", colorTag: "冷色" },
+  { id: "jinju-02-fadeout", name: "金句抽暗·壓暗", family: "jinju", colorTag: "黑白" },
+  { id: "jinju-06-typewriter", name: "金句抽暗·打字機", family: "jinju", colorTag: "黑白" },
+  { id: "chaofeng-03-strike", name: "嘲諷吐槽·刪除線", family: "chaofeng", colorTag: "黑白" },
+  { id: "chaofeng-08-stamp", name: "嘲諷吐槽·蓋章", family: "chaofeng", colorTag: "暖色" },
+  { id: "ktv-01-wipe", name: "KTV逐字·掃色", family: "ktv", colorTag: "螢光" },
+  { id: "ktv-06-ktvball", name: "KTV逐字·卡拉球跳", family: "ktv", colorTag: "螢光" },
+  { id: "retie-02-flame", name: "熱血賽事·火焰", family: "retie", colorTag: "暖色" },
+  { id: "retie-05-speedline", name: "熱血賽事·速度線", family: "retie", colorTag: "冷色" },
+  { id: "biaoti-01-slide", name: "開場標題·滑入", family: "biaoti", colorTag: "冷色" },
+  { id: "biaoti-04-split", name: "開場標題·分割", family: "biaoti", colorTag: "黑白" },
+  { id: "ganga-02-crow", name: "尷尬冷場·烏鴉飛過", family: "ganga", colorTag: "黑白" },
+  { id: "xuannian-03-countdown", name: "懸念倒數·倒數", family: "xuannian", colorTag: "冷色" },
 ];
 
-export const FX_FAMILY_LABEL: Record<string, string> = {
-  baofxiao: "爆笑大字報",
-  baochong: "暴衝計數",
-  jingxia: "驚嚇衝擊",
-  jinju: "金句抽暗",
-  chaofeng: "嘲諷吐槽",
-  ktv: "KTV逐字",
-  retie: "熱血賽事",
-  biaoti: "開場標題",
-  ganga: "尷尬冷場",
-  xuannian: "懸念倒數",
-};
+export const TEMPLATE_COLOR_TAGS = ["全部", "暖色", "冷色", "螢光", "黑白"];
+
+// TODO(api): no screen-effect catalog exists in dcut or ailab — backend contract needed
+export const VFX_ASSETS: VfxAsset[] = [
+  { id: "vfx-shake", name: "震屏", category: "節奏" },
+  { id: "vfx-zoompunch", name: "推鏡衝擊", category: "節奏" },
+  { id: "vfx-speedline", name: "速度線", category: "節奏" },
+  { id: "vfx-flash", name: "閃光", category: "光效" },
+  { id: "vfx-lightleak", name: "漏光", category: "光效" },
+  { id: "vfx-bloom", name: "光暈", category: "光效" },
+  { id: "vfx-glitch", name: "故障雜訊", category: "數位" },
+  { id: "vfx-scanline", name: "掃描線", category: "數位" },
+  { id: "vfx-pixelate", name: "馬賽克", category: "數位" },
+  { id: "vfx-particle", name: "粒子", category: "粒子" },
+  { id: "vfx-confetti", name: "彩帶", category: "粒子" },
+  { id: "vfx-sparkle", name: "閃亮碎片", category: "粒子" },
+];
 
 /** vf = ffmpeg string (for the backend); cssFilter + tint = preview approximation. */
 export const FILTER_ASSETS: FilterAsset[] = [
@@ -79,6 +82,7 @@ export const STICKER_ASSETS: StickerAsset[] = [
 /** Transition between two adjacent video segments. */
 export const TRANSITIONS = ["硬切", "淡入淡出", "白閃", "推移", "縮放"];
 
-export const findFx = (id: string) => FX_ASSETS.find((a) => a.id === id);
+export const findTemplate = (id: string) => TEXT_TEMPLATES.find((t) => t.id === id);
+export const findVfx = (id: string) => VFX_ASSETS.find((v) => v.id === id);
 export const findFilter = (id: string) => FILTER_ASSETS.find((a) => a.id === id);
 export const findSticker = (id: string) => STICKER_ASSETS.find((a) => a.id === id);
