@@ -1,5 +1,7 @@
 import { useParams, Link } from "react-router-dom";
 import { useEditorState } from "./useEditorState";
+import { TopBar } from "./TopBar";
+import { ClipBin } from "./ClipBin";
 import styles from "./EditorPage.module.css";
 
 export function EditorPage() {
@@ -8,9 +10,9 @@ export function EditorPage() {
 }
 
 function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }) {
-  const editor = useEditorState(sessionId, clipId);
+  const e = useEditorState(sessionId, clipId);
 
-  if (!editor.session || !editor.clip) {
+  if (!e.session || !e.clip) {
     return (
       <div className={styles.missing}>
         找不到這支備選影片。<Link to="/">回入口頁</Link>
@@ -20,15 +22,21 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
 
   return (
     <div className={styles.page}>
-      <div style={{ height: "var(--topbar-h)", flex: "none", borderBottom: "1px solid var(--line)", background: "var(--panel)", display: "flex", alignItems: "center", padding: "0 18px" }}>
-        頂欄：{editor.session.title} · {editor.clip.title}
-      </div>
+      <TopBar
+        session={e.session}
+        clips={e.clips}
+        clipId={e.clip.id}
+        onSelectClip={e.selectClip}
+        onReroll={e.reroll}
+      />
       <div className={styles.workspace}>
-        <aside className={styles.left}>左：備選片 bin</aside>
-        <main className={styles.center}>中：預覽（段 {editor.segIndex + 1}／{editor.clip.segments.length}）</main>
+        <aside className={styles.left}>
+          <ClipBin session={e.session} clips={e.clips} clipId={e.clip.id} onSelectClip={e.selectClip} />
+        </aside>
+        <main className={styles.center}>中：預覽（段 {e.segIndex + 1}／{e.clip.segments.length}）</main>
         <aside className={styles.right}>右：屬性面板</aside>
       </div>
-      <section className={styles.timeline}>底部：時間軸（總長 {editor.total.toFixed(1)}s）</section>
+      <section className={styles.timeline}>底部：時間軸（總長 {e.total.toFixed(1)}s）</section>
     </div>
   );
 }
