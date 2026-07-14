@@ -238,7 +238,7 @@ GET  /api/jobs/{id}                  → {status, progress, detail}
 
 | 目錄 | 前端 mock | 後端實際提供 | 說明 |
 |---|---|---|---|
-| 花字模板 | 18 支 | **100 支** | Clark 的完整 catalog；需補標 `colorTag`（Clark 沒有這個欄位）。縮圖需以 `npx hyperframes` 預先烤成動圖，這是 Phase 1 的一次性成本 |
+| 花字模板 | 18 支 | **100 支** | Clark 的完整 catalog；需補標 `colorTag`（Clark 沒有這個欄位）。**前端 mock 的 18 支 id 只有 7 支是真的**，其餘 11 支是切版時憑印象編的（mock 的 `jingxia-01-zoom` 實際叫 `jingxia-01-zoompunch`、mock 的 `retie-02-flame` 實際是 `retie-04-flame`），接 API 後一律作廢。縮圖需以 `npx hyperframes` 預先烤成動圖，這是 Phase 1 的一次性成本 |
 | 濾鏡 | 10 支 | **58 支** | A 類 48 + B 類 10。C 類 12（retime）與 D 類 30（face）不提供。縮圖可用一張樣本幀套 `vf` 產生 |
 | 畫面特效 | 12 支 | **7 支** | 5 支無素材（速度線／漏光／粒子／彩帶／閃亮碎片） |
 | 貼圖 | 12 支 | **12 支** | 沿用 Anri 的 12 支 OpenMoji（PNG 本身即縮圖）。前端 mock 的 `st-heart` 等 id 作廢，改用實際 OpenMoji id。前端 mock 中 Anri 沒有的（禮物盒／金幣／皇冠／箭頭／鈴鐺）可用 Anri 的 `tools/fetch_assets.py` 補下載（OpenMoji，CC BY-SA 4.0） |
