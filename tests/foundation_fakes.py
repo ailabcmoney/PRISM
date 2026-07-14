@@ -2,7 +2,7 @@
 
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Mapping
 
 from backend.domain.artifacts import Artifact
@@ -13,6 +13,21 @@ from backend.domain.jobs import Job, JobAttempt, JobEvent, TaskMessage
 class FakeClock:
     def now(self) -> datetime:
         return datetime(2026, 7, 14, tzinfo=timezone.utc)
+
+
+class AdjustableClock:
+    def __init__(self) -> None:
+        self._now = datetime(2026, 7, 14, tzinfo=timezone.utc)
+
+    def now(self) -> datetime:
+        return self._now
+
+    def advance(self, *, milliseconds: int) -> datetime:
+        self._now += timedelta(milliseconds=milliseconds)
+        return self._now
+
+    def at(self, *, milliseconds: int) -> datetime:
+        return self._now + timedelta(milliseconds=milliseconds)
 
 
 class FakeIdFactory:

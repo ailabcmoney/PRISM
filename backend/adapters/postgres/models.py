@@ -177,6 +177,7 @@ class OutboxMessageRecord(Base):
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
     available_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     lease_owner: Mapped[str | None] = mapped_column(String(160))
+    lease_token: Mapped[str | None] = mapped_column(String(100), index=True)
     lease_until: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), index=True
     )
