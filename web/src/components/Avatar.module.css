@@ -1,0 +1,9 @@
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--ph-stripe-a);
+  border: 1px solid var(--line-soft);
+  color: var(--ph-icon);
+}

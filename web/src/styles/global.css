@@ -1,0 +1,22 @@
+@import "./tokens.css";
+
+html, body { margin: 0; height: 100%; background: var(--bg); }
+body {
+  font-family: var(--font-ui);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+#root { height: 100%; }
+* { box-sizing: border-box; }
+a { color: var(--accent); text-decoration: none; }
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: #2a2f3d; border-radius: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+select, input, button { font-family: inherit; }
+
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes floatUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes popIn { 0% { transform: scale(.82); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes phPulse { 0%, 100% { opacity: .9; } 50% { opacity: .55; } }

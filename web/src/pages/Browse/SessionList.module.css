@@ -1,0 +1,21 @@
+.list { display: flex; flex-direction: column; gap: 10px; }
+
+.card {
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--card);
+  border: 1px solid var(--line-soft);
+  transition: .12s;
+  text-align: left;
+  width: 100%;
+}
+.card:hover { border-color: var(--accent-40); }
+.card.active { border-color: var(--accent-45); background: var(--accent-10); }
+
+.body { padding: 10px 12px 12px; }
+.title { font-size: 13.5px; font-weight: 700; line-height: 1.3; color: var(--text); }
+.stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 7px; font-size: 11px; color: var(--text-3); }
+.stat { display: flex; align-items: center; gap: 4px; }
+.num { font-family: var(--font-mono); color: var(--text-2); }

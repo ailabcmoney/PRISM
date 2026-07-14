@@ -1,0 +1,41 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  padding: 0 18px 18px;
+}
+
+.card {
+  padding: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--card);
+  border: 1px solid var(--line-soft);
+  transition: transform .12s, border-color .12s, box-shadow .12s;
+  text-align: left;
+}
+.card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-45);
+  box-shadow: 0 10px 26px -12px var(--accent-70);
+}
+
+.body { padding: 11px 12px 13px; }
+.title { font-size: 13.5px; font-weight: 700; line-height: 1.3; color: var(--text); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+.chip {
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--line-soft);
+  color: var(--text-2);
+  border: 1px solid var(--border-control);
+}
+.chipScore {
+  font-family: var(--font-mono);
+  background: var(--accent-16);
+  color: var(--accent);
+  border-color: var(--accent-40);
+}
