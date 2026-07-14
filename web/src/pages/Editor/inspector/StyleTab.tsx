@@ -33,7 +33,7 @@ export function StyleTab({ clip, selection, dispatch }: TabProps) {
   const textItem = item && item.kind === "text" ? item : undefined;
 
   if (!sel || !textItem) {
-    return <div className={styles.hint}>請先在「文字」分頁選取一段文字，才能設定它的樣式。</div>;
+    return <div className={styles.hint}>請先在「逐字稿」分頁選取一段文字，才能設定它的樣式。</div>;
   }
 
   const style = textItem.style;

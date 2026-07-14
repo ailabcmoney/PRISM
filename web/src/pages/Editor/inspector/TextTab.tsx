@@ -32,7 +32,7 @@ function renderSpans(text: string, spans: TextSpan[]): ReactNode {
 }
 
 /**
- * 文字分頁: every text item across every text track, sorted by start. Selecting a row expands
+ * 逐字稿分頁: every text item across every text track, sorted by start. Selecting a row expands
  * the 重點字 (highlight) editor for that item right below it.
  */
 export function TextTab({ clip, selection, dispatch, onSelect }: TabProps) {

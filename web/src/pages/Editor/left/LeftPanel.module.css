@@ -83,7 +83,7 @@
 
 .prompt {
   display: block;
-  width: 100%;
+  width: calc(100% - 30px);
   margin: 0 15px;
   padding: 9px 10px;
   box-sizing: border-box;
@@ -94,7 +94,7 @@
   font-family: var(--font-ui);
   font-size: 12.5px;
   line-height: 1.4;
-  resize: none;
+  resize: vertical;
 }
 .prompt::placeholder { color: var(--text-4); }
 .prompt:focus { outline: none; border-color: var(--accent-55); }

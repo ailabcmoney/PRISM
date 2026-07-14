@@ -12,7 +12,7 @@ import styles from "./InspectorPanel.module.css";
 export type TabId = "text" | "style" | "sticker" | "filter" | "vfx";
 
 const TABS: { id: TabId; label: string }[] = [
-  { id: "text", label: "文字" },
+  { id: "text", label: "逐字稿" },
   { id: "style", label: "樣式" },
   { id: "sticker", label: "貼圖" },
   { id: "filter", label: "濾鏡" },
@@ -38,7 +38,7 @@ export function primarySelection(selection: Selection[]): Selection | undefined 
 /**
  * Right rail: five asset/property tabs. Selection changes auto-switch to the tab that matches
  * the newly selected item's kind (text/sticker/vfx/filter); the 樣式 tab is manual-only since a
- * selected text item shows in 文字, not 樣式.
+ * selected text item shows in 逐字稿, not 樣式.
  */
 export function InspectorPanel({ clip, selection, playhead, dispatch, onSelect }: Props) {
   const [tab, setTab] = useState<TabId>("text");

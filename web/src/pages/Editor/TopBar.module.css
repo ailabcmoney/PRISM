@@ -14,7 +14,7 @@
   min-width: 0;
   font-size: 14px;
   font-weight: 700;
-  color: var(--text);
+  color: var(--accent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
