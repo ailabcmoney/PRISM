@@ -58,6 +58,10 @@ const DEFAULT_TEXT_STYLE: TextStyle = {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 
+// Drag gestures produce long float positions (e.g. 75.99361763852626); round to one
+// decimal place so both the stored data and the inspector readout stay tidy.
+const roundPos = (v: number) => Math.round(v * 10) / 10;
+
 /** All ids currently used anywhere in the clip — segments, tracks, items — for fresh-id generation. */
 function allIds(clip: Clip): string[] {
   return [
@@ -263,8 +267,8 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
     case "setTextPosition":
       return mapTrackItem(clip, action.sel, isText, (i) => ({
         ...i,
-        x: clamp(action.x, 0, 100),
-        y: clamp(action.y, 0, 100),
+        x: roundPos(clamp(action.x, 0, 100)),
+        y: roundPos(clamp(action.y, 0, 100)),
       }));
 
     case "addSpan": {
@@ -293,8 +297,8 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
     case "setStickerPosition":
       return mapTrackItem(clip, action.sel, isSticker, (i) => ({
         ...i,
-        x: clamp(action.x, 0, 100),
-        y: clamp(action.y, 0, 100),
+        x: roundPos(clamp(action.x, 0, 100)),
+        y: roundPos(clamp(action.y, 0, 100)),
       }));
 
     case "setStickerScale":
