@@ -67,12 +67,6 @@ export function Timeline({
   const [width, setWidth] = useState(600);
   const [trackH, setTrackH] = useState(DEFAULT_TRACK_H);
   const [scrubbing, setScrubbing] = useState(false);
-  // Mirrors `scrubbing` for reads inside onScrubPointerMove. pointermove fires continuously
-  // while the cursor merely hovers the ruler/playhead — with no button held — so the handler
-  // must gate on "did a pointerdown actually start a scrub" rather than react to every move.
-  // A ref (not the `scrubbing` state) avoids a stale closure without adding `scrubbing` to this
-  // callback's deps, which would otherwise rebind the DOM listener every drag start/end.
-  const scrubbingRef = useRef(false);
   const { view, zoomAt, scrollBy, fitAll, zoomIn, zoomOut } = useTimelineView(total);
   const drag = useDragEdit({ clip, view, width, playhead, selection, onSelect, dispatch });
 
@@ -96,35 +90,39 @@ export function Timeline({
       // Stop this from bubbling to .lanes' onPointerDown, which would otherwise also start a
       // marquee selection (see useDragEdit.onLanePointerDown).
       ev.stopPropagation();
-      ev.currentTarget.setPointerCapture(ev.pointerId);
-      scrubbingRef.current = true;
+      // Best-effort only: correctness must not depend on this actually keeping pointermove
+      // routed to ev.currentTarget. See the window-listener effect below for why.
+      ev.currentTarget.setPointerCapture?.(ev.pointerId);
       setScrubbing(true);
       scrubTo(ev.clientX);
     },
     [scrubTo],
   );
 
-  const onScrubPointerMove = useCallback(
-    (ev: ReactPointerEvent<HTMLDivElement>) => {
-      // Only follow the cursor while a pointerdown actually captured it — a plain hover must
-      // leave the playhead alone.
-      if (!scrubbingRef.current) return;
-      scrubTo(ev.clientX);
-    },
-    [scrubTo],
-  );
-
-  const endScrub = useCallback((ev: ReactPointerEvent<HTMLDivElement>) => {
-    ev.currentTarget.releasePointerCapture?.(ev.pointerId);
-    scrubbingRef.current = false;
-    setScrubbing(false);
-  }, []);
-
-  // pointerup ends a normal release; pointercancel covers the browser yanking the gesture away
-  // mid-drag (e.g. a system gesture or the tab losing pointer focus) — both must stop the scrub
-  // the same way, or scrubbingRef could stay stuck true.
-  const onScrubPointerUp = endScrub;
-  const onScrubPointerCancel = endScrub;
+  // Scrubbing tracks the pointer via window-level listeners instead of relying on pointer
+  // capture to keep routing pointermove back to the element that received pointerdown.
+  // Capture can silently fail to do that across browsers/input devices/automation environments,
+  // and the playhead's own grab handle (.hitArea) is only 12px wide — once capture is lost
+  // there, the cursor drifts off the hit area, no further pointermove ever fires on it, and the
+  // drag deadlocks permanently. Listening on window means the scrub keeps following the cursor
+  // anywhere on the page for as long as the mouse button stays down, regardless of what element
+  // is currently under it.
+  useEffect(() => {
+    if (!scrubbing) return;
+    const onMove = (ev: PointerEvent) => scrubTo(ev.clientX);
+    const onEnd = () => setScrubbing(false);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onEnd);
+    // pointercancel covers the browser yanking the gesture away mid-drag (e.g. a system
+    // gesture or the tab losing pointer focus) — it must stop the scrub the same way pointerup
+    // does, or scrubbing would stay stuck true.
+    window.addEventListener("pointercancel", onEnd);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onEnd);
+      window.removeEventListener("pointercancel", onEnd);
+    };
+  }, [scrubbing, scrubTo]);
 
   useLayoutEffect(() => {
     const el = lanesRef.current;
@@ -239,9 +237,6 @@ export function Timeline({
             className={styles.ruler}
             style={{ height: RULER_H }}
             onPointerDown={onScrubPointerDown}
-            onPointerMove={onScrubPointerMove}
-            onPointerUp={onScrubPointerUp}
-            onPointerCancel={onScrubPointerCancel}
           >
             {ticks.map((t) => (
               <span key={t}>
@@ -305,13 +300,7 @@ export function Timeline({
             {/* Transparent, wider-than-the-line hit area so the rod is easy to grab without
                 stealing pointer events from the blocks underneath (.playhead itself stays
                 pointer-events: none). */}
-            <div
-              className={styles.hitArea}
-              onPointerDown={onScrubPointerDown}
-              onPointerMove={onScrubPointerMove}
-              onPointerUp={onScrubPointerUp}
-              onPointerCancel={onScrubPointerCancel}
-            />
+            <div className={styles.hitArea} onPointerDown={onScrubPointerDown} />
           </div>
         </div>
       </div>
