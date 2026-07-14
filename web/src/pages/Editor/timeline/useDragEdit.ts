@@ -1,13 +1,18 @@
 import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Clip, Selection } from "../../../types";
 import type { EditorAction } from "../state/editorReducer";
-import { segLayout } from "../state/derive";
+import { findItem, segLayout } from "../state/derive";
 import { pxPerSec, x2t, type View } from "./geometry";
 
 const SNAP_PX = 8;
 
 type DragState =
-  | { mode: "move"; sel: Selection; startX: number; lastDelta: number }
+  // origStart/origEnd: the primary item's start/end at pointer-down time, used to compute the
+  // unsnapped target as the drag progresses. appliedStart: the start value already reflected in
+  // dispatched deltas so far (begins at origStart); the next dispatch is the difference between
+  // the newly snapped start and this value, keeping the reducer's delta-based contract intact
+  // even though snapping itself works in absolute time.
+  | { mode: "move"; sel: Selection; startX: number; origStart: number; origEnd: number; appliedStart: number }
   | { mode: "resize-start" | "resize-end"; sel: Selection; startX: number }
   | { mode: "marquee"; startX: number; startY: number; x: number; y: number };
 
@@ -40,6 +45,22 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
     return [playhead, 0, ...layout.map((l) => l.end)];
   }, [clip, playhead]);
 
+  /**
+   * Snap candidates for a move drag on `trackId`: the shared playhead/0/segment-boundary set,
+   * plus every other item's start and end on that same track. `excludeItemIds` drops the item(s)
+   * actually being dragged so a block never snaps to its own (or a co-selected sibling's) edge.
+   */
+  const moveSnapCandidates = useCallback(
+    (trackId: string, excludeItemIds: Set<string>) => {
+      const track = clip.tracks.find((tr) => tr.id === trackId);
+      const neighbourTimes = track
+        ? track.items.filter((i) => !excludeItemIds.has(i.id)).flatMap((i) => [i.start, i.end])
+        : [];
+      return [...snapTargets(), ...neighbourTimes];
+    },
+    [clip, snapTargets],
+  );
+
   const snap = useCallback(
     (t: number) => {
       const pps = pxPerSec(view, width);
@@ -69,10 +90,20 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
       const alreadySelected = selection.some((s) => sameSel(s, sel));
       if (!alreadySelected) onSelect([sel], additive);
 
-      if (mode === "move") setDrag({ mode: "move", sel, startX: ev.clientX, lastDelta: 0 });
-      else setDrag({ mode, sel, startX: ev.clientX });
+      if (mode === "move") {
+        // Video segments live in clip.segments, not clip.tracks, so findItem never resolves
+        // them; that's fine, their drag never snaps (see the move branch of onPointerMove) and
+        // origStart/origEnd/appliedStart are unused in that case beyond keeping the delta math
+        // consistent (they all start at the same value, so it cancels out to a plain delta).
+        const item = findItem(clip, sel);
+        const start = item?.start ?? 0;
+        const end = item?.end ?? 0;
+        setDrag({ mode: "move", sel, startX: ev.clientX, origStart: start, origEnd: end, appliedStart: start });
+      } else {
+        setDrag({ mode, sel, startX: ev.clientX });
+      }
     },
-    [onSelect, selection],
+    [clip, onSelect, selection],
   );
 
   const onLanePointerDown = useCallback(
@@ -102,21 +133,51 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
       const cursor = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
 
       if (d.mode === "move") {
-        // Continuous delta dispatch: send only the incremental step since the last move,
-        // not the total displacement from drag start (the reducer applies deltas, it does
-        // not receive an absolute target).
+        // The reducer's moveItems is delta-based (it shifts the whole selection by one step),
+        // so snapping here still has to end in a "step since last dispatch" number. We get
+        // there by computing the unsnapped absolute target from the original pointer-down
+        // position, snapping *that* to the nearest candidate in screen space, then diffing
+        // against the start value we last told the reducer about (appliedStart).
         const rawDelta = (ev.clientX - d.startX) / pps;
-        const step = rawDelta - d.lastDelta;
-        if (Math.abs(step) < 0.0005) return;
-        dispatch({ type: "moveItems", selection, deltaSec: step });
-        setDrag({ ...d, lastDelta: rawDelta });
+        const targetStart = d.origStart + rawDelta;
+        const targetEnd = d.origEnd + rawDelta;
+        const len = d.origEnd - d.origStart;
 
-        // Move never snaps today (it dispatches a continuous delta, not an absolute target),
-        // so there is no snap point to show a guide for.
-        setSnapLineT(null);
+        let newStart = targetStart;
+        let snappedTo: number | null = null;
+
         // Video segments are filtered out of moveItems by the reducer (dragging the segment
-        // body only selects it, see VideoTrack.tsx), so they never actually move; showing a
-        // "new start" readout for them would be misleading.
+        // body only selects it, see VideoTrack.tsx), so they never actually move; skip snapping
+        // for them entirely.
+        if (d.sel.trackId !== "video") {
+          const excludeIds = new Set(
+            selection.filter((s) => s.trackId === d.sel.trackId).map((s) => s.itemId),
+          );
+          const candidates = moveSnapCandidates(d.sel.trackId, excludeIds);
+          let bestPx = SNAP_PX;
+          for (const c of candidates) {
+            const startPx = Math.abs((c - targetStart) * pps);
+            if (startPx < bestPx) {
+              bestPx = startPx;
+              newStart = c;
+              snappedTo = c;
+            }
+            const endPx = Math.abs((c - targetEnd) * pps);
+            if (endPx < bestPx) {
+              bestPx = endPx;
+              newStart = c - len;
+              snappedTo = c;
+            }
+          }
+        }
+
+        const step = newStart - d.appliedStart;
+        dispatch({ type: "moveItems", selection, deltaSec: step });
+        setDrag({ ...d, appliedStart: newStart });
+        setSnapLineT(snappedTo);
+
+        // Video segments are filtered out of moveItems by the reducer, so they never actually
+        // move; showing a "new start" readout for them would be misleading.
         if (d.sel.trackId === "video") {
           setDragTooltip(null);
         } else {
@@ -164,7 +225,7 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
         setDragTooltip(null);
       }
     },
-    [clip, dispatch, selection, snap, view, width],
+    [clip, dispatch, moveSnapCandidates, selection, snap, view, width],
   );
 
   const onPointerUp = useCallback(
