@@ -1,35 +1,44 @@
-"""Validated runtime settings for PRISM backend processes."""
+"""所有檔案系統路徑的唯一來源。
+
+Clark 與 Anri 都用 cwd-relative 的 Path("assets/...")，換個工作目錄就炸。
+這裡把路徑集中成可注入的設定，其他模組一律從這裡取。
+"""
 
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    """Immutable settings loaded from PRISM-prefixed environment variables."""
+    model_config = SettingsConfigDict(env_prefix="PRISM_", env_file=".env", extra="ignore")
 
-    model_config = SettingsConfigDict(
-        env_prefix="PRISM_",
-        env_file=".env",
-        extra="ignore",
-        frozen=True,
-    )
+    assets_dir: Path = _REPO_ROOT / "assets"
+    data_dir: Path = _REPO_ROOT / ".local" / "data"
 
-    database_url: str = "postgresql+psycopg://prism:prism@localhost:5432/prism"
-    object_store_root: Path = Path(".local/prism-artifacts")
-    cors_origins: tuple[str, ...] = (
-        "http://localhost:3000",
-        "http://localhost:5173",
-    )
-    sse_poll_interval_ms: int = Field(default=250, ge=10)
-    sse_heartbeat_ms: int = Field(default=15_000, ge=1_000)
-    worker_lease_ms: int = Field(default=30_000, ge=1_000)
+    @property
+    def fx_catalog_path(self) -> Path:
+        return self.assets_dir / "fx_catalog.json"
+
+    @property
+    def filter_catalog_path(self) -> Path:
+        return self.assets_dir / "filter_catalog.json"
+
+    @property
+    def stickers_dir(self) -> Path:
+        return self.assets_dir / "stickers"
+
+    @property
+    def fx_templates_dir(self) -> Path:
+        return self.assets_dir / "fx"
+
+    @property
+    def thumbs_dir(self) -> Path:
+        return self.assets_dir / "thumbs"
 
 
-@lru_cache(maxsize=1)
+@lru_cache
 def get_settings() -> Settings:
-    """Return the process-local immutable settings instance."""
-
     return Settings()
