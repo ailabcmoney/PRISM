@@ -77,6 +77,34 @@ const uid = (prefix: string, taken: string[]) => {
   return `${prefix}${n}`;
 };
 
+/**
+ * Find the nearest free gap at/after `from` on a track, so new items never overlap existing
+ * ones. Walks the sorted items with a sweep cursor: whenever a gap of at least `minLen` opens up
+ * before the next item (or after the last item, up to `total`), returns it — capped at
+ * `desiredLen` long. Returns null when there's no room left for even `minLen`.
+ */
+function findGap(
+  items: { start: number; end: number }[],
+  from: number,
+  total: number,
+  desiredLen: number,
+  minLen: number,
+): { start: number; end: number } | null {
+  const sorted = [...items].sort((a, b) => a.start - b.start);
+  let cursor = from;
+  for (const it of sorted) {
+    if (it.end <= cursor) continue;
+    if (it.start > cursor) {
+      const gapLen = Math.min(it.start, total) - cursor;
+      if (gapLen >= minLen) return { start: cursor, end: cursor + Math.min(desiredLen, gapLen) };
+    }
+    cursor = Math.max(cursor, it.end);
+    if (cursor >= total) return null;
+  }
+  const gapLen = total - cursor;
+  return gapLen >= minLen ? { start: cursor, end: cursor + Math.min(desiredLen, gapLen) } : null;
+}
+
 const isText = (i: TrackItem): i is TextItem => i.kind === "text";
 const isSticker = (i: TrackItem): i is StickerItem => i.kind === "sticker";
 const isVfx = (i: TrackItem): i is VfxItem => i.kind === "vfx";
@@ -220,8 +248,12 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
       if (!target || target.locked) return clip;
 
       const total = totalDur(clip);
-      const start = clamp(action.start, 0, Math.max(0, total - 2));
-      const end = Math.min(total, start + 2);
+      const desiredStart = clamp(action.start, 0, total);
+      // Same-track items must never overlap: search forward from the requested start for the
+      // nearest free gap instead of just dropping the new item wherever it was asked for.
+      const gap = findGap(target.items, desiredStart, total, 2, MIN_DUR);
+      if (!gap) return clip;
+      const { start, end } = gap;
       const ids = allIds(clip);
 
       const itemId = uid(`${clip.id}-${target.kind}`, ids);

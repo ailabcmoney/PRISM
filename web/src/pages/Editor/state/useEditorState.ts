@@ -93,12 +93,15 @@ export function useEditorState(sessionId: string, initialClipId: string) {
       const beforeIds = new Set(working.tracks.find((t) => t.id === trackId)?.items.map((i) => i.id) ?? []);
       const nextClip = editorReducer(working, { type: "addItem", trackId, assetId: "", start, text });
       const added = nextClip.tracks.find((t) => t.id === trackId)?.items.find((i) => !beforeIds.has(i.id));
+      // The text track may have no free gap left (editorReducer's addItem returns the clip
+      // unchanged in that case) — skip the history push so undo doesn't leave a no-op step.
+      if (!added) return;
 
       setHistory((h) => {
         const clipsNext = h.present.clips.map((c) => (c.id === clipId ? nextClip : c));
         return pushHistory(h, { clips: clipsNext });
       });
-      if (added) setSelection([{ trackId, itemId: added.id }]);
+      setSelection([{ trackId, itemId: added.id }]);
     },
     [clips, clipId],
   );
