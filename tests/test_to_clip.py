@@ -79,6 +79,23 @@ def test_title_uses_a_fancy_template():
     assert title.y < 30  # 標題在畫面上方
 
 
+def test_long_title_is_truncated_to_fit_the_template():
+    """標題套花字模板不換行、字級固定，超過上限會爆版 → 截斷加「…」。
+    但 Clip.title（前端清單用的片名）保留完整。"""
+    long = "這是一個非常非常非常冗長會爆版的標題不可能放得下"
+    plan = PLAN.model_copy(update={"title": long})
+    clip = plan_to_clip(plan, TRANSCRIPT, clip_id="c", session_id="s")
+    headline = _track(clip, "tr-headline").items[0].text
+    assert len(headline) <= 14
+    assert headline.endswith("…")
+    assert clip.title == long  # 片名不截斷
+
+
+def test_short_title_is_left_untouched():
+    headline = _track(_clip(), "tr-headline").items[0].text
+    assert headline == "被國小同學搭訕"  # 7 字，不動
+
+
 def test_subtitles_are_plain_text_with_highlight_spans():
     subs = _track(_clip(), "tr-caption").items
     assert [s.text for s in subs] == ["這句超扯的", "我當場笑出來"]

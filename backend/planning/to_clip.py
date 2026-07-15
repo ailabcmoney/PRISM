@@ -55,6 +55,13 @@ TITLE_X = 50.0
 TITLE_START = 0.5
 TITLE_DURATION = 3.0
 TITLE_FONT_SIZE = 72
+TITLE_MAX_CHARS = 14  # 花字模板文字框放得下的上限
+
+
+def _fit_title(text: str) -> str:
+    """花字模板不換行、字級固定，長標題會爆版 → 截到上限、超過去尾加「…」。"""
+    return text if len(text) <= TITLE_MAX_CHARS else text[: TITLE_MAX_CHARS - 1] + "…"
+
 
 FANCY_Y_BASE = 40.0  # 漂浮花字的基準高度（畫面中段），逐個往下飄移
 FANCY_FONT_SIZE = 60
@@ -147,7 +154,7 @@ def plan_to_clip(
         kind="text",
         start=TITLE_START,
         end=min(TITLE_START + TITLE_DURATION, total),
-        text=plan.title,
+        text=_fit_title(plan.title),
         x=TITLE_X,
         y=TITLE_Y,
         style=TextStyle(template_id=STYLE_TO_TEMPLATE[plan.style], font_size=TITLE_FONT_SIZE),
