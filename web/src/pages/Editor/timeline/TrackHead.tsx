@@ -122,7 +122,7 @@ export function TrackHead({ track, height, playhead, canRemove, dispatch }: Prop
           type="button"
           className={styles.btn}
           title="新增同類軌"
-          onClick={() => dispatch({ type: "addTrack", kind: track.kind })}
+          onClick={() => dispatch({ type: "addTrack", kind: track.kind, afterTrackId: track.id })}
         >
           {PLUS_ICON}
         </button>
