@@ -1,7 +1,5 @@
-import { useEffect, useState } from "react";
-import type { Clip, Selection, TextStyle } from "../../../types";
+import type { Clip, Selection, TextStyle, TrackItem } from "../../../types";
 import type { EditorAction } from "../state/editorReducer";
-import { findItem } from "../state/derive";
 import { TextTab } from "./TextTab";
 import { StyleTab } from "./StyleTab";
 import { StickerTab } from "./StickerTab";
@@ -19,6 +17,14 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "vfx", label: "特效" },
 ];
 
+/** Which inspector tab a selected item's kind should route to when the selection comes from the
+ * timeline or the preview stage: a text item's look is edited in 樣式, not 逐字稿 (逐字稿 is
+ * reserved for fixing typos and never auto-switches away from itself — see EditorPage's
+ * onSelectText). Sticker/vfx/filter map straight to their own tab. */
+export function tabForKind(kind: TrackItem["kind"]): TabId {
+  return kind === "text" ? "style" : kind;
+}
+
 /** Common props every *Tab.tsx receives — the whole right rail shares one slice of editor state. */
 export type TabProps = {
   clip: Clip;
@@ -33,34 +39,22 @@ export type TabProps = {
   addTextItem: (text: string, start: number, style?: Partial<TextStyle>) => void;
 };
 
-type Props = TabProps;
+type Props = TabProps & {
+  /** Which tab is showing. Controlled by EditorPage so it can route the tab based on where a
+   *  selection came from (timeline block, preview drag, or a 逐字稿 row), not just the selected
+   *  item's kind. */
+  tab: TabId;
+  setTab: (tab: TabId) => void;
+};
 
 /** The single selected item, when exactly one block is selected (property tabs don't support multi-edit). */
 export function primarySelection(selection: Selection[]): Selection | undefined {
   return selection.length === 1 ? selection[0] : undefined;
 }
 
-/**
- * Right rail: five asset/property tabs. Selection changes auto-switch to the tab that matches
- * the newly selected item's kind (text/sticker/vfx/filter); the 樣式 tab is manual-only since a
- * selected text item shows in 逐字稿, not 樣式.
- */
-export function InspectorPanel({ clip, selection, playhead, dispatch, onSelect, addTextItem }: Props) {
-  const [tab, setTab] = useState<TabId>("text");
-
-  const sel = primarySelection(selection);
-  const item = sel ? findItem(clip, sel) : undefined;
-  const itemKind = item?.kind;
-
-  useEffect(() => {
-    if (!sel || !itemKind) return;
-    if (itemKind === "text") setTab("text");
-    else if (itemKind === "sticker") setTab("sticker");
-    else if (itemKind === "vfx") setTab("vfx");
-    else if (itemKind === "filter") setTab("filter");
-  }, [sel?.trackId, sel?.itemId, itemKind]);
-
-  const tabProps: Props = { clip, selection, playhead, dispatch, onSelect, addTextItem };
+/** Right rail: five asset/property tabs. Which tab is active is controlled by the caller. */
+export function InspectorPanel({ clip, selection, playhead, dispatch, onSelect, addTextItem, tab, setTab }: Props) {
+  const tabProps: TabProps = { clip, selection, playhead, dispatch, onSelect, addTextItem };
 
   return (
     <div className={styles.panel}>

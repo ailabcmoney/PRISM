@@ -4,6 +4,7 @@ import { clipsOf, findSession } from "../../../mock";
 import { editorReducer, type EditorAction } from "./editorReducer";
 import { canRedo, canUndo, createHistory, pushHistory, redo, undo, type History } from "./history";
 import { totalDur } from "./derive";
+import type { TabId } from "../inspector/InspectorPanel";
 
 const TICK_MS = 80;
 const TICK_SEC = 0.08;
@@ -22,6 +23,10 @@ export function useEditorState(sessionId: string, initialClipId: string) {
   const [selection, setSelection] = useState<Selection[]>([]);
   const [playing, setPlaying] = useState(false);
   const [playhead, setPlayhead] = useState(0);
+  // Right-rail active tab — lifted here (rather than local state in InspectorPanel) so selection
+  // entry points elsewhere (timeline, preview) can route it based on where the selection came
+  // from, not just the selected item's kind. See EditorPage's onSelect wrappers.
+  const [inspectorTab, setInspectorTab] = useState<TabId>("text");
 
   const clips = history.present.clips;
   const clip = clips.find((c) => c.id === clipId) ?? clips[0];
@@ -142,6 +147,8 @@ export function useEditorState(sessionId: string, initialClipId: string) {
     playing,
     playhead,
     selection,
+    inspectorTab,
+    setInspectorTab,
     canUndo: canUndo(history),
     canRedo: canRedo(history),
     selectClip,

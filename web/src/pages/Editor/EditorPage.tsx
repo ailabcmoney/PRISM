@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import type { Selection } from "../../types";
 import { useEditorState } from "./state/useEditorState";
 import { useShortcuts } from "./state/useShortcuts";
 import { useResizableLayout } from "./layout/useResizableLayout";
@@ -8,7 +9,8 @@ import { TopBar } from "./TopBar";
 import { Preview } from "./Preview";
 import { LeftPanel } from "./left/LeftPanel";
 import { Timeline } from "./timeline/Timeline";
-import { InspectorPanel } from "./inspector/InspectorPanel";
+import { InspectorPanel, tabForKind } from "./inspector/InspectorPanel";
+import { findItem } from "./state/derive";
 import styles from "./EditorPage.module.css";
 
 const NARROW_QUERY = "(max-width: 1100px)";
@@ -47,6 +49,41 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
   useEffect(() => {
     if (!narrow) setLeftOpen(false);
   }, [narrow]);
+
+  // Selecting a block on the timeline routes the inspector to the tab that edits it — a text
+  // item's look is edited in 樣式, not 逐字稿 (see tabForKind). Only a single-block pick routes;
+  // marquee/multi-select and video-segment picks (no matching tab) leave the tab as-is.
+  const onSelectTimeline = useCallback(
+    (sel: Selection[], additive: boolean, jumpToSec?: number) => {
+      e.select(sel, additive, jumpToSec);
+      if (sel.length !== 1 || !e.clip) return;
+      const item = findItem(e.clip, sel[0]);
+      if (item) e.setInspectorTab(tabForKind(item.kind));
+    },
+    [e.select, e.clip, e.setInspectorTab],
+  );
+
+  // Dragging a text/sticker item straight on the preview stage routes the same way as picking it
+  // on the timeline (see onSelectTimeline above).
+  const onSelectPreview = useCallback(
+    (sel: Selection[], additive: boolean) => {
+      e.select(sel, additive);
+      if (sel.length !== 1 || !e.clip) return;
+      const item = findItem(e.clip, sel[0]);
+      if (item) e.setInspectorTab(tabForKind(item.kind));
+    },
+    [e.select, e.clip, e.setInspectorTab],
+  );
+
+  // Clicking a 逐字稿 row must stay on 逐字稿 (never get bounced to 樣式) so fixing a typo is
+  // never interrupted.
+  const onSelectText = useCallback(
+    (sel: Selection[], additive: boolean, jumpToSec?: number) => {
+      e.select(sel, additive, jumpToSec);
+      e.setInspectorTab("text");
+    },
+    [e.select, e.setInspectorTab],
+  );
 
   if (!e.session || !e.clip) {
     return (
@@ -94,7 +131,7 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
             playing={e.playing}
             onTogglePlay={e.togglePlay}
             selection={e.selection}
-            onSelect={e.select}
+            onSelect={onSelectPreview}
             dispatch={e.dispatch}
             addAssetItem={e.addAssetItem}
           />
@@ -106,8 +143,10 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
             selection={e.selection}
             playhead={e.playhead}
             dispatch={e.dispatch}
-            onSelect={e.select}
+            onSelect={onSelectText}
             addTextItem={e.addTextItem}
+            tab={e.inspectorTab}
+            setTab={e.setInspectorTab}
           />
         </aside>
       </div>
@@ -118,7 +157,7 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
           total={e.total}
           playhead={e.playhead}
           selection={e.selection}
-          onSelect={e.select}
+          onSelect={onSelectTimeline}
           onSetPlayhead={e.setPlayhead}
           dispatch={e.dispatch}
           canUndo={e.canUndo}
