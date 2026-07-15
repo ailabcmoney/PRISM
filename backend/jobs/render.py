@@ -1,11 +1,11 @@
-"""render job：clip → mp4。來源影片從 Storage materialize 下來給 ffmpeg。
+"""render job：clip → mp4。來源影片從 Storage materialize 給 ffmpeg，成品 put 回 Storage。
 
 = Phase 3a 的 compile_clip，外加：讀 clip 與其來源影片、進度回報、warnings 落 job。
-本任務只改「讀來源」；render 產物仍寫本機 renders_dir（Task 3 才搬 S3）。
 """
 from __future__ import annotations
 
 from pathlib import Path
+import tempfile
 
 from backend.config import Settings
 from backend.domain.clip import Clip
@@ -29,9 +29,11 @@ def make_render_handler(repo: Repo, settings: Settings, storage: Storage) -> Job
             raise ValueError(f"session 不存在：{clip.session_id}")
 
         repo.set_job_progress(job.id, 0.1, "切段拼接")
-        out = settings.renders_dir / f"{clip.id}.mp4"
-        with storage.materialize(session.video_path) as source:
-            result = compile_clip(clip, Path(source), out, settings.renders_dir / f"work-{clip.id}")
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / f"{clip.id}.mp4"
+            with storage.materialize(session.video_path) as source:
+                result = compile_clip(clip, Path(source), out, Path(td) / f"work-{clip.id}")
+            storage.put(f"renders/{clip.id}.mp4", out)
         repo.set_job_progress(job.id, 0.95, "完成")
         return result.warnings
 
