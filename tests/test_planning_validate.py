@@ -154,3 +154,104 @@ def test_snap_to_sentences_is_pure():
     start, end = snap_to_sentences(TRANSCRIPT, 7.0, 30.0)
     assert start == 5.0  # 退到句首（5-12）
     assert end == 35.0  # 補到句尾（22-35）
+
+
+def test_fancy_cue_rejects_unknown_family():
+    from pydantic import ValidationError
+
+    from backend.planning.models import FancyCue
+
+    with pytest.raises(ValidationError):
+        FancyCue(t=1.0, text="暴衝", family="nonsense")
+
+
+def test_fancy_cue_defaults_duration():
+    from backend.planning.models import FancyCue
+
+    fc = FancyCue(t=1.0, text="暴衝", family="baochong")
+    assert fc.duration == 1.8
+
+
+def test_clip_plan_defaults_fancy_cues_empty():
+    plan = parse_style_plan(_plan(), TRANSCRIPT, 48.0, "c1", WINDOW, ASSETS)
+    assert plan.fancy_cues == []
+
+
+def test_fancy_cues_are_parsed_and_kept():
+    plan = parse_style_plan(
+        _plan(
+            fancy_cues=[
+                {"t": 2.0, "text": "暴衝", "family": "baochong"},
+                {"t": 5.0, "text": "笑死", "family": "baofxiao"},
+            ]
+        ),
+        TRANSCRIPT,
+        48.0,
+        "c1",
+        WINDOW,
+        ASSETS,
+    )
+    assert [(f.text, f.family) for f in plan.fancy_cues] == [
+        ("暴衝", "baochong"),
+        ("笑死", "baofxiao"),
+    ]
+
+
+def test_fancy_cue_with_bad_family_is_dropped():
+    plan = parse_style_plan(
+        _plan(
+            fancy_cues=[
+                {"t": 2.0, "text": "暴衝", "family": "baochong"},
+                {"t": 3.0, "text": "亂填", "family": "not-a-family"},
+            ]
+        ),
+        TRANSCRIPT,
+        48.0,
+        "c1",
+        WINDOW,
+        ASSETS,
+    )
+    assert [f.family for f in plan.fancy_cues] == ["baochong"]
+
+
+def test_fancy_cue_outside_the_finished_timeline_is_dropped():
+    plan = parse_style_plan(
+        _plan(
+            segments=[{"start": 5.0, "end": 40.0}],
+            fancy_cues=[{"t": 999.0, "text": "暴衝", "family": "baochong"}],
+        ),
+        TRANSCRIPT,
+        48.0,
+        "c1",
+        WINDOW,
+        ASSETS,
+    )
+    assert plan.fancy_cues == []
+
+
+def test_fancy_cue_with_empty_text_is_dropped():
+    plan = parse_style_plan(
+        _plan(fancy_cues=[{"t": 2.0, "text": "   ", "family": "baochong"}]),
+        TRANSCRIPT,
+        48.0,
+        "c1",
+        WINDOW,
+        ASSETS,
+    )
+    assert plan.fancy_cues == []
+
+
+def test_fancy_cues_capped_at_six():
+    plan = parse_style_plan(
+        _plan(
+            fancy_cues=[
+                {"t": float(i), "text": f"詞{i}", "family": "baofxiao"} for i in range(10)
+            ]
+        ),
+        TRANSCRIPT,
+        48.0,
+        "c1",
+        WINDOW,
+        ASSETS,
+    )
+    assert len(plan.fancy_cues) == 6

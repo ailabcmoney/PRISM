@@ -90,10 +90,11 @@ def test_pipeline_produces_a_valid_multitrack_clip(transcript):
     Clip.model_validate(json.loads(clip.model_dump_json(by_alias=True)))
 
     assert clip.program_duration() > 0
-    assert [t.kind for t in clip.tracks] == ["text", "sticker", "vfx", "filter"]
-    assert clip.tracks[0].items[0].text == "測試標題"  # 標題
-    assert len(clip.tracks[0].items) > 1  # 標題 + 字幕
-    assert clip.tracks[2].items[0].effect_id == "vfx-shake"  # 特效 overlay cue
+    assert [t.kind for t in clip.tracks] == ["text", "text", "text", "sticker", "vfx", "filter"]
+    by_id = {t.id: t for t in clip.tracks}
+    assert by_id["tr-headline"].items[0].text == "測試標題"  # 標題自成一軌
+    assert len(by_id["tr-caption"].items) >= 1  # 字幕自成一軌
+    assert by_id["tr-vfx"].items[0].effect_id == "vfx-shake"  # 特效 overlay cue
 
 
 def test_rejected_plan_produces_no_clip(transcript):

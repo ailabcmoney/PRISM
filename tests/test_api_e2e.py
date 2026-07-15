@@ -84,7 +84,9 @@ def test_full_http_lifecycle(api, create_session):
     assert len(clips) == 1
     clip = clips[0]
     assert clip["title"] == "南北粽大戰"
-    assert [t["kind"] for t in clip["tracks"]] == ["text", "sticker", "vfx", "filter"]
+    assert [t["kind"] for t in clip["tracks"]] == [
+        "text", "text", "text", "sticker", "vfx", "filter",
+    ]
 
     # 7. 前端編輯後存回，再取確認持久化
     clip["title"] = "南北粽大戰（編輯版）"

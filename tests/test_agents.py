@@ -29,10 +29,10 @@ def test_director_prompt_still_has_the_core_rules():
 
 
 def test_director_rules_are_renumbered_without_gaps():
-    """移除 BGM 那條後，規則編號 1-7 要連續，不能留一個洞。"""
-    for n in range(1, 8):
+    """規則編號要連續，不能留一個洞。移除 BGM 後是 1-7，加了 fancy_cues 後是 1-8。"""
+    for n in range(1, 9):
         assert f"{n}. " in DIRECTOR_SYSTEM
-    assert "8. " not in DIRECTOR_SYSTEM
+    assert "9. " not in DIRECTOR_SYSTEM
 
 
 def test_asset_menu_has_the_two_effects():
