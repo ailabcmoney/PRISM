@@ -62,7 +62,7 @@ def upload_avatar(
     with tempfile.NamedTemporaryFile(suffix=".jpg") as tmp:
         shutil.copyfileobj(image.file, tmp)
         tmp.flush()
-        storage.put(f"avatars/{streamer_id}.jpg", Path(tmp.name))
+        storage.put(f"avatars/{streamer_id}.jpg", Path(tmp.name), content_type="image/jpeg")
     return {"status": "uploaded"}
 
 

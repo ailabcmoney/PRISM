@@ -16,13 +16,21 @@ resource "aws_cloudfront_origin_access_control" "site" {
   signing_protocol                  = "sigv4"
 }
 
+resource "aws_cloudfront_origin_access_control" "data" {
+  name                              = "prism-data-oac"
+  origin_access_control_origin_type = "s3"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
+}
+
 locals {
-  s3_origin_id = "s3-site"
-  lb_origin_id = "lightsail-lb"
+  s3_origin_id   = "s3-site"
+  lb_origin_id   = "lightsail-lb"
+  data_origin_id = "s3-data"
   # AWS-managed cache / origin-request policy IDs (verified via list-*-policies)
-  cache_disabled     = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad" # CachingDisabled
-  cache_optimized    = "658327ea-f89d-4fab-a63d-7e88639e58f6" # CachingOptimized
-  origin_req_api     = "b689b0a8-53d0-40ab-baf2-68738e2966ac" # AllViewerExceptHostHeader (best for custom LB origin)
+  cache_disabled  = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad" # CachingDisabled
+  cache_optimized = "658327ea-f89d-4fab-a63d-7e88639e58f6" # CachingOptimized
+  origin_req_api  = "b689b0a8-53d0-40ab-baf2-68738e2966ac" # AllViewerExceptHostHeader (best for custom LB origin)
 }
 
 resource "aws_cloudfront_distribution" "app" {
@@ -44,6 +52,11 @@ resource "aws_cloudfront_distribution" "app" {
       origin_ssl_protocols   = ["TLSv1.2"]
     }
   }
+  origin {
+    origin_id                = local.data_origin_id
+    domain_name              = aws_s3_bucket.data.bucket_regional_domain_name
+    origin_access_control_id = aws_cloudfront_origin_access_control.data.id
+  }
 
   default_cache_behavior {
     target_origin_id       = local.s3_origin_id
@@ -61,6 +74,17 @@ resource "aws_cloudfront_distribution" "app" {
     cached_methods           = ["GET", "HEAD"]
     cache_policy_id          = local.cache_disabled
     origin_request_policy_id = local.origin_req_api
+  }
+
+  # 成品影片：內容雜湊 key（renders/{clip_id}/{hash}.mp4）→ 邊緣快取。
+  # 改動即換 URL，所以永遠不需要 invalidation；舊 URL 自然沒人再要。
+  ordered_cache_behavior {
+    path_pattern           = "/renders/*"
+    target_origin_id       = local.data_origin_id
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+    cache_policy_id        = local.cache_optimized
   }
 
   # NOTE: no /assets/* behavior — Vite emits the SPA's own JS/CSS under /assets/,
@@ -89,6 +113,21 @@ resource "aws_s3_bucket_policy" "site" {
       Principal = { Service = "cloudfront.amazonaws.com" }
       Action    = "s3:GetObject"
       Resource  = "${aws_s3_bucket.site.arn}/*"
+      Condition = { StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.app.arn } }
+    }]
+  })
+}
+
+# Data bucket 只開 renders/* 前綴給 CloudFront（source 影片/transcript/poster 不經 CDN 曝露）。
+resource "aws_s3_bucket_policy" "data" {
+  bucket = aws_s3_bucket.data.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "cloudfront.amazonaws.com" }
+      Action    = "s3:GetObject"
+      Resource  = "${aws_s3_bucket.data.arn}/renders/*"
       Condition = { StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.app.arn } }
     }]
   })

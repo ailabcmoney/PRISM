@@ -49,3 +49,24 @@ def test_render_job_also_makes_poster(api, create_session):
 def test_render_unknown_clip_is_404(api, create_session):
     client, *_ = api
     assert client.post("/api/clips/nope/render").status_code == 404
+
+
+def test_render_writes_hash_key_and_dedupes(api, create_session, monkeypatch):
+    client, repo, worker, sid, clip_id = _seed_clip(api, create_session)
+    calls = []
+    import backend.jobs.render as render_mod
+    real = render_mod.compile_clip
+    monkeypatch.setattr(render_mod, "compile_clip", lambda *a, **k: calls.append(1) or real(*a, **k))
+
+    from backend.render.cliphash import clip_hash, render_key
+    client.post(f"/api/clips/{clip_id}/render")
+    worker.run_next()
+    digest = clip_hash(repo.get_clip(clip_id))
+    storage = client.app.state.storage
+    assert storage.exists(render_key(clip_id, digest))   # hash key
+    assert storage.exists(f"renders/{clip_id}.mp4")       # 平面 key 續寫
+    assert len(calls) == 1
+
+    client.post(f"/api/clips/{clip_id}/render")           # 內容沒變 → 去重
+    worker.run_next()
+    assert len(calls) == 1                                # compile 沒有第二次

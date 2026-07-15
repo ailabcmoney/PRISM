@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 
 from backend.api.deps import get_repo, get_storage
 from backend.domain.clip import Clip
+from backend.render.cliphash import clip_hash, render_key
 from backend.store.blobs import Storage
 from backend.store.repo import Repo
 
@@ -41,9 +42,18 @@ def get_video(
     repo: Repo = Depends(get_repo),
     storage: Storage = Depends(get_storage),
 ) -> Response:
-    if repo.clip_session(clip_id) is None:
+    data = repo.get_clip(clip_id)
+    if data is None:
         raise HTTPException(status_code=404, detail="clip 不存在")
-    key = f"renders/{clip_id}.mp4"
+    digest = clip_hash(data)
+    hkey = render_key(clip_id, digest)
+    if storage.exists(hkey):
+        if storage.presigned_url(hkey) is not None:
+            # S3：307 到同網域 CDN 路徑（CloudFront /renders/* → cache_optimized）。
+            # URL 含內容雜湊 → 沒改動快取命中、有改動天然換 URL，免 invalidation。
+            return RedirectResponse(f"/renders/{clip_id}/{digest}.mp4")
+        return FileResponse(storage.local_path(hkey), media_type="video/mp4")
+    key = f"renders/{clip_id}.mp4"  # 相容：hash 版尚未生成的舊資料
     if not storage.exists(key):
         raise HTTPException(status_code=404, detail="clip 尚未 render，先 POST /render")
     url = storage.presigned_url(key)

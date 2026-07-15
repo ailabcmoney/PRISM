@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 from contextlib import nullcontext
+import json
 from pathlib import Path
 import tempfile
 
@@ -23,6 +24,7 @@ from backend.llm.client import LLMProvider
 from backend.pipeline import analyse
 from backend.planning.fancy_placement import place_fancy_texts
 from backend.planning.placement import PlaceLLM, place_stickers
+from backend.render.cliphash import clip_hash, render_key
 from backend.render.compiler import compile_clip
 from backend.render.poster import make_poster
 from backend.store.blobs import Storage
@@ -38,7 +40,9 @@ def _render_previews(clips, source: Path, storage: Storage) -> list[str]:
             with tempfile.TemporaryDirectory() as td:
                 out = Path(td) / f"{clip.id}.mp4"
                 result = compile_clip(clip, source, out, Path(td) / f"work-{clip.id}")
-                storage.put(f"renders/{clip.id}.mp4", out)
+                data = json.loads(clip.model_dump_json(by_alias=True))  # 與落 DB 同形
+                storage.put(render_key(clip.id, clip_hash(data)), out, content_type="video/mp4")
+                storage.put(f"renders/{clip.id}.mp4", out, content_type="video/mp4")
                 warnings += result.warnings
                 try:
                     make_poster(out, storage, f"posters/{clip.id}.jpg", seed=clip.id)
