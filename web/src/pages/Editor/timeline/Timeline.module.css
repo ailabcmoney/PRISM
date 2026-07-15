@@ -35,8 +35,25 @@
    (see .playhead below). */
 .body { flex: 1; display: flex; min-height: 0; overflow-y: auto; }
 
-.names { width: 132px; flex: none; border-right: 1px solid var(--line-thin); background: var(--panel); }
+/* position: relative so .insertLine (an absolutely-positioned reorder-drop indicator) places
+   itself against this column's own top edge rather than some further-up ancestor. Width fits
+   the grip handle + kind icon + up to four control buttons without wrapping (see TrackHead
+   .module.css) — 132px used to be too tight once the reorder grip was added. */
+.names { width: 150px; flex: none; position: relative; border-right: 1px solid var(--line-thin); background: var(--panel); }
 .rulerCell { border-bottom: 1px solid var(--line-thin); }
+
+/* Drop-position indicator shown while dragging a TrackHead's grip handle (see Timeline.tsx's
+   trackDrag state) — a line at the boundary the dragged row would land on. */
+.insertLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent-70);
+  z-index: 4;
+  pointer-events: none;
+}
 
 /* align-self: flex-start opts .lanes out of .body's default align-items: stretch. Without it,
    .lanes' own box is forced to .body's *visible* cross size instead of its actual content size

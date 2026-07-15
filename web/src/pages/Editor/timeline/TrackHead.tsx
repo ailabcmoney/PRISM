@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import type { Track, TrackKind } from "../../../types";
 import type { EditorAction } from "../state/editorReducer";
 import styles from "./TrackHead.module.css";
@@ -69,6 +69,18 @@ const CLOSE_ICON = (
   </svg>
 );
 
+/** Six-dot drag handle used to reorder tracks — matches the other rows' monochrome line-icon style. */
+const GRIP_ICON = (
+  <svg width="9" height="14" viewBox="0 0 9 14" fill="currentColor" aria-hidden>
+    <circle cx="2" cy="2" r="1.3" />
+    <circle cx="7" cy="2" r="1.3" />
+    <circle cx="2" cy="7" r="1.3" />
+    <circle cx="7" cy="7" r="1.3" />
+    <circle cx="2" cy="12" r="1.3" />
+    <circle cx="7" cy="12" r="1.3" />
+  </svg>
+);
+
 type Props = {
   /** "video" renders the fixed video-segment row; a Track renders a generic overlay row. */
   track: Track | "video";
@@ -77,12 +89,18 @@ type Props = {
   /** Hide the delete button when this is the last track of its kind (mirrors the reducer's own guard). */
   canRemove: boolean;
   dispatch: (a: EditorAction) => void;
+  /** Starts a reorder drag from the grip handle. Omitted for the fixed video row, which never reorders. */
+  onHandlePointerDown?: (ev: ReactPointerEvent<HTMLButtonElement>, trackId: string) => void;
+  /** True while this row is the one currently being drag-reordered — dims it for feedback. */
+  dragging?: boolean;
 };
 
-export function TrackHead({ track, height, playhead, canRemove, dispatch }: Props) {
+export function TrackHead({ track, height, playhead, canRemove, dispatch, onHandlePointerDown, dragging }: Props) {
   if (track === "video") {
     return (
       <div className={styles.row} style={{ height }}>
+        {/* Keeps the icon column aligned with the reorderable rows below, which have a grip here instead. */}
+        <span className={styles.gripSpacer} />
         <span className={styles.icon} title="影片">{VIDEO_ICON}</span>
         <button
           type="button"
@@ -97,7 +115,18 @@ export function TrackHead({ track, height, playhead, canRemove, dispatch }: Prop
   }
 
   return (
-    <div className={`${styles.row} ${track.hidden ? styles.hidden : ""}`} style={{ height }}>
+    <div
+      className={`${styles.row} ${track.hidden ? styles.hidden : ""} ${dragging ? styles.dragging : ""}`}
+      style={{ height }}
+    >
+      <button
+        type="button"
+        className={styles.grip}
+        title="拖曳排序軌道"
+        onPointerDown={(ev) => onHandlePointerDown?.(ev, track.id)}
+      >
+        {GRIP_ICON}
+      </button>
       <span className={styles.icon} title={KIND_LABEL[track.kind]}>
         {KIND_ICON[track.kind]}
       </span>
