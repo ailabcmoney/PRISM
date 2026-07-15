@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import type { Clip } from "../../types";
 import { Poster } from "../../components/Poster";
-import { clipPosterUrl } from "../../lib/api";
+import { clipPosterUrl, videoUrl } from "../../lib/api";
 import { fmtClock } from "../../lib/format";
 import { ClipActionModal } from "./ClipActionModal";
 import styles from "./ClipList.module.css";
@@ -21,6 +21,25 @@ export function ClipList({ clips }: Props) {
       return next;
     });
 
+  const download = async (e: MouseEvent, clip: Clip) => {
+    e.stopPropagation(); // 別觸發卡片的 modal
+    // 先同源探一下：404（尚未 render）就別導去 JSON 錯誤頁。用 GET 而非 HEAD（FastAPI 對
+    // HEAD 回 405）；正式機成功路徑是 307 → S3，redirect:"manual" 下是 opaqueredirect(status 0)
+    // 且不跟轉、不抓內容，放行。本機 dev 的 200 則立刻 cancel body，不真的下載。
+    const res = await fetch(videoUrl(clip.id), { redirect: "manual" });
+    res.body?.cancel();
+    if (res.status >= 400) {
+      window.alert("這支還沒有 render 成品，先進編輯器 render 後再下載。");
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = videoUrl(clip.id);
+    a.download = `${clip.title}.mp4`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
   return (
     <div className={styles.grid}>
       {clips.map((c) => {
@@ -35,8 +54,7 @@ export function ClipList({ clips }: Props) {
           <div key={c.id} className={styles.card}>
             <button type="button" className={styles.preview} onClick={() => setActive(c)}>
               <Poster src={clipPosterUrl(c.id)} ratio="9/16" />
-              {/* TODO(api): download the rendered clip once the file URL is available */}
-              <span className={styles.download} role="button" title="下載" onClick={(e) => e.stopPropagation()}>
+              <span className={styles.download} role="button" title="下載" onClick={(e) => download(e, c)}>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" />
                 </svg>
