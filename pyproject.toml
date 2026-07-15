@@ -8,6 +8,7 @@ dependencies = [
   "faster-whisper>=1.2.1",
   "openai>=2.45.0",
   "psycopg[binary,pool]>=3.2,<4",
+  "boto3>=1.35,<2",
   "pydantic>=2.12,<3",
   "pydantic-settings>=2.12,<3",
   "python-dotenv>=1.2.2",
@@ -18,6 +19,7 @@ dependencies = [
 [dependency-groups]
 dev = [
   "httpx>=0.28,<1",
+  "moto[s3]>=5.0,<6",
   "pytest>=8.4,<9",
   "testcontainers[postgres]>=4.8,<5",
 ]
