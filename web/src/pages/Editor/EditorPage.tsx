@@ -67,7 +67,7 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
 
   return (
     <div className={styles.page}>
-      <TopBar clipTitle={e.clip.title} />
+      <TopBar clipTitle={e.clip.title} sessionId={sessionId} clipId={e.clip.id} />
       <div className={styles.workspace}>
         <aside className={leftClassName} style={leftCollapsed ? undefined : { width: leftW }}>
           {leftCollapsed ? (

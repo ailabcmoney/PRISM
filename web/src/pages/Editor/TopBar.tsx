@@ -3,9 +3,11 @@ import styles from "./TopBar.module.css";
 
 type Props = {
   clipTitle: string;
+  sessionId: string;
+  clipId: string;
 };
 
-export function TopBar({ clipTitle }: Props) {
+export function TopBar({ clipTitle, sessionId, clipId }: Props) {
   const navigate = useNavigate();
   return (
     <header className={styles.bar}>
@@ -16,7 +18,7 @@ export function TopBar({ clipTitle }: Props) {
       </button>
       <div className={styles.title}>編輯影片 · {clipTitle}</div>
       <div className={styles.actions}>
-        <button type="button" className={styles.primary}>
+        <button type="button" className={styles.primary} onClick={() => navigate(`/export/${sessionId}/${clipId}`)}>
           完成 · 輸出 9:16 ›
         </button>
       </div>
