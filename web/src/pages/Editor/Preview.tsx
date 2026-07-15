@@ -70,7 +70,7 @@ export function Preview({
 
   return (
     <>
-      {renderedUrl ? (
+      {renderedUrl && !expanded ? (
         <video
           className={styles.renderedVideo}
           src={renderedUrl}
