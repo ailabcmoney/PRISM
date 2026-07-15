@@ -133,6 +133,23 @@ def get_source(
     return FileResponse(storage.local_path(session.video_path), media_type="video/mp4")
 
 
+@router.get("/{session_id}/poster")
+def get_poster(
+    session_id: str,
+    repo: Repo = Depends(get_repo),
+    storage: Storage = Depends(get_storage),
+) -> Response:
+    if repo.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="session 不存在")
+    key = f"posters/{session_id}.jpg"
+    if not storage.exists(key):
+        raise HTTPException(status_code=404, detail="尚無縮圖")
+    url = storage.presigned_url(key)
+    if url is not None:
+        return RedirectResponse(url)
+    return FileResponse(storage.local_path(key), media_type="image/jpeg")
+
+
 @router.get("/{session_id}/clips")
 def get_clips(session_id: str, repo: Repo = Depends(get_repo)) -> list[dict]:
     if repo.get_session(session_id) is None:

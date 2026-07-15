@@ -98,3 +98,26 @@ def test_comments_endpoint_empty_without_log(api, create_session):
 def test_comments_endpoint_unknown_session_is_404(api):
     client, *_ = api
     assert client.get("/api/sessions/nope/comments").status_code == 404
+
+
+def test_session_poster_serves_jpeg(api, create_session, tmp_path):
+    client, repo, _ = api
+    sid = create_session(client, with_log=False).json()["sessionId"]
+    jpg = tmp_path / "p.jpg"
+    jpg.write_bytes(b"\xff\xd8\xff\xd9")
+    client.app.state.storage.put(f"posters/{sid}.jpg", jpg)
+    r = client.get(f"/api/sessions/{sid}/poster")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "image/jpeg"
+    assert r.content == b"\xff\xd8\xff\xd9"
+
+
+def test_session_poster_404_before_generated(api, create_session):
+    client, *_ = api
+    sid = create_session(client, with_log=False).json()["sessionId"]
+    assert client.get(f"/api/sessions/{sid}/poster").status_code == 404
+
+
+def test_session_poster_404_unknown_session(api):
+    client, *_ = api
+    assert client.get("/api/sessions/nope/poster").status_code == 404
