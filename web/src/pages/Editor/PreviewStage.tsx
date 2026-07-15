@@ -38,16 +38,16 @@ const DESIGN_H = 720;
  * (backend/catalog/templates.py FAMILY_COLOR_TAG comments: each family's fontcolor/border).
  * Applied to templated text so different templates render visibly differently. */
 const FAMILY_STYLE: Record<string, Partial<TextStyle>> = {
-  baofxiao: { color: "#ffe14d", strokeColor: "#000000", strokeWidth: 3 }, // 亮黃
-  baochong: { color: "#ffd76a", strokeColor: "#000000", strokeWidth: 3 }, // 金黃
-  biaoti: { color: "#ffffff", strokeColor: "#000000", strokeWidth: 3 }, // 白字黑邊
-  chaofeng: { color: "#7be8ff", strokeColor: "#00303f", strokeWidth: 3 }, // 青
-  ganga: { color: "#c3c9d6", strokeColor: "#000000", strokeWidth: 2 }, // 灰
-  jingxia: { color: "#ff5252", strokeColor: "#000000", strokeWidth: 3 }, // 紅
-  jinju: { color: "#f4e2b8", strokeColor: "#3a2f14", strokeWidth: 2 }, // 米白
-  ktv: { color: "#ffffff", strokeColor: "#ff2bd0", strokeWidth: 3 }, // 白+桃紅邊
-  retie: { color: "#ff7a2f", strokeColor: "#000000", strokeWidth: 3 }, // 橙
-  xuannian: { color: "#eaf2ff", strokeColor: "#1a2740", strokeWidth: 2 }, // 冷白
+  baofxiao: { color: "#ffe14d", strokeColor: "#000000", strokeWidth: 3 }, // bright yellow
+  baochong: { color: "#ffd76a", strokeColor: "#000000", strokeWidth: 3 }, // golden yellow
+  biaoti: { color: "#ffffff", strokeColor: "#000000", strokeWidth: 3 }, // white fill, black stroke
+  chaofeng: { color: "#7be8ff", strokeColor: "#00303f", strokeWidth: 3 }, // cyan
+  ganga: { color: "#c3c9d6", strokeColor: "#000000", strokeWidth: 2 }, // gray
+  jingxia: { color: "#ff5252", strokeColor: "#000000", strokeWidth: 3 }, // red
+  jinju: { color: "#f4e2b8", strokeColor: "#3a2f14", strokeWidth: 2 }, // cream
+  ktv: { color: "#ffffff", strokeColor: "#ff2bd0", strokeWidth: 3 }, // white + pink stroke
+  retie: { color: "#ff7a2f", strokeColor: "#000000", strokeWidth: 3 }, // orange
+  xuannian: { color: "#eaf2ff", strokeColor: "#1a2740", strokeWidth: 2 }, // cool white
 };
 
 /** Character-level CSS for a text run: base item style, optionally overridden by a span patch.
