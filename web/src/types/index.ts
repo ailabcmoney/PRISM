@@ -25,6 +25,9 @@ export type Clip = {
   coverAt: number | null; // cover frame, seconds on the finished timeline
   segments: VideoSegment[]; // the video track
   tracks: Track[]; // every other track, top-to-bottom as they stack on screen
+  // TODO(api): backend to add these on /api/sessions/{id}/clips
+  tags?: string[]; // AI-generated tags
+  reason?: string; // AI selection reason
 };
 
 export type VideoSegment = {
