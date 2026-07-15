@@ -1,8 +1,11 @@
 """angle job：切角 → 一支新候選片。append 進 clips，絕不觸發 clear_clips。
 
-流程：payload(Angle) → 熱點/靜音 → plan_angle → 審片（退則 revise 一次）
+流程：payload(Angle) → 熱點 → plan_angle → 審片（退則 revise 一次）
      → plan_to_clip → TemplateStyler + Stylist → 擺位 → render(hash key) → 落 DB。
 「撐不出片」不是 error：job 以 done 結束、warnings 帶「未產出新片」訊息。
+
+不跑 silencedetect：全片音訊掃描無法用快取跳過、長片要數分鐘（f38aaa0 已從主
+pipeline 移除，這裡同步不用）——每段保留 Director 選的完整區間。
 """
 from __future__ import annotations
 
@@ -26,7 +29,6 @@ from backend.planning.angles import Angle
 from backend.planning.fancy_placement import place_fancy_texts
 from backend.planning.placement import PlaceLLM, place_stickers
 from backend.planning.template_styler import apply_template, retitle
-from backend.planning.tighten import detect_silences
 from backend.planning.to_clip import plan_to_clip
 from backend.render.cliphash import clip_hash, render_key
 from backend.render.compiler import compile_clip
@@ -88,9 +90,6 @@ def make_angle_handler(
         reviewer = Reviewer(llm)
 
         with storage.materialize(session.video_path) as video:
-            repo.set_job_progress(job.id, 0.15, "偵測靜音")
-            silences = detect_silences(Path(video))
-
             repo.set_job_progress(job.id, 0.25, "導演跨場選段")
             plan = director.plan_angle(
                 transcript, session.duration_sec, asset_ids(), angle, hotspots
@@ -114,7 +113,7 @@ def make_angle_handler(
             repo.set_job_progress(job.id, 0.6, "組多軌時間軸")
             clip = plan_to_clip(
                 plan, transcript, clip_id=clip_id, session_id=job.session_id,
-                silences=silences, events=events, duration_sec=session.duration_sec,
+                events=events, duration_sec=session.duration_sec,
             )
 
             repo.set_job_progress(job.id, 0.65, "套用風格模板")

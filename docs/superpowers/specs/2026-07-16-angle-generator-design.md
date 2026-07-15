@@ -183,11 +183,12 @@ def plan_angle(self, transcript, duration_sec, assets, angle, hotspots) -> ClipP
 
 ```
 0.05 讀 payload/transcript/模板 → materialize 影片（session 有 log 一併 materialize，
-     讀 events、算聊天熱點——與 suggest 同一套，plan_angle 與 tighten 共用）
-0.15 detect_silences
+     讀 events、算聊天熱點——與 suggest 同一套）
+     ※ 不跑 detect_silences：全片音訊掃描長片要數分鐘且無法快取（f38aaa0 已從主
+       pipeline 移除，切角 job 同步不用；每段保留 Director 選的完整區間）
 0.25 Director.plan_angle(…, hotspots) → None ⇒ job done + warning「這個切角撐不出完整片段」，return
 0.50 Reviewer.review            → 退件 ⇒ Director.revise 一次再審 ⇒ 仍退 ⇒ 同上 warning，return
-0.60 plan_to_clip(clip_id=f"{session_id}-angle-{uuid4().hex[:6]}", silences=…, events=…, duration_sec=…)
+0.60 plan_to_clip(clip_id=f"{session_id}-angle-{uuid4().hex[:6]}", events=…, duration_sec=…)
 0.65 TemplateStyler.apply_template + Stylist.restyle_title
 0.70 place_stickers / place_fancy_texts（有 place_llm 才跑，失敗降級同 process）
 0.75 render（compile_clip → 內容雜湊 key + flat key + poster，邏輯同 `_render_previews` 單支版）
