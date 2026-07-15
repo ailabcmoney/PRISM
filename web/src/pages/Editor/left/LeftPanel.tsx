@@ -34,8 +34,8 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "ai", label: "AI 模版" },
 ];
 
-/** 每張切角提案卡的生成狀態。failed 的卡留在原位顯示原因。 */
-type AngleState = { phase: "generating" | "failed"; note?: string };
+/** 每張切角提案卡的生成狀態。done 的卡會從提案區移除（片子進了備選清單）；failed 留在原位顯示原因。 */
+type AngleState = { phase: "generating" | "done" | "failed"; note?: string };
 
 export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyClip, refreshClips }: Props) {
   const [tab, setTab] = useState<TabId>("clips");
@@ -54,6 +54,8 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [restyling, setRestyling] = useState(false);
   const [aiNote, setAiNote] = useState("");
+  // 縮圖載入失敗的模板退回文字方塊（永不破圖）
+  const [brokenThumbs, setBrokenThumbs] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     getAiTemplates()
@@ -61,6 +63,8 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
       .catch(() => alive.current && setAiNote("模板清單載入失敗"));
   }, []);
 
+  // 按一次 = 提案 3 個切角並「全部直接開始生成」。卡片是進度卡不是選項卡；
+  // worker 一次跑一支 job，三支會依序完成（卡片一張一張亮）。
   async function onSuggest() {
     setSuggesting(true);
     setClipsNote("");
@@ -69,7 +73,8 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
       if (!alive.current) return;
       seenNames.current = [...seenNames.current, ...angles.map((a) => a.name)];
       setProposals(angles);
-      setAngleStates({});
+      setAngleStates(Object.fromEntries(angles.map((a) => [a.id, { phase: "generating" as const }])));
+      angles.forEach((a) => void generateOne(a));
     } catch (e) {
       console.error(e);
       if (alive.current) setClipsNote("切角提案失敗（處理完成後才可提案），請重試");
@@ -78,8 +83,7 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
     }
   }
 
-  async function onGenerate(a: AngleSuggestion) {
-    setAngleStates((s) => ({ ...s, [a.id]: { phase: "generating" } }));
+  async function generateOne(a: AngleSuggestion) {
     try {
       const { jobId } = await generateAngle(sessionId, a);
       for (;;) {
@@ -93,6 +97,7 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
             await refreshClips();
             if (!alive.current) return;
             setProposals((p) => p.filter((x) => x.id !== a.id));
+            setAngleStates((s) => ({ ...s, [a.id]: { phase: "done" } }));
             setClipsNote(`「${a.name}」已加入備選片段`);
           }
           return;
@@ -101,6 +106,10 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
           setAngleStates((s) => ({ ...s, [a.id]: { phase: "failed", note: "生成失敗，請重試" } }));
           return;
         }
+        setAngleStates((s) => ({
+          ...s,
+          [a.id]: { phase: "generating", note: job.status === "queued" ? "排隊中…" : "生成中…（約 1~3 分鐘）" },
+        }));
         await sleep(POLL_MS);
       }
     } catch (e) {
@@ -173,37 +182,44 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
 
             {proposals.length > 0 && (
               <div className={styles.items}>
-                <div className={styles.head}>切角提案</div>
+                <div className={styles.head}>切角生成中</div>
                 {proposals.map((a) => {
                   const st = angleStates[a.id];
                   return (
-                    <button
-                      key={a.id}
-                      type="button"
-                      className={styles.angleCard}
-                      disabled={st?.phase === "generating"}
-                      title={`推薦模板：${a.templateName}`}
-                      onClick={() => onGenerate(a)}
-                    >
+                    <div key={a.id} className={styles.angleCard} title={`模板：${a.templateName}`}>
                       <span className={styles.angleName}>{a.name}</span>
                       <span className={styles.angleBrief}>{a.brief}</span>
                       <span className={styles.angleTpl}>
-                        {st?.phase === "generating"
-                          ? "生成中…（約 1~3 分鐘）"
-                          : st?.phase === "failed"
-                            ? st.note
-                            : `模板：${a.templateName} · 點擊生成`}
+                        {st?.phase === "failed"
+                          ? st.note
+                          : `${a.templateName} · ${st?.note ?? "生成中…（約 1~3 分鐘）"}`}
                       </span>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
             )}
 
             <div className={styles.actions}>
-              <button type="button" className={styles.ghostBtn} disabled={suggesting} onClick={onSuggest}>
-                {suggesting ? "提案中…" : proposals.length ? "換一批切角" : "生成更多片段"}
-              </button>
+              {(() => {
+                const generating = Object.values(angleStates).some((s) => s.phase === "generating");
+                return (
+                  <button
+                    type="button"
+                    className={styles.ghostBtn}
+                    disabled={suggesting || generating}
+                    onClick={onSuggest}
+                  >
+                    {suggesting
+                      ? "提案切角中…"
+                      : generating
+                        ? "生成中…"
+                        : proposals.length
+                          ? "再生成 3 個切角"
+                          : "生成更多片段"}
+                  </button>
+                );
+              })()}
               {clipsNote && <div className={styles.hint}>{clipsNote}</div>}
             </div>
           </div>
@@ -221,7 +237,20 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
                   title={t.tagline}
                   onClick={() => setTemplateId(t.id)}
                 >
-                  <AssetThumb label={t.name} selected={templateId === t.id} />
+                  {brokenThumbs.has(t.id) ? (
+                    <AssetThumb label={t.name} selected={templateId === t.id} />
+                  ) : (
+                    <span className={styles.tplCard}>
+                      <img
+                        className={styles.tplImg}
+                        src={t.thumb}
+                        alt={t.name}
+                        loading="lazy"
+                        onError={() => setBrokenThumbs((s) => new Set(s).add(t.id))}
+                      />
+                      <span className={styles.tplName}>{t.name}</span>
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
