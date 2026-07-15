@@ -101,6 +101,9 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
     [e.select, e.setInspectorTab],
   );
 
+  if (e.loading) {
+    return <div className={styles.missing}>載入中…</div>;
+  }
   if (!e.session || !e.clip) {
     return (
       <div className={styles.missing}>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Clip, Selection, TextStyle, TrackKind } from "../../../types";
-import { clipsOf, findSession } from "../../../mock";
+import type { Clip, Selection, Session, TextStyle, TrackKind } from "../../../types";
+import { getJSON } from "../../../lib/api";
 import { editorReducer, type EditorAction } from "./editorReducer";
 import { canRedo, canUndo, createHistory, pushHistory, redo, undo, type History } from "./history";
 import { totalDur } from "./derive";
@@ -13,12 +13,31 @@ const TICK_SEC = 0.08;
 type EditorData = { clips: Clip[] };
 
 export function useEditorState(sessionId: string, initialClipId: string) {
-  const session = findSession(sessionId);
-  const [history, setHistory] = useState<History<EditorData>>(() =>
-    createHistory({
-      clips: clipsOf(sessionId).map((c) => structuredClone(c)),
-    }),
-  );
+  const [session, setSession] = useState<Session | undefined>(undefined);
+  const [history, setHistory] = useState<History<EditorData>>(() => createHistory({ clips: [] }));
+  const [loading, setLoading] = useState(true);
+
+  // Load this session's candidate clips + metadata from the API, then seed the history. The
+  // reducer/history/playback below is unchanged — only the seed source moved from mock to fetch.
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    Promise.all([
+      getJSON<Clip[]>(`/api/sessions/${sessionId}/clips`),
+      getJSON<Session>(`/api/sessions/${sessionId}`),
+    ])
+      .then(([clips, ses]) => {
+        if (!alive) return;
+        setHistory(createHistory({ clips: clips.map((c) => structuredClone(c)) }));
+        setSession(ses);
+        setLoading(false);
+      })
+      .catch(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [sessionId]);
+
   const [clipId, setClipId] = useState(initialClipId);
   const [selection, setSelection] = useState<Selection[]>([]);
   const [playing, setPlaying] = useState(false);
@@ -141,6 +160,7 @@ export function useEditorState(sessionId: string, initialClipId: string) {
 
   return {
     session,
+    loading,
     clips,
     clip,
     total,
