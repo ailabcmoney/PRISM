@@ -46,14 +46,6 @@ class VideoSegment(_Model):
         return self
 
 
-class TextSpan(_Model):
-    """重點字：對文字內容的字元範圍套色。"""
-
-    start: int = Field(ge=0)
-    length: int = Field(gt=0)
-    color: str
-
-
 class TextStyle(_Model):
     template_id: str | None = None  # 花字模板；None = 純文字
     font_family: str = "jf-openhuninn"
@@ -64,6 +56,41 @@ class TextStyle(_Model):
     shadow: bool = False
     align: Literal["left", "center", "right"] = "center"
     scale: float = Field(default=100.0, ge=40.0, le=150.0)
+    bold: bool = False
+    italic: bool = False
+    strikethrough: bool = False
+    background: str | None = None  # 文字後的色塊；None = 無
+
+
+class TextSpanStyle(_Model):
+    """重點字的字元級樣式覆寫，對齊前端 TextSpan.style（Partial<TextStyle>）。
+
+    全部選填 —— None = 該欄不覆寫，沿用 item 層的 style。前端只保證覆寫字元級欄位
+    （color / bold / italic / strikethrough / strokeWidth / strokeColor / background），
+    但型別是 Partial<TextStyle>，故這裡把所有 TextStyle 欄位都收下、不 forbid 掉。
+    """
+
+    template_id: str | None = None
+    font_family: str | None = None
+    font_size: int | None = None
+    color: str | None = None
+    stroke_width: int | None = None
+    stroke_color: str | None = None
+    shadow: bool | None = None
+    align: Literal["left", "center", "right"] | None = None
+    scale: float | None = None
+    bold: bool | None = None
+    italic: bool | None = None
+    strikethrough: bool | None = None
+    background: str | None = None
+
+
+class TextSpan(_Model):
+    """重點字：對文字內容的字元範圍套一組樣式覆寫。"""
+
+    start: int = Field(ge=0)
+    length: int = Field(gt=0)
+    style: TextSpanStyle
 
 
 class _ItemBase(_Model):

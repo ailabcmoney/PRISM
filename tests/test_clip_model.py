@@ -26,8 +26,9 @@ FRONTEND_FIELDS: dict[type, set[str]] = {
     TextStyle: {
         "templateId", "fontFamily", "fontSize", "color", "strokeWidth",
         "strokeColor", "shadow", "align", "scale",
+        "bold", "italic", "strikethrough", "background",
     },
-    TextSpan: {"start", "length", "color"},
+    TextSpan: {"start", "length", "style"},
     StickerItem: {"id", "start", "end", "kind", "assetId", "x", "y", "scale"},
     VfxItem: {"id", "start", "end", "kind", "effectId", "intensity"},
     FilterItem: {"id", "start", "end", "kind", "filterId"},
@@ -72,8 +73,10 @@ CLIP_JSON = {
                     "fontSize": 64, "color": "#ffffff", "strokeWidth": 4,
                     "strokeColor": "#000000", "shadow": True,
                     "align": "center", "scale": 100.0,
+                    "bold": False, "italic": False, "strikethrough": False,
+                    "background": None,
                 },
-                "spans": [{"start": 2, "length": 2, "color": "#a855f7"}],
+                "spans": [{"start": 2, "length": 2, "style": {"color": "#a855f7"}}],
             }],
         },
         {
@@ -90,7 +93,7 @@ def test_clip_parses_frontend_json():
     assert clip.title == "抖內暴衝的那三分鐘"
     assert len(clip.segments) == 2
     assert clip.tracks[0].items[0].text == "抖內暴衝現場直擊"
-    assert clip.tracks[0].items[0].spans[0].color == "#a855f7"
+    assert clip.tracks[0].items[0].spans[0].style.color == "#a855f7"
     assert clip.tracks[1].items[0].filter_id == "color-01-vivid"
 
 

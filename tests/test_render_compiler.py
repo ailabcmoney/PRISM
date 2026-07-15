@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from backend.domain.clip import (
-    Clip, FilterItem, StickerItem, TextItem, TextStyle, TextSpan, Track, VfxItem, VideoSegment,
+    Clip, FilterItem, StickerItem, TextItem, TextStyle, TextSpan, TextSpanStyle, Track, VfxItem, VideoSegment,
 )
 from backend.render.compiler import compile_clip
 from backend.render.probe import probe_dimensions, probe_duration
@@ -22,7 +22,7 @@ def _rich_clip():
                     Track(id="text", kind="text", items=[
                         TextItem(id="sub", kind="text", start=0.0, end=0.7, text="哈囉超扯",
                                  x=50.0, y=85.0, style=TextStyle(template_id=None),
-                                 spans=[TextSpan(start=2, length=2, color="#ffd93d")])]),
+                                 spans=[TextSpan(start=2, length=2, style=TextSpanStyle(color="#ffd93d"))])]),
                     Track(id="stk", kind="sticker", items=[
                         StickerItem(id="s", kind="sticker", start=0.1, end=0.6,
                                     asset_id="laugh_tears", x=50.0, y=40.0, scale=100.0)]),
@@ -77,7 +77,7 @@ def _title_clip(spans=None):
 def test_fancy_title_renders_as_overlay_not_ass(tmp_path):
     stub = _stub_mov(tmp_path / "fx.mov")
     render = lambda tid, text: stub          # 假 renderer：永遠成功
-    clip = _title_clip(spans=[TextSpan(start=0, length=2, color="#ffd93d")])
+    clip = _title_clip(spans=[TextSpan(start=0, length=2, style=TextSpanStyle(color="#ffd93d"))])
     out = tmp_path / "out.mp4"
     result = compile_clip(clip, TINY, out, tmp_path / "work", fancy_renderer=render)
     assert out.exists()
