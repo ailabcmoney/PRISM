@@ -1,0 +1,8 @@
+.page { height: 100vh; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 0%, #111420, var(--bg)); }
+.card { width: 320px; display: flex; flex-direction: column; gap: 14px; padding: 28px 26px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+.brand { font-size: 18px; font-weight: 900; color: var(--accent); text-align: center; margin-bottom: 4px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-3); }
+.input { background: var(--input-bg); color: var(--text); border: 1px solid var(--border-control); border-radius: 9px; padding: 10px 11px; font-size: 13px; }
+.input:focus { outline: none; border-color: var(--accent-45); }
+.submit { margin-top: 6px; background: var(--accent); color: var(--accent-on); border: none; border-radius: 9px; padding: 11px 0; font-size: 14px; font-weight: 700; cursor: pointer; }
+.hint { font-size: 11px; color: var(--text-4); text-align: center; }

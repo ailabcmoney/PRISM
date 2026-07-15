@@ -1,5 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { CatalogsProvider } from "./data/catalogs";
+import { RequireAuth } from "./auth/RequireAuth";
+import { LoginPage } from "./pages/Login/LoginPage";
 import { BrowsePage } from "./pages/Browse/BrowsePage";
 import { EditorPage } from "./pages/Editor/EditorPage";
 import { ExportPage } from "./pages/Export/ExportPage";
@@ -9,9 +11,10 @@ export function App() {
     <BrowserRouter>
       <CatalogsProvider>
         <Routes>
-          <Route path="/" element={<BrowsePage />} />
-          <Route path="/editor/:sessionId/:clipId" element={<EditorPage />} />
-          <Route path="/export/:sessionId/:clipId" element={<ExportPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/" element={<RequireAuth><BrowsePage /></RequireAuth>} />
+          <Route path="/editor/:sessionId/:clipId" element={<RequireAuth><EditorPage /></RequireAuth>} />
+          <Route path="/export/:sessionId/:clipId" element={<RequireAuth><ExportPage /></RequireAuth>} />
         </Routes>
       </CatalogsProvider>
     </BrowserRouter>

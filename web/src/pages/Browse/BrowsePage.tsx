@@ -1,12 +1,15 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { Session, Streamer } from "../../types";
 import { useSessions, useClips } from "../../data/useBrowse";
+import { logout } from "../../auth/auth";
 import { StreamerList } from "./StreamerList";
 import { SessionList } from "./SessionList";
 import { ClipList } from "./ClipList";
 import styles from "./BrowsePage.module.css";
 
 export function BrowsePage() {
+  const navigate = useNavigate();
   const [streamer, setStreamer] = useState<Streamer | null>(null);
   const [session, setSession] = useState<Session | null>(null);
 
@@ -25,6 +28,16 @@ export function BrowsePage() {
           <div className={styles.title}>後台管理</div>
           <div className={styles.subtitle}>選擇主播 · 直播場次 · 備選影片</div>
         </div>
+        <button
+          type="button"
+          className={styles.logout}
+          title="登出"
+          onClick={() => { logout(); navigate("/login", { replace: true }); }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+          </svg>
+        </button>
       </header>
 
       <div className={styles.cols}>
