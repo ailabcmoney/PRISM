@@ -28,7 +28,6 @@ export function LoginPage() {
           <input className={styles.input} type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="輸入密碼" />
         </label>
         <button type="submit" className={styles.submit}>登入</button>
-        <div className={styles.hint}>示範環境：任意帳號密碼皆可登入</div>
       </form>
     </div>
   );
