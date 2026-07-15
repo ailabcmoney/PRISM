@@ -13,7 +13,6 @@ export type Session = {
   title: string;
   durationSec: number;
   commentCount: number;
-  giftCount: number;
   highlightCount: number;
 };
 
