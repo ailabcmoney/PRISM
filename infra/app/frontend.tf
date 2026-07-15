@@ -63,14 +63,11 @@ resource "aws_cloudfront_distribution" "app" {
     origin_request_policy_id = local.origin_req_api
   }
 
-  ordered_cache_behavior {
-    path_pattern           = "/assets/*"
-    target_origin_id       = local.lb_origin_id
-    viewer_protocol_policy = "redirect-to-https"
-    allowed_methods        = ["GET", "HEAD", "OPTIONS"]
-    cached_methods         = ["GET", "HEAD"]
-    cache_policy_id        = local.cache_optimized
-  }
+  # NOTE: no /assets/* behavior — Vite emits the SPA's own JS/CSS under /assets/,
+  # so that path MUST fall through to the default behavior (S3 site bucket).
+  # The backend also mounts /assets (thumbnails/stickers) but the frontend is
+  # still mock and does not consume them yet; when it does, serve backend media
+  # under /api/... (already routed to the LB) or add a non-colliding path.
 
   restrictions {
     geo_restriction {
