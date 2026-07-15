@@ -25,7 +25,7 @@ SYSTEM = """你是短影音導演。你會收到：直播逐字稿（含候選�
 4. highlight_words：從逐字稿挑 3~8 個重點詞（爆點詞、笑點詞、情緒詞），字幕遇到會以花字強調。必須是逐字稿實際出現的詞。
 5. overlay_cues：0~6 個貼圖/特效 cue，t 為相對成品開頭的秒數、必須落在成品總長內；asset 只能從素材清單選 id。情緒峰值放貼圖、「不可思議/奇蹟」時刻放 glow、高能時刻放 shake。寧缺勿濫。
 6. clip_type 二選一：retention（照粉絲口味、可用內梗）或 acquisition（陌生人零前提可懂）。依賴直播脈絡就選 retention。
-7. title 要有吸引力（繁體中文，短影音風格），hashtags 3–5 個。
+7. title 要短、punchy、像標題卡不像句子（繁體中文，≤14 字），hashtags 3–5 個。
 回傳 JSON：
 {"usable": true/false,
  "segments": [{"start": 秒, "end": 秒}],
@@ -48,7 +48,7 @@ REGEN_SYSTEM = """你是短影音導演，正在為一支已剪好的精華片�
 使用者按下重生就是不滿意現況。
 
 各欄位規則：
-- title：繁體中文短影音標題，要有吸引力，不超過 30 字。
+- title：繁體中文短影音標題卡，要 punchy、不超過 14 字。
 - hashtags：3–5 個，含 #。
 - highlight_words：3–8 個重點詞（爆點詞、笑點詞、情緒詞），**必須是逐字稿中實際出現的詞**，
   字幕遇到會以花字強調。

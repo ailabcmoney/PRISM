@@ -132,3 +132,14 @@ def test_every_referenced_asset_exists_in_the_catalog():
     clip = _clip()
     for item in clip.tracks[2].items:
         assert item.effect_id in vfx_ids
+
+
+def test_long_title_is_truncated_for_the_overlay():
+    from backend.planning.to_clip import TITLE_MAX_CHARS
+
+    plan = PLAN.model_copy(update={"title": "這是一個非常非常長會爆版的花字標題超過上限一大截"})
+    clip = plan_to_clip(plan, TRANSCRIPT, clip_id="c", session_id="s")
+    title_item = clip.tracks[0].items[0]  # 標題是 text 軌第一個
+    assert len(title_item.text) <= TITLE_MAX_CHARS
+    assert title_item.text.endswith("…")
+    assert clip.title == plan.title  # clip.title（UI/檔名）保留完整
