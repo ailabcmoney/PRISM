@@ -45,8 +45,6 @@ def ctx(tmp_path: Path, pool, monkeypatch):
                                      "trigUser": "", "trigText": ""}], "tracks": []},
         ensure_ascii=False))
 
-    monkeypatch.setattr(angle_mod, "detect_silences", lambda video: [])
-
     def _fake_compile(clip, source, out, workdir):
         Path(out).write_bytes(b"mp4")
         return SimpleNamespace(warnings=[])
