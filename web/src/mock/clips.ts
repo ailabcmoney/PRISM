@@ -129,7 +129,11 @@ export const MOCK_CLIPS: Clip[] = MOCK_SESSIONS.flatMap((session, si) =>
     }));
 
     // Lay track items onto the FINISHED timeline, segment by segment.
-    const textItems: TextItem[] = [];
+    // Three separate text tracks so nothing overlaps on one track: the big-title headline, the
+    // bottom subtitles, and the floating fancy word each get their own lane (剪映-style stacking).
+    const headlineItems: TextItem[] = [];
+    const captionItems: TextItem[] = [];
+    const fancyItems: TextItem[] = [];
     const stickerItems: StickerItem[] = [];
     const vfxItems: VfxItem[] = [];
     const filterItems: FilterItem[] = [];
@@ -145,7 +149,7 @@ export const MOCK_CLIPS: Clip[] = MOCK_SESSIONS.flatMap((session, si) =>
       // Top big-title headline: one per clip, first segment only, y≈12.
       if (k === 0) {
         const headline = HEADLINES[ci];
-        textItems.push({
+        headlineItems.push({
           id: `${clipId}-headline`,
           kind: "text",
           text: headline.text,
@@ -161,7 +165,7 @@ export const MOCK_CLIPS: Clip[] = MOCK_SESSIONS.flatMap((session, si) =>
       // Bottom subtitle: plain positioning, y≈82.
       const lineDur = segDur / seed.captions.length;
       seed.captions.forEach((text, li) => {
-        textItems.push({
+        captionItems.push({
           id: `${clipId}-cap${k + 1}-${li + 1}`,
           kind: "text",
           text,
@@ -176,7 +180,7 @@ export const MOCK_CLIPS: Clip[] = MOCK_SESSIONS.flatMap((session, si) =>
 
       // Floating fancy word: position drifts per segment, carries a template.
       if (seed.fancyText) {
-        textItems.push({
+        fancyItems.push({
           id: `${clipId}-fan${k + 1}`,
           kind: "text",
           text: seed.fancyText,
@@ -230,7 +234,9 @@ export const MOCK_CLIPS: Clip[] = MOCK_SESSIONS.flatMap((session, si) =>
     });
 
     const tracks: Track[] = [
-      { id: `${clipId}-tk-text`, kind: "text", hidden: false, locked: false, items: textItems },
+      { id: `${clipId}-tk-caption`, kind: "text", hidden: false, locked: false, items: captionItems },
+      { id: `${clipId}-tk-headline`, kind: "text", hidden: false, locked: false, items: headlineItems },
+      { id: `${clipId}-tk-fancy`, kind: "text", hidden: false, locked: false, items: fancyItems },
       { id: `${clipId}-tk-sticker`, kind: "sticker", hidden: false, locked: false, items: stickerItems },
       { id: `${clipId}-tk-vfx`, kind: "vfx", hidden: false, locked: false, items: vfxItems },
       { id: `${clipId}-tk-filter`, kind: "filter", hidden: false, locked: false, items: filterItems },
