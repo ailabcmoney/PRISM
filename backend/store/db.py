@@ -52,6 +52,7 @@ _SCHEMA_STATEMENTS = [
     """,
     # angle job 的 Angle JSON（其他 kind 為 NULL）。ADD COLUMN IF NOT EXISTS 讓既有 DB 免遷移工具。
     "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS payload JSONB",
+    "ALTER TABLE clips ADD COLUMN IF NOT EXISTS copy TEXT",
     "CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status)",
     "CREATE INDEX IF NOT EXISTS idx_sessions_streamer ON sessions(streamer_id)",
     "CREATE INDEX IF NOT EXISTS idx_session_streamers_streamer ON session_streamers(streamer_id)",
