@@ -55,7 +55,11 @@ export function useEditorState(sessionId: string, initialClipId: string) {
     [clipId],
   );
 
-  const select = useCallback((sel: Selection[], additive = false) => {
+  // `jumpToSec`, when given, moves the playhead to that time in the same call — used by every
+  // selection entry point that should also seek (timeline blocks, transcript rows), so the
+  // playhead always follows what the user just selected. Plain multi-select (marquee, additive
+  // clicks) omits it and leaves the playhead untouched.
+  const select = useCallback((sel: Selection[], additive = false, jumpToSec?: number) => {
     setSelection((prev) => {
       if (!additive) return sel;
       const merged = [...prev];
@@ -66,6 +70,7 @@ export function useEditorState(sessionId: string, initialClipId: string) {
       }
       return merged;
     });
+    if (jumpToSec !== undefined) setPlayhead(jumpToSec);
   }, []);
 
   const selectClip = useCallback((id: string) => {
@@ -117,6 +122,9 @@ export function useEditorState(sessionId: string, initialClipId: string) {
         return pushHistory(h, { clips: clipsNext });
       });
       setSelection([{ trackId, itemId: added.id }]);
+      // Follow the newly added block: `added.start` is the reducer's actual (gap-clamped)
+      // position, which may differ slightly from the requested `start`.
+      setPlayhead(added.start);
     },
     [clips, clipId],
   );

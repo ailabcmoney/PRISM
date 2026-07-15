@@ -25,7 +25,9 @@ export type TabProps = {
   selection: Selection[];
   playhead: number;
   dispatch: (a: EditorAction) => void;
-  onSelect: (sel: Selection[], additive: boolean) => void;
+  /** `jumpToSec`, when given, also moves the playhead there — pass the item's `start` so the
+   *  playhead follows the newly selected block. */
+  onSelect: (sel: Selection[], additive: boolean, jumpToSec?: number) => void;
   /** Add a text item at `start` (creating a text track if needed) and select it. `style` overrides
    *  the reducer's defaults. Used by 樣式's "新增文字". */
   addTextItem: (text: string, start: number, style?: Partial<TextStyle>) => void;

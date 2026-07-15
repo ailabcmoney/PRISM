@@ -17,7 +17,7 @@ type Props = {
   total: number;
   playhead: number;
   selection: Selection[];
-  onSelect: (sel: Selection[], additive: boolean) => void;
+  onSelect: (sel: Selection[], additive: boolean, jumpToSec?: number) => void;
   onSetPlayhead: (t: number) => void;
   dispatch: (a: EditorAction) => void;
   canUndo: boolean;
@@ -67,8 +67,20 @@ export function Timeline({
   const [width, setWidth] = useState(600);
   const [trackH, setTrackH] = useState(DEFAULT_TRACK_H);
   const [scrubbing, setScrubbing] = useState(false);
-  const { view, zoomAt, scrollBy, fitAll, zoomIn, zoomOut } = useTimelineView(total);
-  const drag = useDragEdit({ clip, view, width, playhead, selection, onSelect, dispatch });
+  const { view, setView, zoomAt, scrollBy, fitAll, zoomIn, zoomOut } = useTimelineView(total);
+  // onEditEnd fires when a move/resize drag ends, with the edited block's new start — the
+  // playhead follows it, same as it follows a fresh selection.
+  const drag = useDragEdit({ clip, view, width, playhead, selection, onSelect, dispatch, onEditEnd: onSetPlayhead });
+
+  // Keep the playhead visible: whenever it lands outside the current view window (selection
+  // jump, new item, or a drag-edit's onEditEnd — all of which call onSetPlayhead), re-center
+  // the window on it. A no-op while the playhead already sits inside the window.
+  useEffect(() => {
+    if (playhead < view.start || playhead > view.end) {
+      const span = view.end - view.start;
+      setView(playhead - span / 2, span);
+    }
+  }, [playhead, view.start, view.end, setView]);
 
   // Playhead scrubbing: shared by the ruler (click-and-drag) and the playhead's own hit area
   // (grab-the-rod). Both read the current x against .lanes' own bounding box, not their own —
@@ -267,7 +279,13 @@ export function Timeline({
                 width={width}
                 selection={selection}
                 onBlockPointerDown={drag.onBlockPointerDown}
-                onDropAsset={(assetId, start) => dispatch({ type: "addItem", trackId: tr.id, assetId, start })}
+                onDropAsset={(assetId, start) => {
+                  dispatch({ type: "addItem", trackId: tr.id, assetId, start });
+                  // The reducer may clamp the actual start to the nearest free gap, but the
+                  // drop point is what the user was aiming for and is known synchronously here
+                  // — good enough for the playhead jump without waiting on the next render.
+                  onSetPlayhead(start);
+                }}
               />
             </div>
           ))}
