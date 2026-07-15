@@ -17,6 +17,7 @@ from backend.config import Settings
 from backend.jobs.worker import JobHandler
 from backend.llm.client import LLMProvider
 from backend.pipeline import analyse
+from backend.planning.placement import PlaceLLM, place_stickers
 from backend.store.models import Job
 from backend.store.repo import Repo
 
@@ -26,6 +27,7 @@ def make_process_handler(
     settings: Settings,
     llm: LLMProvider | None = None,
     asr: ASRProvider | None = None,
+    place_llm: PlaceLLM | None = None,
 ) -> JobHandler:
     def handle(job: Job) -> list[str]:
         session = repo.get_session(job.session_id)
@@ -54,6 +56,13 @@ def make_process_handler(
             transcript=transcript,
         )
 
+        # 2.5 貼圖智慧版位（可注入；失敗降級保留原位）—— 存 DB 前跑，移動後的位置才會落地
+        place_warnings: list[str] = []
+        if place_llm is not None:
+            repo.set_job_progress(job.id, 0.8, "貼圖版位")
+            for clip in clips:
+                place_warnings += place_stickers(clip, video, place_llm)
+
         # 3. 落 DB（重跑先清舊）
         repo.set_job_progress(job.id, 0.9, "寫入結果")
         repo.clear_clips(session.id)
@@ -63,6 +72,6 @@ def make_process_handler(
 
         if not clips:
             return ["這支直播沒有產出任何精華片段（可能候選過稀或全被審片閘門退件）"]
-        return []
+        return place_warnings
 
     return handle
