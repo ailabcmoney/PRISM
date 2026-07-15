@@ -59,3 +59,5 @@
 .primaryBtn:disabled { opacity: .5; cursor: default; }
 
 .missing { padding: 24px; color: var(--text-2); }
+
+.hint { font-size: 11px; color: var(--text-4); }
