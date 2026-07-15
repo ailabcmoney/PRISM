@@ -15,3 +15,9 @@ output "s3_reader_secret" {
   value     = aws_iam_access_key.s3_reader.secret
   sensitive = true
 }
+output "cloudfront_domain" {
+  value = aws_cloudfront_distribution.app.domain_name
+}
+output "site_bucket" {
+  value = aws_s3_bucket.site.bucket
+}
