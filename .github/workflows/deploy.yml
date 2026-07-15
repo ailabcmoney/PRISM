@@ -54,10 +54,13 @@ jobs:
             echo "cf=$(terraform output -raw cloudfront_domain)"
             echo "akid=$(terraform output -raw s3_reader_access_key_id)"
             echo "logs_akid=$(terraform output -raw logs_writer_access_key_id)"
+            echo "db_ep=$(terraform output -raw db_endpoint)"
+            echo "db_user=$(terraform output -raw db_master_username)"
           } >> "$GITHUB_OUTPUT"
           terraform output -raw lightsail_private_key > /tmp/ssh_key
           terraform output -raw s3_reader_secret      > /tmp/s3secret
           terraform output -raw logs_writer_secret    > /tmp/logs_secret
+          terraform output -raw db_password           > /tmp/db_password
           chmod 600 /tmp/ssh_key
 
       - name: Ship backend to the instance
@@ -65,6 +68,8 @@ jobs:
           IP: ${{ steps.tf.outputs.ip }}
           AKID: ${{ steps.tf.outputs.akid }}
           CF: ${{ steps.tf.outputs.cf }}
+          DB_EP: ${{ steps.tf.outputs.db_ep }}
+          DB_USER: ${{ steps.tf.outputs.db_user }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           SSHOPTS="-o StrictHostKeyChecking=no -i /tmp/ssh_key"
@@ -75,6 +80,7 @@ jobs:
           # write .env (LLM gateway + s3 reader + data dir)
           cat > /tmp/prism.env <<EOF
           PRISM_DATA_DIR=/data
+          PRISM_DATABASE_URL=postgresql://${DB_USER}:$(cat /tmp/db_password)@${DB_EP}:5432/prism
           OPENAI_BASE_URL=https://xlab-test.cmoney.tw/litellm/v1
           OPENAI_API_KEY=${OPENAI_API_KEY}
           OPENAI_MODEL=gpt-5.4
