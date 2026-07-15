@@ -24,6 +24,7 @@ from backend.pipeline import analyse
 from backend.planning.fancy_placement import place_fancy_texts
 from backend.planning.placement import PlaceLLM, place_stickers
 from backend.render.compiler import compile_clip
+from backend.render.poster import make_poster
 from backend.store.blobs import Storage
 from backend.store.models import Job
 from backend.store.repo import Repo
@@ -39,6 +40,10 @@ def _render_previews(clips, source: Path, storage: Storage) -> list[str]:
                 result = compile_clip(clip, source, out, Path(td) / f"work-{clip.id}")
                 storage.put(f"renders/{clip.id}.mp4", out)
                 warnings += result.warnings
+                try:
+                    make_poster(out, storage, f"posters/{clip.id}.jpg", seed=clip.id)
+                except Exception as exc:  # noqa: BLE001 — 縮圖失敗不擋 render
+                    warnings.append(f"{clip.id} 縮圖產生失敗：{type(exc).__name__}: {exc}")
         except Exception as exc:  # noqa: BLE001 — 單支 render 失敗不擋其餘與整個 job
             warnings.append(f"{clip.id} 預覽 render 失敗：{type(exc).__name__}: {exc}")
     return warnings
@@ -59,6 +64,14 @@ def make_process_handler(
 
         place_warnings: list[str] = []
         with storage.materialize(session.video_path) as video:
+            # 0. 原檔縮圖：一開始就抽（source 已 materialize）。失敗只記 warning、不擋 job。
+            try:
+                make_poster(
+                    Path(video), storage, f"posters/{session.id}.jpg",
+                    seed=session.id, duration=session.duration_sec,
+                )
+            except Exception as exc:  # noqa: BLE001
+                place_warnings.append(f"原檔縮圖產生失敗：{type(exc).__name__}: {exc}")
             log_cm = (
                 storage.materialize(session.log_path)
                 if session.log_path

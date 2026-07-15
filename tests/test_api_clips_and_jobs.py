@@ -105,3 +105,21 @@ def test_source_supports_range(api, create_session):
 def test_get_job_404(api, create_session):
     client, *_ = api
     assert client.get("/api/jobs/nope").status_code == 404
+
+
+def test_clip_poster_serves_jpeg(api, create_session, tmp_path):
+    client, repo, _ = api
+    sid = create_session(client, with_log=False).json()["sessionId"]
+    repo.save_clip("c1", sid, '{"id":"c1"}')  # clip_session("c1") → sid
+    jpg = tmp_path / "p.jpg"
+    jpg.write_bytes(b"\xff\xd8\xff\xd9")
+    client.app.state.storage.put("posters/c1.jpg", jpg)
+    r = client.get("/api/clips/c1/poster")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "image/jpeg"
+    assert r.content == b"\xff\xd8\xff\xd9"
+
+
+def test_clip_poster_404_unknown_clip(api):
+    client, *_ = api
+    assert client.get("/api/clips/nope/poster").status_code == 404

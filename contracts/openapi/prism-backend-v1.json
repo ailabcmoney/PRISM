@@ -1276,6 +1276,46 @@
         ]
       }
     },
+    "/api/clips/{clip_id}/poster": {
+      "get": {
+        "operationId": "get_poster_api_clips__clip_id__poster_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Poster",
+        "tags": [
+          "clips"
+        ]
+      }
+    },
     "/api/clips/{clip_id}/render": {
       "post": {
         "operationId": "start_render_api_clips__clip_id__render_post",
@@ -1601,6 +1641,46 @@
           }
         },
         "summary": "Get Comments",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/poster": {
+      "get": {
+        "operationId": "get_poster_api_sessions__session_id__poster_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Poster",
         "tags": [
           "sessions"
         ]

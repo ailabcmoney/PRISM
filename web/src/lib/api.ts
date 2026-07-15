@@ -24,3 +24,7 @@ export const postJSON = <T>(path: string, body?: unknown) =>
 export const videoUrl = (clipId: string) => `/api/clips/${clipId}/video`;
 
 export const sourceUrl = (sessionId: string) => `/api/sessions/${sessionId}/source`;
+
+export const posterUrl = (sessionId: string) => `/api/sessions/${sessionId}/poster`;
+
+export const clipPosterUrl = (clipId: string) => `/api/clips/${clipId}/poster`;

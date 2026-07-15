@@ -50,3 +50,20 @@ def get_video(
     if url is not None:
         return RedirectResponse(url)
     return FileResponse(storage.local_path(key), media_type="video/mp4")
+
+
+@router.get("/{clip_id}/poster")
+def get_poster(
+    clip_id: str,
+    repo: Repo = Depends(get_repo),
+    storage: Storage = Depends(get_storage),
+) -> Response:
+    if repo.clip_session(clip_id) is None:
+        raise HTTPException(status_code=404, detail="clip 不存在")
+    key = f"posters/{clip_id}.jpg"
+    if not storage.exists(key):
+        raise HTTPException(status_code=404, detail="尚無縮圖")
+    url = storage.presigned_url(key)
+    if url is not None:
+        return RedirectResponse(url)
+    return FileResponse(storage.local_path(key), media_type="image/jpeg")
