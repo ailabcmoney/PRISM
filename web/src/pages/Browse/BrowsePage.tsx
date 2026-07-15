@@ -6,12 +6,15 @@ import { logout } from "../../auth/auth";
 import { StreamerList } from "./StreamerList";
 import { SessionList } from "./SessionList";
 import { ClipList } from "./ClipList";
+import { SourceDrawer } from "./SourceDrawer";
+import { FullStreamModal } from "./FullStreamModal";
 import styles from "./BrowsePage.module.css";
 
 export function BrowsePage() {
   const navigate = useNavigate();
   const [streamer, setStreamer] = useState<Streamer | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [viewer, setViewer] = useState<"transcript" | "comments" | "stream" | null>(null);
 
   function selectStreamer(s: Streamer) {
     setStreamer(s);
@@ -61,6 +64,11 @@ export function BrowsePage() {
 
         <section className={styles.colClips}>
           <div className={styles.colHead}>備選影片</div>
+          <div className={styles.sourceBar}>
+            <button type="button" className={styles.sourceBtn} disabled={!session} onClick={() => setViewer("transcript")}>查看逐字稿</button>
+            <button type="button" className={styles.sourceBtn} disabled={!session} onClick={() => setViewer("comments")}>查看留言紀錄</button>
+            <button type="button" className={styles.sourceBtn} disabled={!session} onClick={() => setViewer("stream")}>查看完整直播</button>
+          </div>
           <div className={styles.scroll}>
             {session ? (
               <ClipList clips={clips} />
@@ -70,6 +78,13 @@ export function BrowsePage() {
           </div>
         </section>
       </div>
+
+      {viewer && session && viewer !== "stream" && (
+        <SourceDrawer kind={viewer} session={session} onClose={() => setViewer(null)} />
+      )}
+      {viewer === "stream" && session && (
+        <FullStreamModal session={session} onClose={() => setViewer(null)} />
+      )}
     </div>
   );
 }
