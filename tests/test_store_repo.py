@@ -91,6 +91,17 @@ def test_session_streamers_link_and_list(repo):
     ]
 
 
+def test_list_sessions_includes_co_host_sessions(repo):
+    """共演（在 session_streamers 但非主要主持）也要看得到那場，否則卡司點進去是空的。"""
+    repo.upsert_streamer("1200115", "黃韋綸")
+    repo.upsert_streamer("7000057", "緯謙")
+    repo.create_session(_session_row(streamer="1200115"))  # 黃韋綸 主要主持
+    repo.link_session_streamer("sess1", "1200115", "host")
+    repo.link_session_streamer("sess1", "7000057", "guest")  # 緯謙 共演
+    assert [s.id for s in repo.list_sessions("7000057")] == ["sess1"]  # 共演看得到
+    assert [s.id for s in repo.list_sessions("1200115")] == ["sess1"]  # 主持照舊、不重複
+
+
 def test_link_session_streamer_is_idempotent(repo):
     repo.upsert_streamer("1200115", "黃韋綸")
     repo.create_session(_session_row(streamer="1200115"))
