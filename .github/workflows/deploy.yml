@@ -51,9 +51,11 @@ jobs:
             echo "site=$(terraform output -raw site_bucket)"
             echo "cf=$(terraform output -raw cloudfront_domain)"
             echo "akid=$(terraform output -raw s3_reader_access_key_id)"
+            echo "logs_akid=$(terraform output -raw logs_writer_access_key_id)"
           } >> "$GITHUB_OUTPUT"
           terraform output -raw lightsail_private_key > /tmp/ssh_key
-          terraform output -raw s3_reader_secret     > /tmp/s3secret
+          terraform output -raw s3_reader_secret      > /tmp/s3secret
+          terraform output -raw logs_writer_secret    > /tmp/logs_secret
           chmod 600 /tmp/ssh_key
 
       - name: Ship backend to the instance
@@ -84,6 +86,16 @@ jobs:
             --exclude '.local' --exclude '*.egg-info' --exclude 'infra' --exclude 'docs' \
             ./ ubuntu@"$IP":/opt/prism-src/
           scp $SSHOPTS /tmp/prism.env ubuntu@"$IP":/opt/prism-src/.env
+          # configure the docker daemon with CloudWatch logs-writer creds so the
+          # awslogs driver can ship container stdout (Lightsail has no instance profile)
+          cat > /tmp/aws-creds.conf <<EOF
+          [Service]
+          Environment="AWS_ACCESS_KEY_ID=${{ steps.tf.outputs.logs_akid }}"
+          Environment="AWS_SECRET_ACCESS_KEY=$(cat /tmp/logs_secret)"
+          Environment="AWS_REGION=us-east-1"
+          EOF
+          scp $SSHOPTS /tmp/aws-creds.conf ubuntu@"$IP":/tmp/aws-creds.conf
+          ssh $SSHOPTS ubuntu@"$IP" 'sudo mkdir -p /etc/systemd/system/docker.service.d && sudo mv /tmp/aws-creds.conf /etc/systemd/system/docker.service.d/aws-creds.conf && sudo chmod 600 /etc/systemd/system/docker.service.d/aws-creds.conf && sudo systemctl daemon-reload && sudo systemctl restart docker && sleep 5'
           ssh $SSHOPTS ubuntu@"$IP" 'cd /opt/prism-src && sudo docker compose up -d --build'
           # health check through CloudFront (same-origin API path)
           for i in $(seq 1 30); do

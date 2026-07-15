@@ -21,3 +21,10 @@ output "cloudfront_domain" {
 output "site_bucket" {
   value = aws_s3_bucket.site.bucket
 }
+output "logs_writer_access_key_id" {
+  value = aws_iam_access_key.logs_writer.id
+}
+output "logs_writer_secret" {
+  value     = aws_iam_access_key.logs_writer.secret
+  sensitive = true
+}

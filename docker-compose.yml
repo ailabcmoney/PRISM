@@ -13,6 +13,16 @@ services:
       # at /opt/prism-assets and bind-mounted here rather than baked into the image.
       - /opt/prism-assets:/app/assets
     restart: unless-stopped
+    # Ship container stdout/stderr to CloudWatch Logs. The docker daemon reads
+    # AWS creds from a systemd drop-in on the instance (prism-logs-writer), since
+    # Lightsail VMs have no IAM instance profile.
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: us-east-1
+        awslogs-group: /prism/backend
+        awslogs-stream: api
+        awslogs-create-group: "true"
 
 volumes:
   prism-data:
