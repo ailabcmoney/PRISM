@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -51,3 +52,47 @@ def test_unknown_asset_ids_degrade_but_still_render(tmp_path):
     result = compile_clip(clip, TINY, out, tmp_path / "work")
     assert out.exists()  # 仍出片
     assert any("color-does-not-exist" in w for w in result.warnings)
+
+
+def _stub_mov(path):
+    """產一支極小的透明 qtrle MOV 當假花字（<0.2s，不開 Chrome）。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                    "-i", "color=c=red@0.5:s=64x36:d=0.3,format=rgba",
+                    "-c:v", "qtrle", str(path)], check=True)
+    return path
+
+
+def _title_clip(spans=None):
+    segs = [VideoSegment(id="s0", src_start=0.1, src_end=0.9)]
+    return Clip(id="ct", session_id="s", title="測試",
+                segments=segs,
+                tracks=[Track(id="text", kind="text", items=[
+                    TextItem(id="ti", kind="text", start=0.0, end=0.7, text="大標題",
+                             x=50.0, y=15.0,
+                             style=TextStyle(template_id="biaoti-01-namecard"),
+                             spans=spans or [])])])
+
+
+def test_fancy_title_renders_as_overlay_not_ass(tmp_path):
+    stub = _stub_mov(tmp_path / "fx.mov")
+    render = lambda tid, text: stub          # 假 renderer：永遠成功
+    clip = _title_clip(spans=[TextSpan(start=0, length=2, color="#ffd93d")])
+    out = tmp_path / "out.mp4"
+    result = compile_clip(clip, TINY, out, tmp_path / "work", fancy_renderer=render)
+    assert out.exists()
+    # 有 spans + 花字 → spans 失效 warning（設計 §8.2）
+    assert any("spans" in w or "重點字" in w for w in result.warnings)
+    # ASS 檔要嘛不存在、要嘛不含標題（標題走花字）
+    ass = tmp_path / "work" / "subs.ass"
+    assert not ass.exists() or "大標題" not in ass.read_text(encoding="utf-8")
+
+
+def test_fancy_render_failure_degrades_to_ass_title(tmp_path):
+    render = lambda tid, text: None          # 假 renderer：永遠失敗
+    out = tmp_path / "out.mp4"
+    result = compile_clip(_title_clip(), TINY, out, tmp_path / "work", fancy_renderer=render)
+    assert out.exists()                       # 仍出片
+    assert any("render 失敗" in w or "純文字標題" in w for w in result.warnings)
+    ass = tmp_path / "work" / "subs.ass"
+    assert ass.exists() and "大標題" in ass.read_text(encoding="utf-8")  # 退回 ASS（無 spans → 連續）

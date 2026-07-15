@@ -13,7 +13,8 @@ from backend.config import get_settings
 from backend.domain.clip import Clip, StickerItem
 from backend.render.assets import resolve_sticker_path
 from backend.render.concat import V_ARGS, cut_and_concat
-from backend.render.filtergraph import StickerInput, build_style_filtergraph
+from backend.render.fancytext import FancyRenderer, make_fancy_renderer
+from backend.render.filtergraph import FancyTitleInput, StickerInput, build_style_filtergraph
 from backend.render.models import RenderResult
 from backend.render.probe import probe_dimensions
 from backend.render.subtitles_ass import build_ass_text
@@ -41,18 +42,37 @@ def _sticker_inputs(clip: Clip, warnings: list[str]) -> list[StickerInput]:
     return out
 
 
-def compile_clip(clip: Clip, source_video: Path, out_path: Path, workdir: Path) -> RenderResult:
+def compile_clip(
+    clip: Clip, source_video: Path, out_path: Path, workdir: Path,
+    *, fancy_renderer: FancyRenderer | None = None,
+) -> RenderResult:
     workdir.mkdir(parents=True, exist_ok=True)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     settings = get_settings()
+    fancy_renderer = fancy_renderer or make_fancy_renderer(settings)
     warnings: list[str] = []
 
     # Pass 1：切拼
     master, concat_warns = cut_and_concat(str(source_video), clip.segments, workdir)
     warnings += concat_warns
 
-    # ASS 字幕
-    ass_path, ass_warns = build_ass_text(_text_items(clip), workdir / "subs.ass")
+    # 文字軌分流：templateId=null → ASS 字幕；templateId!=null → 花字 overlay（失敗退 ASS）
+    ass_items, fancy_inputs = [], []
+    for it in _text_items(clip):
+        if it.style.template_id is None:
+            ass_items.append(it)
+            continue
+        mov = fancy_renderer(it.style.template_id, it.text)
+        if mov is None:
+            ass_items.append(it)
+            warnings.append(f"花字模板 {it.style.template_id} render 失敗，已改用純文字標題")
+        else:
+            fancy_inputs.append(FancyTitleInput(item=it, path=mov))
+            if it.spans:
+                warnings.append("花字模板整段套用，重點字換色（spans）在此路徑失效")
+
+    # ASS 字幕（只含純文字字幕 + 降級的標題）
+    ass_path, ass_warns = build_ass_text(ass_items, workdir / "subs.ass")
     warnings += ass_warns
 
     # 貼圖輸入
@@ -62,13 +82,15 @@ def compile_clip(clip: Clip, source_video: Path, out_path: Path, workdir: Path) 
     canvas = probe_dimensions(master)
     fonts_dir = settings.assets_dir / "fonts"
     fc, vlabel, alabel, fc_warns = build_style_filtergraph(
-        clip, canvas, ass_path, stickers, fonts_dir
+        clip, canvas, ass_path, stickers, fancy_inputs, fonts_dir
     )
     warnings += fc_warns
 
     cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(master)]
     for si in stickers:
         cmd += ["-i", str(si.path)]
+    for fi in fancy_inputs:
+        cmd += ["-i", str(fi.path)]
     cmd += ["-filter_complex", fc, "-map", f"[{vlabel}]", "-map", f"[{alabel}]",
             *V_ARGS, "-movflags", "+faststart", str(out_path)]
 
