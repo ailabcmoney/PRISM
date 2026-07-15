@@ -5,6 +5,7 @@ import { findItem } from "../state/derive";
 import { TemplatePicker } from "./TemplatePicker";
 import { TextStyleFields } from "./TextStyleFields";
 import { QuickStyle } from "./style/QuickStyle";
+import { StyleHeader } from "./style/StyleHeader";
 import type { TabProps } from "./InspectorPanel";
 import { primarySelection } from "./InspectorPanel";
 import styles from "./InspectorPanel.module.css";
@@ -20,7 +21,7 @@ const SUBS: { id: Sub; label: string }[] = [
 /** 樣式分頁: four sub-tabs (quick/custom/fancy/position) for the currently selected text item. */
 export function StyleTab({ clip, selection, playhead, dispatch, addTextItem }: TabProps) {
   const [sub, setSub] = useState<Sub>("quick");
-  const [newText, setNewText] = useState("新文字");
+  const [newText, setNewText] = useState("");
   // Style picked before the item exists — only overrides, so this stays a Partial<TextStyle>
   // and addTextItem passes it straight through to the reducer's DEFAULT_TEXT_STYLE merge (see
   // editorReducer's addItem). The controls below render it merged with the defaults so every
@@ -39,24 +40,29 @@ export function StyleTab({ clip, selection, playhead, dispatch, addTextItem }: T
       <>
         <div className={styles.section}>
           <div className={styles.sectionTitle}>新增文字</div>
-          <input className={styles.textInput} type="text" value={newText} onChange={(e) => setNewText(e.target.value)} />
-          <div className={styles.empty}>還沒有選取文字，先在下面挑好花字模板與樣式再新增，或到「逐字稿」分頁選取既有文字來調整樣式。</div>
+          <input
+            className={styles.textInput}
+            type="text"
+            value={newText}
+            placeholder="新文字"
+            onChange={(e) => setNewText(e.target.value)}
+          />
         </div>
-        <TemplatePicker templateId={previewStyle.templateId} onChange={(templateId) => patchNewStyle({ templateId })} />
-        <TextStyleFields style={previewStyle} onChange={patchNewStyle} />
         <div className={styles.section}>
           <button
             type="button"
             className={styles.applyBtn}
             onClick={() => {
               addTextItem(newText.trim() || "新文字", playhead, newStyle);
-              setNewText("新文字");
+              setNewText("");
               setNewStyle({});
             }}
           >
             新增到目前播放頭
           </button>
         </div>
+        <TemplatePicker templateId={previewStyle.templateId} onChange={(templateId) => patchNewStyle({ templateId })} />
+        <TextStyleFields style={previewStyle} onChange={patchNewStyle} />
       </>
     );
   }
@@ -79,13 +85,19 @@ export function StyleTab({ clip, selection, playhead, dispatch, addTextItem }: T
 
       {sub === "quick" && <QuickStyle trackId={trackId} item={textItem} dispatch={dispatch} />}
       {sub === "custom" && (
-        <TextStyleFields style={textItem.style} onChange={(patch) => dispatch({ type: "setTextStyle", sel, patch })} />
+        <>
+          <StyleHeader trackId={trackId} item={textItem} dispatch={dispatch} onRangeChange={() => {}} />
+          <TextStyleFields style={textItem.style} onChange={(patch) => dispatch({ type: "setTextStyle", sel, patch })} />
+        </>
       )}
       {sub === "fancy" && (
-        <TemplatePicker
-          templateId={textItem.style.templateId}
-          onChange={(templateId) => dispatch({ type: "setTextStyle", sel, patch: { templateId } })}
-        />
+        <>
+          <StyleHeader trackId={trackId} item={textItem} dispatch={dispatch} onRangeChange={() => {}} />
+          <TemplatePicker
+            templateId={textItem.style.templateId}
+            onChange={(templateId) => dispatch({ type: "setTextStyle", sel, patch: { templateId } })}
+          />
+        </>
       )}
       {sub === "pos" && (
         <div className={styles.section}>
