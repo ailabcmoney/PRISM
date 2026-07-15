@@ -6,7 +6,7 @@ resource "aws_lightsail_instance" "prism" {
   name              = "prism-backend"
   availability_zone = var.az
   blueprint_id      = "ubuntu_22_04"
-  bundle_id         = "large_3_0" # 8 GB RAM / 2 vCPU / 160 GB SSD
+  bundle_id         = "c_4xlarge_1_0" # 32 GB RAM / 16 vCPU / 1280 GB SSD
   key_pair_name     = aws_lightsail_key_pair.prism.name
   user_data         = file("${path.module}/user_data.sh")
 }
