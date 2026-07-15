@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Streamer } from "../../types";
 import { useStreamers } from "../../data/useBrowse";
 import { Avatar } from "../../components/Avatar";
+import { avatarUrl } from "../../lib/api";
 import styles from "./StreamerList.module.css";
 
 type Props = { selectedId: string | null; onSelect: (s: Streamer) => void };
@@ -30,7 +31,7 @@ export function StreamerList({ selectedId, onSelect }: Props) {
             className={`${styles.card} ${selectedId === s.id ? styles.active : ""}`}
             onClick={() => onSelect(s)}
           >
-            <Avatar size={40} />
+            <Avatar size={40} src={avatarUrl(s.id)} />
             <div className={styles.meta}>
               <div className={styles.name}>
                 {s.name}

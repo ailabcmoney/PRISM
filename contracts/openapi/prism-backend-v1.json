@@ -42,6 +42,20 @@
         "title": "Body_create_session_api_sessions_post",
         "type": "object"
       },
+      "Body_upload_avatar_api_streamers__streamer_id__avatar_post": {
+        "properties": {
+          "image": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Image",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "title": "Body_upload_avatar_api_streamers__streamer_id__avatar_post",
+        "type": "object"
+      },
       "Catalogs": {
         "properties": {
           "filters": {
@@ -1891,6 +1905,101 @@
           }
         },
         "summary": "Put Streamer",
+        "tags": [
+          "streamers"
+        ]
+      }
+    },
+    "/api/streamers/{streamer_id}/avatar": {
+      "get": {
+        "operationId": "get_avatar_api_streamers__streamer_id__avatar_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "streamer_id",
+            "required": true,
+            "schema": {
+              "title": "Streamer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Avatar",
+        "tags": [
+          "streamers"
+        ]
+      },
+      "post": {
+        "description": "後台上傳主播頭貼（internal，比照其餘端點不 gate 認證）。原樣存 blob，\n靠 <img> sniff 顯示（與 poster 同套路）。",
+        "operationId": "upload_avatar_api_streamers__streamer_id__avatar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "streamer_id",
+            "required": true,
+            "schema": {
+              "title": "Streamer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_avatar_api_streamers__streamer_id__avatar_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Upload Avatar Api Streamers  Streamer Id  Avatar Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Avatar",
         "tags": [
           "streamers"
         ]

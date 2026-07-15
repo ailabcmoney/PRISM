@@ -27,3 +27,33 @@ def test_put_streamer_upserts_metadata(api):
     assert body["id"] == "3654414"
     assert body["contract"] == "簽約" and body["rookie"] is True and body["skills"] == ["雜談"]
     assert repo.list_streamers()[0].contract == "簽約"  # 真的落 DB
+
+
+def test_avatar_upload_and_serve(api):
+    client, repo, _ = api
+    repo.upsert_streamer("1200115", "黃韋綸")
+    img = b"\xff\xd8\xff\xd9"
+    r = client.post(
+        "/api/streamers/1200115/avatar",
+        files={"image": ("a.jpg", img, "image/jpeg")},
+    )
+    assert r.status_code == 200
+    got = client.get("/api/streamers/1200115/avatar")
+    assert got.status_code == 200
+    assert got.headers["content-type"] == "image/jpeg"
+    assert got.content == img
+
+
+def test_avatar_upload_unknown_streamer_is_404(api):
+    client, *_ = api
+    r = client.post(
+        "/api/streamers/nope/avatar",
+        files={"image": ("a.jpg", b"x", "image/jpeg")},
+    )
+    assert r.status_code == 404
+
+
+def test_avatar_404_before_upload(api):
+    client, repo, _ = api
+    repo.upsert_streamer("1200115", "黃韋綸")
+    assert client.get("/api/streamers/1200115/avatar").status_code == 404

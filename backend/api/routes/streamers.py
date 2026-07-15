@@ -1,7 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException
+from pathlib import Path
+import shutil
+import tempfile
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
-from backend.api.deps import get_repo
+from backend.api.deps import get_repo, get_storage
+from backend.store.blobs import Storage
 from backend.store.models import Session, Streamer
 from backend.store.repo import Repo
 
@@ -40,3 +46,32 @@ def put_streamer(
         streamer_id, body.contract, body.rookie, body.skills, name=body.name
     )
     return next(s for s in repo.list_streamers() if s.id == streamer_id)
+
+
+@router.post("/streamers/{streamer_id}/avatar")
+def upload_avatar(
+    streamer_id: str,
+    image: UploadFile = File(...),
+    repo: Repo = Depends(get_repo),
+    storage: Storage = Depends(get_storage),
+) -> dict[str, str]:
+    """後台上傳主播頭貼（internal，比照其餘端點不 gate 認證）。原樣存 blob，
+    靠 <img> sniff 顯示（與 poster 同套路）。"""
+    if not any(s.id == streamer_id for s in repo.list_streamers()):
+        raise HTTPException(status_code=404, detail="streamer 不存在")
+    with tempfile.NamedTemporaryFile(suffix=".jpg") as tmp:
+        shutil.copyfileobj(image.file, tmp)
+        tmp.flush()
+        storage.put(f"avatars/{streamer_id}.jpg", Path(tmp.name))
+    return {"status": "uploaded"}
+
+
+@router.get("/streamers/{streamer_id}/avatar")
+def get_avatar(streamer_id: str, storage: Storage = Depends(get_storage)) -> Response:
+    key = f"avatars/{streamer_id}.jpg"
+    if not storage.exists(key):
+        raise HTTPException(status_code=404, detail="尚無頭貼")
+    url = storage.presigned_url(key)
+    if url is not None:
+        return RedirectResponse(url)
+    return FileResponse(storage.local_path(key), media_type="image/jpeg")
