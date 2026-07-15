@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Clip } from "../../../types";
 import {
+  activeAngles,
   getAiTemplates,
   suggestAngles,
   generateAngle,
@@ -64,6 +65,36 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
       .catch(() => alive.current && setAiNote("模板清單載入失敗"));
   }, []);
 
+  // 頁面載入時恢復「還在排隊/生成中」的切角卡——job 是持久的，離開頁面不會消失，
+  // 只是之前的前端 state 沒了。payload 裡就是切角 metadata，接回輪詢即可。
+  useEffect(() => {
+    let cancelled = false;
+    activeAngles(sessionId)
+      .then(({ jobs }) => {
+        if (cancelled || !alive.current || !jobs.length) return;
+        seenNames.current = [...seenNames.current, ...jobs.map((j) => j.angle.name)];
+        setProposals(jobs.map((j) => j.angle));
+        setAngleStates(
+          Object.fromEntries(
+            jobs.map((j) => [
+              j.angle.id,
+              {
+                phase: "generating" as const,
+                note: j.status === "queued" ? "排隊中…" : j.detail || "生成中…",
+                pct: Math.round((j.progress ?? 0) * 100),
+              },
+            ]),
+          ),
+        );
+        jobs.forEach((j) => void pollJob(j.angle, j.jobId));
+      })
+      .catch(() => {}); // 恢復失敗不擋頁面（下一次按按鈕照常運作）
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId]);
+
   // 按一次 = 提案 3 個切角並「全部直接開始生成」。卡片是進度卡不是選項卡；
   // worker 一次跑一支 job，三支會依序完成（卡片一張一張亮）。
   async function onSuggest() {
@@ -87,6 +118,17 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
   async function generateOne(a: AngleSuggestion) {
     try {
       const { jobId } = await generateAngle(sessionId, a);
+      await pollJob(a, jobId);
+    } catch (e) {
+      console.error(e);
+      if (alive.current) {
+        setAngleStates((s) => ({ ...s, [a.id]: { phase: "failed", note: "生成失敗，請重試" } }));
+      }
+    }
+  }
+
+  async function pollJob(a: AngleSuggestion, jobId: string) {
+    try {
       for (;;) {
         const job = await getJSON<{ status: string; warnings: string[]; progress: number; detail: string }>(
           `/api/jobs/${jobId}`,

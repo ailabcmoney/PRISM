@@ -208,3 +208,22 @@ def test_angle_job_roundtrips_payload(repo):
     job = repo.claim_next_job()
     assert job.kind == "angle"
     assert job.payload == payload
+
+
+def test_active_angle_jobs_lists_queued_and_running_only(repo):
+    repo.upsert_streamer("3654414", "村莊妮")
+    repo.create_session(_session_row())
+    payload = {"id": "angle-a", "name": "名場面", "brief": "b", "style": "hype",
+               "template_id": "highlight-burn"}
+    repo.create_angle_job("aj1", "sess1", payload)
+    repo.create_angle_job("aj2", "sess1", {**payload, "id": "angle-b", "name": "玩梗"})
+    repo.create_angle_job("aj3", "sess1", {**payload, "id": "angle-c", "name": "已完成"})
+    repo.claim_next_job()          # aj1 → running
+    claimed = repo.claim_next_job()  # aj2 → running
+    repo.finish_job("aj3", warnings=[])  # 完成的不該出現
+    assert claimed is not None
+
+    active = repo.active_angle_jobs("sess1")
+    assert [j.id for j in active] == ["aj1", "aj2"]
+    assert active[0].payload["name"] == "名場面"
+    assert {j.status for j in active} <= {"queued", "running"}

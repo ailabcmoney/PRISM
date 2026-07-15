@@ -272,6 +272,16 @@ class Repo:
                 (id, session_id, Jsonb(payload), now, now),
             )
 
+    def active_angle_jobs(self, session_id: str) -> list[Job]:
+        """該場還在排隊/生成中的 angle job——前端重新載入頁面時恢復進度卡用。"""
+        with self.pool.connection() as conn:
+            rows = conn.execute(
+                "SELECT * FROM jobs WHERE session_id=%s AND kind='angle'"
+                " AND status IN ('queued','running') ORDER BY created_at",
+                (session_id,),
+            ).fetchall()
+        return [self._job(r) for r in rows]
+
     def _job(self, r) -> Job:
         return Job(
             id=r["id"],

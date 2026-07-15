@@ -62,3 +62,14 @@ export const generateAngle = (sessionId: string, a: AngleSuggestion) =>
 
 export const restyleClip = (clipId: string, templateId: string, clip: Clip) =>
   postJSON<{ clip: Clip; warnings: string[] }>(`/api/clips/${clipId}/restyle`, { templateId, clip });
+
+export type ActiveAngleJob = {
+  jobId: string;
+  status: string;
+  progress: number;
+  detail: string;
+  angle: AngleSuggestion;
+};
+
+export const activeAngles = (sessionId: string) =>
+  getJSON<{ jobs: ActiveAngleJob[] }>(`/api/sessions/${sessionId}/angles/active`);

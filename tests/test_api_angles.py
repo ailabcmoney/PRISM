@@ -65,3 +65,27 @@ def test_generate_validates(api, create_session):
                        json={"angle": bad_tpl}).status_code == 422
     assert client.post("/api/sessions/ghost/angles/generate",
                        json={"angle": ANGLE_JSON}).status_code == 404
+
+
+def test_active_angles_restores_metadata(api, create_session):
+    client, repo, sid = _session_with_transcript(api, create_session)
+    resp = client.post(f"/api/sessions/{sid}/angles/generate", json={"angle": ANGLE_JSON})
+    job_id = resp.json()["jobId"]
+
+    resp = client.get(f"/api/sessions/{sid}/angles/active")
+    assert resp.status_code == 200
+    jobs = resp.json()["jobs"]
+    assert len(jobs) == 1
+    j = jobs[0]
+    assert j["jobId"] == job_id and j["status"] == "queued"
+    assert j["angle"] == {"id": "angle-abc123", "name": "名場面", "brief": "挑高光",
+                          "style": "hype", "templateId": "highlight-burn",
+                          "templateName": "高光・熱血燃"}
+
+    repo.finish_job(job_id, warnings=[])
+    assert client.get(f"/api/sessions/{sid}/angles/active").json()["jobs"] == []
+
+
+def test_active_angles_404_for_missing_session(api):
+    client, _repo, _worker = api
+    assert client.get("/api/sessions/ghost/angles/active").status_code == 404
