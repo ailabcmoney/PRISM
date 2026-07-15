@@ -39,3 +39,42 @@ def fill_template(html: str, text: str) -> str:
 def fancy_cache_path(cache_dir: Path, template_id: str, text: str) -> Path:
     h = hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
     return cache_dir / f"{template_id}-{h}.mov"
+
+
+def render_fancy_title(template_dir: Path, text: str, out_path: Path, *, fps: int = FANCY_FPS) -> Path:
+    """複製模板→temp、填字、npx render → png-seq、ffmpeg qtrle → alpha MOV。失敗丟例外。"""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
+        work = Path(td) / "proj"
+        shutil.copytree(template_dir, work)
+        idx = work / "index.html"
+        idx.write_text(fill_template(idx.read_text(encoding="utf-8"), text), encoding="utf-8")
+        frames = work / "frames"
+        subprocess.run(
+            ["npx", "--yes", HYPERFRAMES_VERSION, "render", ".",
+             "-q", "draft", "--format", "png-sequence", "-o", str(frames)],
+            cwd=str(work), check=True, capture_output=True,
+        )
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-framerate", str(fps), "-start_number", "1",
+             "-i", str(frames / "frame_%06d.png"), "-c:v", "qtrle", str(out_path.resolve())],
+            check=True, capture_output=True,
+        )
+    return out_path
+
+
+def make_fancy_renderer(settings: Settings) -> FancyRenderer:
+    """(template_id, text) → 快取 MOV 路徑；未命中就 render 並存快取；任何失敗回 None。"""
+    def render(template_id: str, text: str) -> Path | None:
+        out = fancy_cache_path(settings.fancy_cache_dir, template_id, text)
+        if out.exists():
+            return out
+        template_dir = resolve_template_dir(template_id)
+        if template_dir is None:
+            return None
+        try:
+            return render_fancy_title(template_dir, text, out)
+        except (subprocess.CalledProcessError, OSError):
+            return None
+
+    return render
