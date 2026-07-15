@@ -1,6 +1,70 @@
 {
   "components": {
     "schemas": {
+      "AiTemplateOut": {
+        "properties": {
+          "angles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Angles",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "tagline": {
+            "title": "Tagline",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "tagline",
+          "angles"
+        ],
+        "title": "AiTemplateOut",
+        "type": "object"
+      },
+      "AngleIn": {
+        "properties": {
+          "brief": {
+            "title": "Brief",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "style": {
+            "title": "Style",
+            "type": "string"
+          },
+          "templateId": {
+            "title": "Templateid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "brief",
+          "style",
+          "templateId"
+        ],
+        "title": "AngleIn",
+        "type": "object"
+      },
       "Body_create_session_api_sessions_post": {
         "properties": {
           "log": {
@@ -284,6 +348,18 @@
         "title": "FilterItem",
         "type": "object"
       },
+      "GenerateBody": {
+        "properties": {
+          "angle": {
+            "$ref": "#/components/schemas/AngleIn"
+          }
+        },
+        "required": [
+          "angle"
+        ],
+        "title": "GenerateBody",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -327,10 +403,23 @@
           "kind": {
             "enum": [
               "process",
-              "render"
+              "render",
+              "angle"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "payload": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payload"
           },
           "progress": {
             "default": 0.0,
@@ -367,6 +456,25 @@
           "status"
         ],
         "title": "Job",
+        "type": "object"
+      },
+      "RestyleBody": {
+        "properties": {
+          "clip": {
+            "additionalProperties": true,
+            "title": "Clip",
+            "type": "object"
+          },
+          "templateId": {
+            "title": "Templateid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "templateId",
+          "clip"
+        ],
+        "title": "RestyleBody",
         "type": "object"
       },
       "Sentence": {
@@ -599,6 +707,20 @@
           }
         },
         "title": "StreamerMeta",
+        "type": "object"
+      },
+      "SuggestBody": {
+        "properties": {
+          "exclude": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Exclude",
+            "type": "array"
+          }
+        },
+        "title": "SuggestBody",
         "type": "object"
       },
       "TextItem": {
@@ -1212,6 +1334,31 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/ai-templates": {
+      "get": {
+        "operationId": "get_ai_templates_api_ai_templates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiTemplateOut"
+                  },
+                  "title": "Response Get Ai Templates Api Ai Templates Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Ai Templates",
+        "tags": [
+          "ai-templates"
+        ]
+      }
+    },
     "/api/catalogs": {
       "get": {
         "description": "剪輯台的四個素材目錄。前端用它取代 web/src/mock/assets.ts。",
@@ -1371,6 +1518,61 @@
           }
         },
         "summary": "Start Render",
+        "tags": [
+          "clips"
+        ]
+      }
+    },
+    "/api/clips/{clip_id}/restyle": {
+      "post": {
+        "description": "依 dcut 模板重包裝「前端當前 clip」（可能剛剪過未存，所以吃 body 不讀 DB）。\n不落 DB——落地交給前端既有的 30s 自動存/播放前存檔；前端把回傳 clip 推進 undo 歷史。",
+        "operationId": "restyle_clip_api_clips__clip_id__restyle_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestyleBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Restyle Clip Api Clips  Clip Id  Restyle Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restyle Clip",
         "tags": [
           "clips"
         ]
@@ -1562,6 +1764,125 @@
           }
         },
         "summary": "Get Session",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/angles/generate": {
+      "post": {
+        "description": "第二段：把選定的切角丟進 angle job（append 新片，不清舊片）。",
+        "operationId": "generate_angle_api_sessions__session_id__angles_generate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Generate Angle Api Sessions  Session Id  Angles Generate Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generate Angle",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/angles/suggest": {
+      "post": {
+        "description": "兩段式生成的第一段：同步回 3 個切角提案（名稱＋選段原因＋推薦模板）。",
+        "operationId": "suggest_angles_api_sessions__session_id__angles_suggest_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SuggestBody"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Suggest Angles Api Sessions  Session Id  Angles Suggest Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Suggest Angles",
         "tags": [
           "sessions"
         ]
