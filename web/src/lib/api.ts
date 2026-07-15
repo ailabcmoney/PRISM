@@ -28,3 +28,5 @@ export const sourceUrl = (sessionId: string) => `/api/sessions/${sessionId}/sour
 export const posterUrl = (sessionId: string) => `/api/sessions/${sessionId}/poster`;
 
 export const clipPosterUrl = (clipId: string) => `/api/clips/${clipId}/poster`;
+
+export const avatarUrl = (streamerId: string) => `/api/streamers/${streamerId}/avatar`;
