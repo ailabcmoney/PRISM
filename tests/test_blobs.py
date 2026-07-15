@@ -78,3 +78,31 @@ def test_make_storage_selects_s3_when_bucket_set(tmp_path: Path):
     with mock_aws():
         store = make_storage(Settings(data_dir=tmp_path, blob_bucket=_BUCKET))
     assert isinstance(store, S3Storage)
+
+
+def test_put_accepts_content_type(tmp_path):
+    from backend.store.blobs import LocalStorage
+    src = tmp_path / "a.jpg"
+    src.write_bytes(b"x")
+    st = LocalStorage(tmp_path / "root")
+    st.put("k/a.jpg", src, content_type="image/jpeg")  # Local 忽略、不炸
+    assert st.exists("k/a.jpg")
+
+
+def test_s3_put_passes_content_type(monkeypatch, tmp_path):
+    from backend.store.blobs import S3Storage
+    src = tmp_path / "v.mp4"
+    src.write_bytes(b"x")
+    calls = {}
+
+    class _Client:
+        def upload_file(self, filename, bucket, key, ExtraArgs=None):
+            calls["extra"] = ExtraArgs
+
+    st = S3Storage.__new__(S3Storage)
+    st.bucket = "b"
+    st.client = _Client()
+    st.put("k/v.mp4", src, content_type="video/mp4")
+    assert calls["extra"] == {"ContentType": "video/mp4"}
+    st.put("k/v.mp4", src)
+    assert calls["extra"] is None

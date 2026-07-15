@@ -20,7 +20,7 @@ from botocore.exceptions import ClientError
 
 @runtime_checkable
 class Storage(Protocol):
-    def put(self, key: str, local_path: Path) -> None: ...
+    def put(self, key: str, local_path: Path, content_type: str | None = None) -> None: ...
     def materialize(self, key: str) -> AbstractContextManager[Path]: ...
     def presigned_url(self, key: str, expires: int = 3600) -> str | None: ...
     def local_path(self, key: str) -> Path | None: ...
@@ -37,8 +37,8 @@ class LocalStorage:
     def _p(self, key: str) -> Path:
         return self.root / key
 
-    def put(self, key: str, local_path: Path) -> None:
-        dest = self._p(key)
+    def put(self, key: str, local_path: Path, content_type: str | None = None) -> None:
+        dest = self._p(key)  # content_type：檔案系統無此概念，忽略
         dest.parent.mkdir(parents=True, exist_ok=True)
         if Path(local_path).resolve() != dest.resolve():
             shutil.copyfile(local_path, dest)
@@ -67,8 +67,9 @@ class S3Storage:
         self.bucket = bucket
         self.client = boto3.client("s3", region_name=region)
 
-    def put(self, key: str, local_path: Path) -> None:
-        self.client.upload_file(str(local_path), self.bucket, key)
+    def put(self, key: str, local_path: Path, content_type: str | None = None) -> None:
+        extra = {"ContentType": content_type} if content_type else None
+        self.client.upload_file(str(local_path), self.bucket, key, ExtraArgs=extra)
 
     @contextmanager
     def materialize(self, key: str) -> Iterator[Path]:

@@ -52,4 +52,4 @@ def make_poster(
     with tempfile.TemporaryDirectory() as td:
         out = Path(td) / "poster.jpg"
         extract_poster(video, out, at)
-        storage.put(key, out)
+        storage.put(key, out, content_type="image/jpeg")
