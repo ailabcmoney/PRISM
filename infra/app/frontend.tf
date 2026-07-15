@@ -64,6 +64,14 @@ resource "aws_cloudfront_distribution" "app" {
     allowed_methods        = ["GET", "HEAD", "OPTIONS"]
     cached_methods         = ["GET", "HEAD"]
     cache_policy_id        = local.cache_optimized
+
+    # SPA 深路由（/editor/… 重整）改寫回 index.html。只掛在 default behavior：
+    # /api/* 與 /renders/* 的錯誤語意不能動（下載按鈕探測、hash render 404 回退都靠它）。
+    # 不用 custom_error_response——那是全 distribution 生效，會把 API 404 變成 200 首頁。
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.spa_rewrite.arn
+    }
   }
 
   ordered_cache_behavior {
@@ -131,4 +139,22 @@ resource "aws_s3_bucket_policy" "data" {
       Condition = { StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.app.arn } }
     }]
   })
+}
+
+# SPA 路由改寫：無副檔名的路徑（/editor/…、/export/…）一律回 index.html，
+# 讓 React Router 接手。帶「.」的路徑（/assets/index-*.js、favicon）原樣放行。
+resource "aws_cloudfront_function" "spa_rewrite" {
+  name    = "prism-spa-rewrite"
+  runtime = "cloudfront-js-2.0"
+  publish = true
+  comment = "SPA deep-route refresh -> index.html"
+  code    = <<-EOT
+    function handler(event) {
+      var request = event.request;
+      if (!request.uri.includes('.')) {
+        request.uri = '/index.html';
+      }
+      return request;
+    }
+  EOT
 }
