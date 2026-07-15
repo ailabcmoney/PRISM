@@ -46,3 +46,33 @@ def test_get_single_session(api, create_session):
 def test_get_unknown_session_is_404(api):
     client, *_ = api
     assert client.get("/api/sessions/nope").status_code == 404
+
+
+def test_transcript_endpoint_returns_sentences(api, create_session):
+    client, repo, _ = api
+    sid = create_session(client, with_log=False).json()["sessionId"]
+    # 直接種一份 session-scoped 逐字稿 blob（模擬 process 已跑過）
+    from backend.asr.cache import save_session_transcript
+    from backend.asr.models import AnnotatedTranscript, TranscriptSegment
+
+    save_session_transcript(
+        client.app.state.storage,
+        sid,
+        AnnotatedTranscript(
+            segments=[TranscriptSegment(start=5.0, end=8.0, speaker="主播", text="大家晚安")]
+        ),
+    )
+    r = client.get(f"/api/sessions/{sid}/transcript")
+    assert r.status_code == 200
+    assert r.json() == [{"start": 5.0, "end": 8.0, "text": "大家晚安"}]  # 丟棄 speaker
+
+
+def test_transcript_endpoint_empty_before_process(api, create_session):
+    client, *_ = api
+    sid = create_session(client, with_log=False).json()["sessionId"]
+    assert client.get(f"/api/sessions/{sid}/transcript").json() == []
+
+
+def test_transcript_endpoint_unknown_session_is_404(api):
+    client, *_ = api
+    assert client.get("/api/sessions/nope/transcript").status_code == 404

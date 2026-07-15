@@ -13,8 +13,10 @@ import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse, Response
+from pydantic import BaseModel
 
 from backend.api.deps import get_repo, get_storage, get_worker
+from backend.asr.cache import load_session_transcript
 from backend.ingest.chat_log import AutoDetectChatLogReader, ChatLogFormatError
 from backend.jobs.worker import JobWorker
 from backend.store.blobs import Storage
@@ -150,3 +152,23 @@ def get_session(session_id: str, repo: Repo = Depends(get_repo)) -> Session:
         gift_count=row.gift_count,
         highlight_count=row.highlight_count,
     )
+
+
+class Sentence(BaseModel):
+    start: float
+    end: float
+    text: str
+
+
+@router.get("/{session_id}/transcript", response_model=list[Sentence])
+def get_transcript(
+    session_id: str,
+    repo: Repo = Depends(get_repo),
+    storage: Storage = Depends(get_storage),
+) -> list[Sentence]:
+    if repo.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="session 不存在")
+    transcript = load_session_transcript(storage, session_id)
+    if transcript is None:  # 尚未跑過 process
+        return []
+    return [Sentence(start=s.start, end=s.end, text=s.text) for s in transcript.segments]
