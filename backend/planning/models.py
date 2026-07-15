@@ -19,6 +19,26 @@ class OverlayCue(BaseModel):
     duration: float = 2.0
 
 
+class FancyCue(BaseModel):
+    """漂浮花字：畫面中央蹦出的大字花招（跟字幕的 highlight 上色不同）。"""
+
+    t: float  # 相對成品開頭的秒數（成品時間）
+    text: str  # 2~6 字短爆點詞
+    family: Literal[
+        "baofxiao",
+        "baochong",
+        "biaoti",
+        "chaofeng",
+        "ganga",
+        "jingxia",
+        "jinju",
+        "ktv",
+        "retie",
+        "xuannian",
+    ]
+    duration: float = 1.8
+
+
 class ClipPlan(BaseModel):
     """Director 的導演腳本，經 parse_style_plan 驗證後的產物。
 
@@ -34,6 +54,7 @@ class ClipPlan(BaseModel):
     reason: str
     highlight_words: list[str] = []
     overlay_cues: list[OverlayCue] = []
+    fancy_cues: list[FancyCue] = []
     source_window: CandidateWindow
 
     @property
