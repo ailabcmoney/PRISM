@@ -12,7 +12,7 @@ prompt 與 LLM 往返在 backend/llm/agents/director.py；本模組只留無副�
 from __future__ import annotations
 
 from backend.asr.models import AnnotatedTranscript
-from backend.planning.models import ClipPlan, ClipSegment, OverlayCue
+from backend.planning.models import ClipPlan, ClipSegment, FancyCue, OverlayCue
 from backend.signals.models import CandidateWindow
 
 CONTEXT_PAD = 60.0  # 給 LLM 看候選視窗前後各 60 秒的上下文
@@ -132,6 +132,21 @@ def parse_style_plan(
             continue
         if cue.asset in asset_ids and 0 <= cue.t < total:
             cues.append(cue)
+
+    _FANCY_FAMILIES = {
+        "baofxiao", "baochong", "biaoti", "chaofeng", "ganga",
+        "jingxia", "jinju", "ktv", "retie", "xuannian",
+    }
+    fancies: list[FancyCue] = []
+    for c in (result.get("fancy_cues") or [])[:6]:
+        try:
+            text = str(c["text"]).strip()
+            fam = str(c["family"]).strip()
+            t = float(c["t"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        if text and fam in _FANCY_FAMILIES and 0 <= t < total:
+            fancies.append(FancyCue(t=round(t, 1), text=text[:12], family=fam))
     return ClipPlan(
         clip_id=clip_id,
         segments=merged,
@@ -146,5 +161,6 @@ def parse_style_plan(
         reason=str(result.get("reason", "")),
         highlight_words=words,
         overlay_cues=cues,
+        fancy_cues=fancies,
         source_window=source_window,
     )

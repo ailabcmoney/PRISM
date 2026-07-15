@@ -175,3 +175,83 @@ def test_fancy_cue_defaults_duration():
 def test_clip_plan_defaults_fancy_cues_empty():
     plan = parse_style_plan(_plan(), TRANSCRIPT, 48.0, "c1", WINDOW, ASSETS)
     assert plan.fancy_cues == []
+
+
+def test_fancy_cues_are_parsed_and_kept():
+    plan = parse_style_plan(
+        _plan(
+            fancy_cues=[
+                {"t": 2.0, "text": "暴衝", "family": "baochong"},
+                {"t": 5.0, "text": "笑死", "family": "baofxiao"},
+            ]
+        ),
+        TRANSCRIPT,
+        48.0,
+        "c1",
+        WINDOW,
+        ASSETS,
+    )
+    assert [(f.text, f.family) for f in plan.fancy_cues] == [
+        ("暴衝", "baochong"),
+        ("笑死", "baofxiao"),
+    ]
+
+
+def test_fancy_cue_with_bad_family_is_dropped():
+    plan = parse_style_plan(
+        _plan(
+            fancy_cues=[
+                {"t": 2.0, "text": "暴衝", "family": "baochong"},
+                {"t": 3.0, "text": "亂填", "family": "not-a-family"},
+            ]
+        ),
+        TRANSCRIPT,
+        48.0,
+        "c1",
+        WINDOW,
+        ASSETS,
+    )
+    assert [f.family for f in plan.fancy_cues] == ["baochong"]
+
+
+def test_fancy_cue_outside_the_finished_timeline_is_dropped():
+    plan = parse_style_plan(
+        _plan(
+            segments=[{"start": 5.0, "end": 40.0}],
+            fancy_cues=[{"t": 999.0, "text": "暴衝", "family": "baochong"}],
+        ),
+        TRANSCRIPT,
+        48.0,
+        "c1",
+        WINDOW,
+        ASSETS,
+    )
+    assert plan.fancy_cues == []
+
+
+def test_fancy_cue_with_empty_text_is_dropped():
+    plan = parse_style_plan(
+        _plan(fancy_cues=[{"t": 2.0, "text": "   ", "family": "baochong"}]),
+        TRANSCRIPT,
+        48.0,
+        "c1",
+        WINDOW,
+        ASSETS,
+    )
+    assert plan.fancy_cues == []
+
+
+def test_fancy_cues_capped_at_six():
+    plan = parse_style_plan(
+        _plan(
+            fancy_cues=[
+                {"t": float(i), "text": f"詞{i}", "family": "baofxiao"} for i in range(10)
+            ]
+        ),
+        TRANSCRIPT,
+        48.0,
+        "c1",
+        WINDOW,
+        ASSETS,
+    )
+    assert len(plan.fancy_cues) == 6
