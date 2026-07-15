@@ -16,6 +16,35 @@ os.environ.setdefault("TESTCONTAINERS_RYUK_DISABLED", "true")
 _FIX = Path(__file__).parent / "fixtures"
 
 
+@pytest.fixture(scope="session")
+def postgres_url():
+    """One ephemeral Postgres for the whole test session."""
+    from testcontainers.postgres import PostgresContainer
+
+    with PostgresContainer("postgres:16-alpine") as pg:
+        yield pg.get_connection_url(driver=None)
+
+
+@pytest.fixture
+def pool(postgres_url):
+    """A fresh pool with schema applied and all tables truncated for each test."""
+    from backend.store.db import init_schema, make_pool
+
+    p = make_pool(postgres_url)
+    init_schema(p)
+    with p.connection() as conn:
+        conn.execute("TRUNCATE streamers, sessions, clips, jobs CASCADE")
+    yield p
+    p.close()
+
+
+@pytest.fixture
+def repo(pool):
+    from backend.store.repo import Repo
+
+    return Repo(pool)
+
+
 @pytest.fixture
 def client() -> TestClient:
     """給 catalogs 測試用。不進 with，所以 lifespan（worker + db）不會被觸發，

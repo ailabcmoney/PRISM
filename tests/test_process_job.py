@@ -7,7 +7,6 @@ from backend.asr.models import AnnotatedTranscript
 from backend.config import Settings
 from backend.jobs.process import make_process_handler
 from backend.llm.client import FakeLLM
-from backend.store.db import init_schema
 from backend.store.repo import Repo, SessionRow
 
 FIXTURE = Path(__file__).parent / "fixtures" / "transcript_sample.json"
@@ -21,10 +20,9 @@ class _ExplodingASR:
 
 
 @pytest.fixture
-def ctx(tmp_path: Path):
+def ctx(tmp_path: Path, pool):
     settings = Settings(data_dir=tmp_path)
-    init_schema(settings.db_path)
-    repo = Repo(settings.db_path)
+    repo = Repo(pool)
     repo.upsert_streamer("3654414", "村莊妮")
     video = tmp_path / "v.mp4"
     video.write_bytes(b"fake-video")

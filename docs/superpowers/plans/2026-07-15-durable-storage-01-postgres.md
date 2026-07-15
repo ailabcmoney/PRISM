@@ -41,6 +41,10 @@ Postgres instance is a separate Terraform resource, decoupled from the compute i
   in `.github/workflows/deploy.yml`. Commits are local until we explicitly deploy.
 - `psycopg[binary]` ships a self-contained libpq wheel — no system package or Dockerfile
   change needed.
+- **Vendored assets (worktree gotcha):** `assets/` is gitignored / vendored out-of-git, so a
+  fresh worktree lacks it and the process-job tests fail with `assets/index.json` not found —
+  unrelated to this migration. Provision it once per worktree:
+  `cp -R <main-checkout>/assets/. assets/` (gitignored, never committed).
 
 ---
 

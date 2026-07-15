@@ -1,13 +1,15 @@
-"""所有 CRUD 集中在一個 Repo。每個方法開一條短連線 —— thread-safe 最單純的做法。"""
+"""所有 CRUD 集中在一個 Repo。連線由 psycopg_pool 管理：每個方法從 pool 借一條連線，
+交易區塊（with self.pool.connection()）結束時自動 commit、出錯自動 rollback。"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
-from pathlib import Path
 
-from backend.store.db import connect
+from psycopg.types.json import Jsonb
+from psycopg_pool import ConnectionPool
+
 from backend.store.models import Job, Session, Streamer
 
 
@@ -30,8 +32,8 @@ class SessionRow:
 
 
 class Repo:
-    def __init__(self, db_path: Path) -> None:
-        self.db_path = db_path
+    def __init__(self, pool: ConnectionPool) -> None:
+        self.pool = pool
 
     # ── streamers ────────────────────────────────────────────
     def upsert_streamer(
@@ -43,50 +45,35 @@ class Repo:
         rookie: bool = False,
         skills: list[str] | None = None,
     ) -> None:
-        conn = connect(self.db_path)
-        try:
+        with self.pool.connection() as conn:
             conn.execute(
                 "INSERT INTO streamers (id, name, contract, rookie, skills, created_at)"
-                " VALUES (?,?,?,?,?,?)"
-                " ON CONFLICT(id) DO UPDATE SET name=excluded.name",
-                (
-                    id,
-                    name,
-                    contract,
-                    int(rookie),
-                    json.dumps(skills or [], ensure_ascii=False),
-                    _now(),
-                ),
+                " VALUES (%s,%s,%s,%s,%s,%s)"
+                " ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name",
+                (id, name, contract, rookie, Jsonb(skills or []), _now()),
             )
-            conn.commit()
-        finally:
-            conn.close()
 
     def list_streamers(self) -> list[Streamer]:
-        conn = connect(self.db_path)
-        try:
+        with self.pool.connection() as conn:
             rows = conn.execute("SELECT * FROM streamers ORDER BY created_at").fetchall()
-        finally:
-            conn.close()
         return [
             Streamer(
                 id=r["id"],
                 name=r["name"],
                 contract=r["contract"],
-                rookie=bool(r["rookie"]),
-                skills=json.loads(r["skills"]),
+                rookie=r["rookie"],
+                skills=r["skills"],
             )
             for r in rows
         ]
 
     # ── sessions ─────────────────────────────────────────────
     def create_session(self, s: SessionRow) -> None:
-        conn = connect(self.db_path)
-        try:
+        with self.pool.connection() as conn:
             conn.execute(
                 "INSERT INTO sessions (id, streamer_id, title, duration_sec, comment_count,"
                 " gift_count, highlight_count, video_path, log_path, created_at)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?)",
+                " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                 (
                     s.id,
                     s.streamer_id,
@@ -100,16 +87,10 @@ class Repo:
                     s.created_at,
                 ),
             )
-            conn.commit()
-        finally:
-            conn.close()
 
     def get_session(self, id: str) -> SessionRow | None:
-        conn = connect(self.db_path)
-        try:
-            r = conn.execute("SELECT * FROM sessions WHERE id=?", (id,)).fetchone()
-        finally:
-            conn.close()
+        with self.pool.connection() as conn:
+            r = conn.execute("SELECT * FROM sessions WHERE id=%s", (id,)).fetchone()
         if r is None:
             return None
         return SessionRow(
@@ -126,14 +107,11 @@ class Repo:
         )
 
     def list_sessions(self, streamer_id: str) -> list[Session]:
-        conn = connect(self.db_path)
-        try:
+        with self.pool.connection() as conn:
             rows = conn.execute(
-                "SELECT * FROM sessions WHERE streamer_id=? ORDER BY created_at DESC",
+                "SELECT * FROM sessions WHERE streamer_id=%s ORDER BY created_at DESC",
                 (streamer_id,),
             ).fetchall()
-        finally:
-            conn.close()
         return [
             Session(
                 id=r["id"],
@@ -148,12 +126,8 @@ class Repo:
         ]
 
     def set_session_duration(self, id: str, duration_sec: float) -> None:
-        conn = connect(self.db_path)
-        try:
-            conn.execute("UPDATE sessions SET duration_sec=? WHERE id=?", (duration_sec, id))
-            conn.commit()
-        finally:
-            conn.close()
+        with self.pool.connection() as conn:
+            conn.execute("UPDATE sessions SET duration_sec=%s WHERE id=%s", (duration_sec, id))
 
     def set_session_counts(
         self,
@@ -164,193 +138,138 @@ class Repo:
     ) -> None:
         sets, vals = [], []
         if highlight_count is not None:
-            sets.append("highlight_count=?")
+            sets.append("highlight_count=%s")
             vals.append(highlight_count)
         if comment_count is not None:
-            sets.append("comment_count=?")
+            sets.append("comment_count=%s")
             vals.append(comment_count)
         if not sets:
             return
         vals.append(id)
-        conn = connect(self.db_path)
-        try:
-            conn.execute(f"UPDATE sessions SET {', '.join(sets)} WHERE id=?", vals)
-            conn.commit()
-        finally:
-            conn.close()
+        with self.pool.connection() as conn:
+            conn.execute(f"UPDATE sessions SET {', '.join(sets)} WHERE id=%s", vals)
 
     # ── clips ────────────────────────────────────────────────
     def save_clip(self, id: str, session_id: str, data_json: str) -> None:
         now = _now()
-        conn = connect(self.db_path)
-        try:
+        with self.pool.connection() as conn:
             conn.execute(
                 "INSERT INTO clips (id, session_id, data, created_at, updated_at)"
-                " VALUES (?,?,?,?,?)"
-                " ON CONFLICT(id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at",
-                (id, session_id, data_json, now, now),
+                " VALUES (%s,%s,%s,%s,%s)"
+                " ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data,"
+                " updated_at = EXCLUDED.updated_at",
+                (id, session_id, Jsonb(json.loads(data_json)), now, now),
             )
-            conn.commit()
-        finally:
-            conn.close()
 
     def get_clips(self, session_id: str) -> list[dict]:
-        conn = connect(self.db_path)
-        try:
+        with self.pool.connection() as conn:
             rows = conn.execute(
-                "SELECT data FROM clips WHERE session_id=? ORDER BY created_at", (session_id,)
+                "SELECT data FROM clips WHERE session_id=%s ORDER BY created_at", (session_id,)
             ).fetchall()
-        finally:
-            conn.close()
-        return [json.loads(r["data"]) for r in rows]
+        return [r["data"] for r in rows]
 
     def update_clip(self, id: str, data_json: str) -> bool:
-        conn = connect(self.db_path)
-        try:
+        with self.pool.connection() as conn:
             cur = conn.execute(
-                "UPDATE clips SET data=?, updated_at=? WHERE id=?", (data_json, _now(), id)
+                "UPDATE clips SET data=%s, updated_at=%s WHERE id=%s",
+                (Jsonb(json.loads(data_json)), _now(), id),
             )
-            conn.commit()
             return cur.rowcount > 0
-        finally:
-            conn.close()
 
     def clip_session(self, id: str) -> str | None:
-        conn = connect(self.db_path)
-        try:
-            r = conn.execute("SELECT session_id FROM clips WHERE id=?", (id,)).fetchone()
-        finally:
-            conn.close()
+        with self.pool.connection() as conn:
+            r = conn.execute("SELECT session_id FROM clips WHERE id=%s", (id,)).fetchone()
         return r["session_id"] if r else None
 
     def get_clip(self, clip_id: str) -> dict | None:
-        conn = connect(self.db_path)
-        try:
-            r = conn.execute("SELECT data FROM clips WHERE id=?", (clip_id,)).fetchone()
-        finally:
-            conn.close()
-        return json.loads(r["data"]) if r else None
+        with self.pool.connection() as conn:
+            r = conn.execute("SELECT data FROM clips WHERE id=%s", (clip_id,)).fetchone()
+        return r["data"] if r else None
 
     def clear_clips(self, session_id: str) -> None:
         """重跑 process job 前清掉舊 clip，避免重複堆疊。"""
-        conn = connect(self.db_path)
-        try:
-            conn.execute("DELETE FROM clips WHERE session_id=?", (session_id,))
-            conn.commit()
-        finally:
-            conn.close()
+        with self.pool.connection() as conn:
+            conn.execute("DELETE FROM clips WHERE session_id=%s", (session_id,))
 
     # ── jobs ─────────────────────────────────────────────────
     def create_job(self, id: str, session_id: str, kind: str) -> None:
         now = _now()
-        conn = connect(self.db_path)
-        try:
+        with self.pool.connection() as conn:
             conn.execute(
                 "INSERT INTO jobs (id, session_id, kind, status, created_at, updated_at)"
-                " VALUES (?,?,?,'queued',?,?)",
+                " VALUES (%s,%s,%s,'queued',%s,%s)",
                 (id, session_id, kind, now, now),
             )
-            conn.commit()
-        finally:
-            conn.close()
 
     def create_render_job(self, id: str, session_id: str, clip_id: str) -> None:
         now = _now()
-        conn = connect(self.db_path)
-        try:
+        with self.pool.connection() as conn:
             conn.execute(
                 "INSERT INTO jobs (id, session_id, clip_id, kind, status, created_at, updated_at)"
-                " VALUES (?,?,?,'render','queued',?,?)",
+                " VALUES (%s,%s,%s,'render','queued',%s,%s)",
                 (id, session_id, clip_id, now, now),
             )
-            conn.commit()
-        finally:
-            conn.close()
 
     def _job(self, r) -> Job:
-        keys = r.keys()
         return Job(
             id=r["id"],
             session_id=r["session_id"],
             kind=r["kind"],
             status=r["status"],
-            clip_id=r["clip_id"] if "clip_id" in keys else None,
+            clip_id=r["clip_id"],
             progress=r["progress"],
             detail=r["detail"],
             error=r["error"],
-            warnings=json.loads(r["warnings"]),
+            warnings=r["warnings"],
         )
 
     def get_job(self, id: str) -> Job | None:
-        conn = connect(self.db_path)
-        try:
-            r = conn.execute("SELECT * FROM jobs WHERE id=?", (id,)).fetchone()
-        finally:
-            conn.close()
+        with self.pool.connection() as conn:
+            r = conn.execute("SELECT * FROM jobs WHERE id=%s", (id,)).fetchone()
         return self._job(r) if r else None
 
     def claim_next_job(self) -> Job | None:
-        """把最舊的 queued job 原子地標成 running 並回傳。BEGIN IMMEDIATE 鎖住寫入，
-        兩個 worker（理論上只有一個）不會搶到同一支。"""
-        conn = connect(self.db_path)
-        try:
-            conn.execute("BEGIN IMMEDIATE")
+        """把最舊的 queued job 原子地標成 running 並回傳。FOR UPDATE SKIP LOCKED 讓多個
+        worker（理論上只有一個）不會搶到同一支，也不會互相阻塞。"""
+        with self.pool.connection() as conn:
             r = conn.execute(
-                "SELECT * FROM jobs WHERE status='queued' ORDER BY created_at LIMIT 1"
+                "SELECT * FROM jobs WHERE status='queued' ORDER BY created_at"
+                " FOR UPDATE SKIP LOCKED LIMIT 1"
             ).fetchone()
             if r is None:
-                conn.commit()
                 return None
             conn.execute(
-                "UPDATE jobs SET status='running', updated_at=? WHERE id=?", (_now(), r["id"])
+                "UPDATE jobs SET status='running', updated_at=%s WHERE id=%s", (_now(), r["id"])
             )
-            conn.commit()
             claimed_id = r["id"]
-        finally:
-            conn.close()
         return self.get_job(claimed_id)
 
     def set_job_progress(self, id: str, progress: float, detail: str = "") -> None:
-        conn = connect(self.db_path)
-        try:
+        with self.pool.connection() as conn:
             conn.execute(
-                "UPDATE jobs SET progress=?, detail=?, updated_at=? WHERE id=?",
+                "UPDATE jobs SET progress=%s, detail=%s, updated_at=%s WHERE id=%s",
                 (round(progress, 3), detail, _now(), id),
             )
-            conn.commit()
-        finally:
-            conn.close()
 
     def finish_job(self, id: str, *, warnings: list[str] | None = None) -> None:
-        conn = connect(self.db_path)
-        try:
+        with self.pool.connection() as conn:
             conn.execute(
-                "UPDATE jobs SET status='done', progress=1.0, warnings=?, updated_at=? WHERE id=?",
-                (json.dumps(warnings or [], ensure_ascii=False), _now(), id),
+                "UPDATE jobs SET status='done', progress=1.0, warnings=%s, updated_at=%s"
+                " WHERE id=%s",
+                (Jsonb(warnings or []), _now(), id),
             )
-            conn.commit()
-        finally:
-            conn.close()
 
     def fail_job(self, id: str, error: str) -> None:
-        conn = connect(self.db_path)
-        try:
+        with self.pool.connection() as conn:
             conn.execute(
-                "UPDATE jobs SET status='error', error=?, updated_at=? WHERE id=?",
+                "UPDATE jobs SET status='error', error=%s, updated_at=%s WHERE id=%s",
                 (error[:2000], _now(), id),
             )
-            conn.commit()
-        finally:
-            conn.close()
 
     def reset_running_jobs(self) -> int:
         """啟動復原：上次被砍在 running 的 job 重設回 queued。"""
-        conn = connect(self.db_path)
-        try:
+        with self.pool.connection() as conn:
             cur = conn.execute(
-                "UPDATE jobs SET status='queued', updated_at=? WHERE status='running'", (_now(),)
+                "UPDATE jobs SET status='queued', updated_at=%s WHERE status='running'", (_now(),)
             )
-            conn.commit()
             return cur.rowcount
-        finally:
-            conn.close()
