@@ -14,13 +14,17 @@ import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from backend.api.deps import get_repo, get_storage, get_worker
 from backend.asr.cache import load_session_transcript
+from backend.catalog.ai_templates import get_ai_template, load_ai_templates
 from backend.ingest.chat_log import AutoDetectChatLogReader, ChatLogFormatError
 from backend.ingest.events import AudienceEventKind
+from backend.jobs.angle import chat_events, hotspot_lines
 from backend.jobs.worker import JobWorker
+from backend.llm.agents.angle_scout import AngleScout
+from backend.planning.angles import STYLES
 from backend.store.blobs import Storage
 from backend.store.models import Session
 from backend.store.repo import Repo, SessionRow
@@ -233,3 +237,72 @@ def get_comments(
                 )
             )
     return out
+
+
+class SuggestBody(BaseModel):
+    exclude: list[str] = []
+
+
+class AngleIn(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str
+    name: str
+    brief: str
+    style: str
+    template_id: str = Field(alias="templateId")
+
+
+class GenerateBody(BaseModel):
+    angle: AngleIn
+
+
+@router.post("/{session_id}/angles/suggest")
+def suggest_angles(
+    session_id: str,
+    body: SuggestBody | None = None,
+    repo: Repo = Depends(get_repo),
+    storage: Storage = Depends(get_storage),
+) -> dict:
+    """兩段式生成的第一段：同步回 3 個切角提案（名稱＋選段原因＋推薦模板）。"""
+    session = repo.get_session(session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="session 不存在")
+    transcript = load_session_transcript(storage, session_id)
+    if transcript is None:
+        raise HTTPException(status_code=409, detail="逐字稿尚未就緒，請先完成處理")
+    exclude = set((body.exclude if body else []) or [])
+    existing = [c.get("title", "") for c in repo.get_clips(session_id)]
+    hotspots = hotspot_lines(chat_events(session, storage), session.duration_sec)
+    angles = AngleScout().suggest(
+        transcript, session.duration_sec, existing, hotspots, exclude
+    )
+    names = {t.id: t.name for t in load_ai_templates()}
+    return {
+        "angles": [
+            {"id": a.id, "name": a.name, "brief": a.brief, "style": a.style,
+             "templateId": a.template_id, "templateName": names.get(a.template_id, "")}
+            for a in angles
+        ]
+    }
+
+
+@router.post("/{session_id}/angles/generate", status_code=202)
+def generate_angle(
+    session_id: str,
+    body: GenerateBody,
+    repo: Repo = Depends(get_repo),
+) -> dict[str, str]:
+    """第二段：把選定的切角丟進 angle job（append 新片，不清舊片）。"""
+    if repo.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="session 不存在")
+    a = body.angle
+    if a.style not in STYLES:
+        raise HTTPException(status_code=422, detail=f"style 不合法：{a.style}")
+    if get_ai_template(a.template_id) is None:
+        raise HTTPException(status_code=422, detail=f"模板不存在：{a.template_id}")
+    if not a.name.strip() or not a.brief.strip():
+        raise HTTPException(status_code=422, detail="name/brief 不可為空")
+    job_id = uuid.uuid4().hex
+    repo.create_angle_job(job_id, session_id, a.model_dump())
+    return {"jobId": job_id}
