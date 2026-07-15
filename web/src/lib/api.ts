@@ -22,3 +22,5 @@ export const postJSON = <T>(path: string, body?: unknown) =>
   req<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
 export const videoUrl = (clipId: string) => `/api/clips/${clipId}/video`;
+
+export const sourceUrl = (sessionId: string) => `/api/sessions/${sessionId}/source`;

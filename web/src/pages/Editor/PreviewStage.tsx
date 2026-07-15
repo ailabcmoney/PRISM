@@ -1,11 +1,12 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from "react";
 import type { Clip, Selection, StickerItem, TextItem, TextSpan, TextStyle, Track, VfxItem } from "../../types";
-import { activeFilter, itemsAt } from "./state/derive";
+import { activeFilter, itemsAt, sourceTimeAt } from "./state/derive";
 import type { EditorAction } from "./state/editorReducer";
 import { useCatalogs } from "../../data/catalogs";
 import { AssetThumb } from "../../components/AssetThumb";
 import { VideoPlaceholder } from "../../components/VideoPlaceholder";
+import { sourceUrl } from "../../lib/api";
 import { ASSET_MIME, type AssetDrag } from "./timeline/TrackLane";
 import styles from "./PreviewStage.module.css";
 
@@ -118,6 +119,26 @@ export function PreviewStage({
   const filterItem = activeFilter(clip, playhead);
   const filter = filterItem ? findFilter(filterItem.filterId) : undefined;
 
+  // 真原片預覽（seek-follow）：<video> 播來源直播原檔,依 playhead 映射回原片時間 seek。
+  const videoElRef = useRef<HTMLVideoElement>(null);
+  const [videoFailed, setVideoFailed] = useState(false);
+  useEffect(() => {
+    setVideoFailed(false);
+  }, [clip.sessionId]);
+  const showVideo = Boolean(clip.sessionId) && !videoFailed;
+  const sourceTime = showVideo ? sourceTimeAt(clip, playhead) : undefined;
+  useEffect(() => {
+    const v = videoElRef.current;
+    if (!v || sourceTime === undefined) return;
+    if (Math.abs(v.currentTime - sourceTime) > 0.05) {
+      try {
+        v.currentTime = sourceTime;
+      } catch {
+        /* metadata 尚未載入,onLoadedMetadata 會補 */
+      }
+    }
+  }, [sourceTime]);
+
   const hits = itemsAt(clip, playhead);
   const textHits = hits.filter((h): h is { track: Track; item: TextItem } => h.item.kind === "text");
   const stickerHits = hits.filter((h): h is { track: Track; item: StickerItem } => h.item.kind === "sticker");
@@ -213,13 +234,33 @@ export function PreviewStage({
           ref={canvasRef}
           style={{ width: DESIGN_W, height: DESIGN_H, transform: `scale(${scale})` }}
         >
-          <VideoPlaceholder
-            ratio="fill"
-            showPlay={false}
-            className={styles.surface}
-            filter={filter?.cssFilter}
-            tint={filter?.tint}
-          />
+          {showVideo ? (
+            <div className={styles.surface}>
+              <video
+                ref={videoElRef}
+                className={styles.video}
+                src={sourceUrl(clip.sessionId)}
+                muted
+                playsInline
+                preload="auto"
+                style={{ filter: filter?.cssFilter }}
+                onLoadedMetadata={() => {
+                  const v = videoElRef.current;
+                  if (v && sourceTime !== undefined) v.currentTime = sourceTime;
+                }}
+                onError={() => setVideoFailed(true)}
+              />
+              {filter?.tint && <div className={styles.videoTint} style={{ background: filter.tint }} />}
+            </div>
+          ) : (
+            <VideoPlaceholder
+              ratio="fill"
+              showPlay={false}
+              className={styles.surface}
+              filter={filter?.cssFilter}
+              tint={filter?.tint}
+            />
+          )}
 
           <div className={styles.overlays}>
             <div className={styles.vignette} />
