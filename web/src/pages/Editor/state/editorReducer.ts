@@ -37,8 +37,10 @@ export type EditorAction =
   | { type: "setTextPosition"; sel: Selection; x: number; y: number }
   | { type: "addSpan"; sel: Selection; span: TextSpan }
   | { type: "clearSpans"; sel: Selection }
-  | { type: "applyStyleToTrack"; trackId: string; style: TextStyle }
-  | { type: "applyPositionToTrack"; trackId: string; x: number; y: number }
+  // Copies the whole selected text item's style + position (x/y) onto every text item on the
+  // track — every 樣式 sub-tab's "套用到整軌" button dispatches this, regardless of which
+  // sub-tab's fields the user was just looking at.
+  | { type: "applyStyleToTrack"; trackId: string; style: TextStyle; x: number; y: number }
   // sticker / vfx / filter
   | { type: "setStickerPosition"; sel: Selection; x: number; y: number }
   | { type: "setStickerScale"; sel: Selection; scale: number }
@@ -368,17 +370,12 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
         tracks: clip.tracks.map((tr) =>
           tr.id !== action.trackId
             ? tr
-            : { ...tr, items: tr.items.map((i) => (isText(i) ? { ...i, style: { ...action.style } } : i)) },
-        ),
-      };
-
-    case "applyPositionToTrack":
-      return {
-        ...clip,
-        tracks: clip.tracks.map((tr) =>
-          tr.id !== action.trackId
-            ? tr
-            : { ...tr, items: tr.items.map((i) => (isText(i) ? { ...i, x: action.x, y: action.y } : i)) },
+            : {
+                ...tr,
+                items: tr.items.map((i) =>
+                  isText(i) ? { ...i, style: { ...action.style }, x: action.x, y: action.y } : i,
+                ),
+              },
         ),
       };
 

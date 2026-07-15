@@ -92,7 +92,7 @@ export function QuickStyle({ trackId, item, dispatch }: Props) {
         <button
           type="button"
           className={styles.applyBtn}
-          onClick={() => dispatch({ type: "applyStyleToTrack", trackId, style: item.style })}
+          onClick={() => dispatch({ type: "applyStyleToTrack", trackId, style: item.style, x: item.x, y: item.y })}
         >
           套用到整軌
         </button>

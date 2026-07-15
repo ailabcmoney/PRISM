@@ -89,7 +89,7 @@ export function StyleTab({ clip, selection, playhead, dispatch, addTextItem }: T
           <StyleHeader trackId={trackId} item={textItem} dispatch={dispatch} onRangeChange={() => {}} />
           <TextStyleFields style={textItem.style} onChange={(patch) => dispatch({ type: "setTextStyle", sel, patch })} />
           <div className={styles.section}>
-            <button type="button" className={styles.applyBtn} onClick={() => dispatch({ type: "applyStyleToTrack", trackId, style: textItem.style })}>
+            <button type="button" className={styles.applyBtn} onClick={() => dispatch({ type: "applyStyleToTrack", trackId, style: textItem.style, x: textItem.x, y: textItem.y })}>
               套用到整軌
             </button>
           </div>
@@ -103,7 +103,7 @@ export function StyleTab({ clip, selection, playhead, dispatch, addTextItem }: T
             onChange={(templateId) => dispatch({ type: "setTextStyle", sel, patch: { templateId } })}
           />
           <div className={styles.section}>
-            <button type="button" className={styles.applyBtn} onClick={() => dispatch({ type: "applyStyleToTrack", trackId, style: textItem.style })}>
+            <button type="button" className={styles.applyBtn} onClick={() => dispatch({ type: "applyStyleToTrack", trackId, style: textItem.style, x: textItem.x, y: textItem.y })}>
               套用到整軌
             </button>
           </div>
@@ -119,7 +119,7 @@ export function StyleTab({ clip, selection, playhead, dispatch, addTextItem }: T
             <div className={styles.sliderHead}><span>垂直 y</span><b>{textItem.y}</b></div>
             <input type="range" min={0} max={100} value={textItem.y} onChange={(e) => dispatch({ type: "setTextPosition", sel, x: textItem.x, y: Number(e.target.value) })} />
           </div>
-          <button type="button" className={styles.applyBtn} onClick={() => dispatch({ type: "applyPositionToTrack", trackId, x: textItem.x, y: textItem.y })}>
+          <button type="button" className={styles.applyBtn} onClick={() => dispatch({ type: "applyStyleToTrack", trackId, style: textItem.style, x: textItem.x, y: textItem.y })}>
             套用到整軌
           </button>
         </div>
