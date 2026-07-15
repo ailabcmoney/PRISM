@@ -30,6 +30,7 @@ locals {
   # AWS-managed cache / origin-request policy IDs (verified via list-*-policies)
   cache_disabled  = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad" # CachingDisabled
   cache_optimized = "658327ea-f89d-4fab-a63d-7e88639e58f6" # CachingOptimized
+  cache_origin_cc = "83da9c7e-98b4-4e11-a168-04f0df8e2c65" # UseOriginCacheControlHeaders
   origin_req_api  = "b689b0a8-53d0-40ab-baf2-68738e2966ac" # AllViewerExceptHostHeader (best for custom LB origin)
 }
 
@@ -74,6 +75,42 @@ resource "aws_cloudfront_distribution" "app" {
     }
   }
 
+  # 靜態縮圖（濾鏡/vfx/模板）：檔案只隨部署換，先於 /api/* 攔進邊緣快取，
+  # 每次進編輯台的幾十張縮圖請求不再打到 Lightsail。
+  ordered_cache_behavior {
+    path_pattern             = "/api/assets/*"
+    target_origin_id         = local.lb_origin_id
+    viewer_protocol_policy   = "redirect-to-https"
+    allowed_methods          = ["GET", "HEAD"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = local.cache_optimized
+    origin_request_policy_id = local.origin_req_api
+    compress                 = true
+  }
+
+  # 逐字稿/留言：內容在 process/上傳後不可變，但「尚未就緒」的空回應不能被快取住。
+  # 要不要快取交給後端的 Cache-Control 決定（no-store / public, max-age）。
+  ordered_cache_behavior {
+    path_pattern             = "/api/sessions/*/transcript"
+    target_origin_id         = local.lb_origin_id
+    viewer_protocol_policy   = "redirect-to-https"
+    allowed_methods          = ["GET", "HEAD"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = local.cache_origin_cc
+    origin_request_policy_id = local.origin_req_api
+    compress                 = true
+  }
+  ordered_cache_behavior {
+    path_pattern             = "/api/sessions/*/comments"
+    target_origin_id         = local.lb_origin_id
+    viewer_protocol_policy   = "redirect-to-https"
+    allowed_methods          = ["GET", "HEAD"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = local.cache_origin_cc
+    origin_request_policy_id = local.origin_req_api
+    compress                 = true
+  }
+
   ordered_cache_behavior {
     path_pattern             = "/api/*"
     target_origin_id         = local.lb_origin_id
@@ -95,11 +132,21 @@ resource "aws_cloudfront_distribution" "app" {
     cache_policy_id        = local.cache_optimized
   }
 
+  # 直播原檔：sessions/{id}/source.mp4 上傳後不可變 → 邊緣快取、免 invalidation。
+  # 編輯台預覽播放器直接播原檔逐段 seek，是全站最大的頻寬路徑；
+  # Range 請求由 CloudFront 分段快取。後端 /api/sessions/{id}/source 307 到這裡。
+  ordered_cache_behavior {
+    path_pattern           = "/sessions/*/source.mp4"
+    target_origin_id       = local.data_origin_id
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+    cache_policy_id        = local.cache_optimized
+  }
+
   # NOTE: no /assets/* behavior — Vite emits the SPA's own JS/CSS under /assets/,
   # so that path MUST fall through to the default behavior (S3 site bucket).
-  # The backend also mounts /assets (thumbnails/stickers) but the frontend is
-  # still mock and does not consume them yet; when it does, serve backend media
-  # under /api/... (already routed to the LB) or add a non-colliding path.
+  # Backend media (thumbnails) is served under /api/assets/* instead — cached above.
 
   restrictions {
     geo_restriction {
@@ -126,7 +173,8 @@ resource "aws_s3_bucket_policy" "site" {
   })
 }
 
-# Data bucket 只開 renders/* 前綴給 CloudFront（source 影片/transcript/poster 不經 CDN 曝露）。
+# Data bucket 只開 renders/* 與 sessions/*/source.mp4 給 CloudFront。
+# 同前綴下的 transcript.json / log.csv 與 posters/* 不經 CDN 曝露。
 resource "aws_s3_bucket_policy" "data" {
   bucket = aws_s3_bucket.data.id
   policy = jsonencode({
@@ -135,7 +183,10 @@ resource "aws_s3_bucket_policy" "data" {
       Effect    = "Allow"
       Principal = { Service = "cloudfront.amazonaws.com" }
       Action    = "s3:GetObject"
-      Resource  = "${aws_s3_bucket.data.arn}/renders/*"
+      Resource = [
+        "${aws_s3_bucket.data.arn}/renders/*",
+        "${aws_s3_bucket.data.arn}/sessions/*/source.mp4",
+      ]
       Condition = { StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.app.arn } }
     }]
   })
