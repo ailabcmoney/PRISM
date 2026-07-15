@@ -1,30 +1,55 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 8px;
+  gap: 4px;
+  padding: 0 6px;
   border-bottom: 1px solid var(--line-thin);
   font-size: 12px;
   color: var(--text-2);
   transition: opacity .12s;
+  white-space: nowrap;
 }
 /* Hidden tracks: preview skips them, but their data (and this row) stays. */
 .row.hidden { opacity: .45; }
+/* Currently being drag-reordered — see Timeline.tsx's trackDrag state. */
+.row.dragging { opacity: .4; }
 
 .icon { flex: none; line-height: 1; display: flex; color: var(--text-2); }
 
-.btns { display: flex; align-items: center; gap: 3px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+/* Reorder drag handle (Timeline.tsx wires the pointerdown). touch-action: none stops the
+   browser from starting its own scroll/pan gesture on touch instead of the drag. */
+.grip {
+  flex: none;
+  width: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--text-4);
+  cursor: grab;
+  touch-action: none;
+}
+.grip:hover { color: var(--text-2); }
+.grip:active { cursor: grabbing; }
+/* Video row has no grip (it never reorders) but keeps the same-width gap so its icon still
+   lines up with the reorderable rows below. */
+.gripSpacer { flex: none; width: 14px; }
+
+.btns { display: flex; align-items: center; gap: 2px; margin-left: auto; flex-wrap: nowrap; justify-content: flex-end; }
 
 .btn {
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
   color: var(--text-3);
-  padding: 3px 5px;
+  padding: 2px 4px;
   cursor: pointer;
   line-height: 1;
   display: flex;
   align-items: center;
+  flex: none;
 }
 .btn:hover { border-color: var(--border-control); color: var(--text); background: var(--card); }
 .btn.lockOn { color: var(--accent); }

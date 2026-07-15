@@ -6,11 +6,12 @@ import type {
   TextItem,
   TextSpan,
   TextStyle,
+  Track,
   TrackItem,
   TrackKind,
   VfxItem,
 } from "../../../types";
-import { totalDur } from "./derive";
+import { neighborBounds, totalDur } from "./derive";
 
 export const MIN_DUR = 0.2;
 
@@ -36,7 +37,10 @@ export type EditorAction =
   | { type: "setTextPosition"; sel: Selection; x: number; y: number }
   | { type: "addSpan"; sel: Selection; span: TextSpan }
   | { type: "clearSpans"; sel: Selection }
-  | { type: "applyStyleToTrack"; trackId: string; style: TextStyle }
+  // Copies the whole selected text item's style + position (x/y) onto every text item on the
+  // track — every 樣式 sub-tab's "套用到整軌" button dispatches this, regardless of which
+  // sub-tab's fields the user was just looking at.
+  | { type: "applyStyleToTrack"; trackId: string; style: TextStyle; x: number; y: number }
   // sticker / vfx / filter
   | { type: "setStickerPosition"; sel: Selection; x: number; y: number }
   | { type: "setStickerScale"; sel: Selection; scale: number }
@@ -48,10 +52,11 @@ export type EditorAction =
   | { type: "setTransition"; segId: string; transition: string }
   | { type: "setCover"; at: number | null }
   // tracks
-  | { type: "addTrack"; kind: TrackKind }
+  | { type: "addTrack"; kind: TrackKind; afterTrackId?: string }
   | { type: "removeTrack"; trackId: string }
   | { type: "toggleTrackHidden"; trackId: string }
-  | { type: "toggleTrackLocked"; trackId: string };
+  | { type: "toggleTrackLocked"; trackId: string }
+  | { type: "reorderTrack"; trackId: string; toIndex: number };
 
 export const DEFAULT_TEXT_STYLE: TextStyle = {
   templateId: null,
@@ -63,7 +68,20 @@ export const DEFAULT_TEXT_STYLE: TextStyle = {
   shadow: true,
   align: "center",
   scale: 100,
+  bold: false,
+  italic: false,
+  strikethrough: false,
+  background: null,
 };
+
+/** The four subtitle presets shown as sample "A" swatches in the 快速 style tab. Each is a
+ * bundle of style-field overrides applied on click. */
+export const SUBTITLE_PRESETS: { id: string; label: string; patch: Partial<TextStyle> }[] = [
+  { id: "black-bg", label: "黑底白字", patch: { background: "#000000", color: "#ffffff", strokeWidth: 0 } },
+  { id: "white-bg", label: "白底黑字", patch: { background: "#ffffff", color: "#000000", strokeWidth: 0 } },
+  { id: "black-stroke", label: "黑邊白字", patch: { strokeColor: "#000000", strokeWidth: 3, color: "#ffffff", background: null } },
+  { id: "white-stroke", label: "白邊黑字", patch: { strokeColor: "#ffffff", strokeWidth: 3, color: "#000000", background: null } },
+];
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 
@@ -119,24 +137,35 @@ const isSticker = (i: TrackItem): i is StickerItem => i.kind === "sticker";
 const isVfx = (i: TrackItem): i is VfxItem => i.kind === "vfx";
 const isFilter = (i: TrackItem): i is FilterItem => i.kind === "filter";
 
-/** Shift one item's start/end by delta, clamped to [0, total]; length is preserved. */
-function shift<T extends { start: number; end: number }>(item: T, delta: number, total: number): T {
+/** Shift one item's start/end by delta, clamped to [0, total] and to its track neighbours; length
+ * is preserved. */
+function shiftItem<T extends { id: string; start: number; end: number }>(
+  track: Track,
+  item: T,
+  delta: number,
+  total: number,
+): T {
   const len = item.end - item.start;
-  const start = clamp(item.start + delta, 0, Math.max(0, total - len));
+  const { lo, hi } = neighborBounds(track, item.id);
+  const cap = Math.min(hi, total);
+  const start = Math.min(Math.max(item.start + delta, lo), Math.max(lo, cap - len));
   return { ...item, start, end: start + len };
 }
 
-/** Drag one edge of an item, clamped so it never gets shorter than MIN_DUR or leaves [0, total]. */
-function fitEdge<T extends { start: number; end: number }>(
+/** Drag one edge of an item, clamped so it never gets shorter than MIN_DUR, leaves [0, total], or
+ * overlaps its track neighbours. */
+function fitEdge<T extends { id: string; start: number; end: number }>(
+  track: Track,
   item: T,
   edge: "start" | "end",
   timeSec: number,
   total: number,
 ): T {
+  const { lo, hi } = neighborBounds(track, item.id);
   if (edge === "start") {
-    return { ...item, start: clamp(timeSec, 0, item.end - MIN_DUR) };
+    return { ...item, start: clamp(timeSec, lo, item.end - MIN_DUR) };
   }
-  return { ...item, end: clamp(timeSec, item.start + MIN_DUR, total) };
+  return { ...item, end: clamp(timeSec, item.start + MIN_DUR, Math.min(hi, total)) };
 }
 
 /** Update the item matched by `sel`, narrowed to kind `T`, inside its own track. Locked tracks are not special-cased here (see reducer notes). */
@@ -172,7 +201,7 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
           return {
             ...tr,
             items: tr.items.map((item) =>
-              targets.has(`${tr.id}:${item.id}`) ? shift(item, action.deltaSec, total) : item,
+              targets.has(`${tr.id}:${item.id}`) ? shiftItem(tr, item, action.deltaSec, total) : item,
             ),
           };
         }),
@@ -190,7 +219,7 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
           return {
             ...tr,
             items: tr.items.map((item) =>
-              item.id === itemId ? fitEdge(item, action.edge, action.timeSec, total) : item,
+              item.id === itemId ? fitEdge(tr, item, action.edge, action.timeSec, total) : item,
             ),
           };
         }),
@@ -341,7 +370,12 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
         tracks: clip.tracks.map((tr) =>
           tr.id !== action.trackId
             ? tr
-            : { ...tr, items: tr.items.map((i) => (isText(i) ? { ...i, style: { ...action.style } } : i)) },
+            : {
+                ...tr,
+                items: tr.items.map((i) =>
+                  isText(i) ? { ...i, style: { ...action.style }, x: action.x, y: action.y } : i,
+                ),
+              },
         ),
       };
 
@@ -408,7 +442,13 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
 
     case "addTrack": {
       const id = uid(`${clip.id}-tk-${action.kind}`, allIds(clip));
-      return { ...clip, tracks: [...clip.tracks, { id, kind: action.kind, hidden: false, locked: false, items: [] }] };
+      const newTrack = { id, kind: action.kind, hidden: false, locked: false, items: [] };
+      if (!action.afterTrackId) return { ...clip, tracks: [...clip.tracks, newTrack] };
+      const at = clip.tracks.findIndex((tr) => tr.id === action.afterTrackId);
+      if (at < 0) return { ...clip, tracks: [...clip.tracks, newTrack] };
+      const tracks = [...clip.tracks];
+      tracks.splice(at + 1, 0, newTrack);
+      return { ...clip, tracks };
     }
 
     case "removeTrack": {
@@ -424,5 +464,16 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
 
     case "toggleTrackLocked":
       return { ...clip, tracks: clip.tracks.map((tr) => (tr.id === action.trackId ? { ...tr, locked: !tr.locked } : tr)) };
+
+    case "reorderTrack": {
+      const from = clip.tracks.findIndex((t) => t.id === action.trackId);
+      if (from < 0) return clip;
+      const to = Math.min(Math.max(action.toIndex, 0), clip.tracks.length - 1);
+      if (to === from) return clip;
+      const tracks = [...clip.tracks];
+      const [moved] = tracks.splice(from, 1);
+      tracks.splice(to, 0, moved);
+      return { ...clip, tracks };
+    }
   }
 }

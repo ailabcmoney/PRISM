@@ -1,11 +1,12 @@
-import { useRef, useState } from "react";
-import type { ReactNode, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from "react";
-import type { Clip, Selection, StickerItem, TextItem, TextSpan, Track, VfxItem } from "../../types";
-import { activeFilter, itemsAt } from "./state/derive";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from "react";
+import type { Clip, Selection, StickerItem, TextItem, TextSpan, TextStyle, Track, VfxItem } from "../../types";
+import { activeFilter, itemsAt, sourceTimeAt } from "./state/derive";
 import type { EditorAction } from "./state/editorReducer";
 import { useCatalogs } from "../../data/catalogs";
 import { AssetThumb } from "../../components/AssetThumb";
 import { VideoPlaceholder } from "../../components/VideoPlaceholder";
+import { sourceUrl } from "../../lib/api";
 import { ASSET_MIME, type AssetDrag } from "./timeline/TrackLane";
 import styles from "./PreviewStage.module.css";
 
@@ -18,8 +19,6 @@ type Props = {
   selection?: Selection[];
   onSelect?: (sel: Selection[], additive: boolean) => void;
   dispatch?: (a: EditorAction) => void;
-  /** Renders the expand-to-fullscreen button in the top-right corner when provided. */
-  onExpand?: () => void;
   /** Asset-library drag (see timeline/TrackLane's ASSET_MIME) dropped onto the stage, with the
    * drop point as a percent of the frame's own box — same coordinate space as sticker x/y. */
   onDropAsset?: (payload: AssetDrag, xPct: number, yPct: number) => void;
@@ -29,29 +28,47 @@ type Dragging = { trackId: string; itemId: string; kind: "text" | "sticker" };
 
 const clampPct = (v: number) => Math.min(100, Math.max(0, v));
 
-/**
- * Split `text` into colored <span>s per `spans` (character index ranges) — the 重點字
- * (highlight) feature. Spans may arrive unsorted or reference ranges past the string end
- * (stale edits after the text itself changed), so every bound is clamped defensively.
- */
-function renderSpans(text: string, spans: TextSpan[]): ReactNode {
-  const sorted = [...spans].sort((a, b) => a.start - b.start);
+/** Fixed design canvas the whole preview is composed on (9:16); overlays and the filtered
+ * surface are laid out in this coordinate space, then the canvas is scaled as a unit to fit
+ * whatever real container it's rendered into (inline stage, fullscreen modal, export page). */
+const DESIGN_W = 405;
+const DESIGN_H = 720;
+
+/** Character-level CSS for a text run: base item style, optionally overridden by a span patch.
+ * Background is handled at the text-block level (one continuous box for the whole item), not
+ * per run, so runs never carry background/padding/borderRadius here. */
+function runCss(base: TextStyle, patch?: Partial<TextStyle>): CSSProperties {
+  const s = { ...base, ...(patch ?? {}) };
+  const deco = [s.strikethrough ? "line-through" : ""].filter(Boolean).join(" ");
+  return {
+    color: s.color,
+    fontWeight: s.bold ? 700 : 400,
+    fontStyle: s.italic ? "italic" : "normal",
+    textDecoration: deco || undefined,
+    WebkitTextStroke: s.strokeWidth > 0 ? `${s.strokeWidth}px ${s.strokeColor}` : undefined,
+    // Draw the stroke behind the fill so CJK glyph strokes aren't eaten by the outline.
+    paintOrder: "stroke",
+  };
+}
+
+/** Split `text` into runs per `spans` (character index ranges). Base runs use the item style;
+ * covered ranges layer the span's style patch on top. Defensive against unsorted / out-of-range /
+ * overlapping spans. */
+function renderSpans(text: string, spans: TextSpan[], base: TextStyle): ReactNode {
+  const sorted = [...spans]
+    .map((s) => ({ start: Math.max(0, Math.min(s.start, text.length)), length: Math.max(0, s.length), style: s.style }))
+    .sort((a, b) => a.start - b.start);
   const nodes: ReactNode[] = [];
   let cursor = 0;
   sorted.forEach((s, i) => {
-    const start = Math.max(cursor, Math.min(s.start, text.length));
-    const end = Math.max(start, Math.min(s.start + s.length, text.length));
-    if (start > cursor) nodes.push(<span key={`t${i}`}>{text.slice(cursor, start)}</span>);
-    if (end > start) {
-      nodes.push(
-        <span key={`s${i}`} style={{ color: s.color }}>
-          {text.slice(start, end)}
-        </span>,
-      );
-    }
+    const start = Math.max(cursor, s.start);
+    const end = Math.min(text.length, start + s.length);
+    if (start >= end) return;
+    if (start > cursor) nodes.push(<span key={`t${i}`} style={runCss(base)}>{text.slice(cursor, start)}</span>);
+    nodes.push(<span key={`s${i}`} style={runCss(base, s.style)}>{text.slice(start, end)}</span>);
     cursor = end;
   });
-  if (cursor < text.length) nodes.push(<span key="tail">{text.slice(cursor)}</span>);
+  if (cursor < text.length) nodes.push(<span key="tail" style={runCss(base)}>{text.slice(cursor)}</span>);
   return nodes;
 }
 
@@ -73,16 +90,54 @@ export function PreviewStage({
   selection = [],
   onSelect,
   dispatch,
-  onExpand,
   onDropAsset,
 }: Props) {
   const frameRef = useRef<HTMLDivElement>(null);
+  const fitRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<Dragging | null>(null);
   const [assetDragOver, setAssetDragOver] = useState(false);
   const { findFilter, findSticker, findTemplate, findVfx } = useCatalogs();
+  // Real width of the `.fit` container; the `.canvas` (fixed at DESIGN_W x DESIGN_H) is scaled
+  // by canvasW / DESIGN_W so every overlay's design-space px scales uniformly with it.
+  const [canvasW, setCanvasW] = useState(DESIGN_W);
+
+  useLayoutEffect(() => {
+    const el = fitRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w) setCanvasW(w);
+    });
+    ro.observe(el);
+    setCanvasW(el.clientWidth || DESIGN_W);
+    return () => ro.disconnect();
+  }, []);
+
+  const scale = canvasW / DESIGN_W;
 
   const filterItem = activeFilter(clip, playhead);
   const filter = filterItem ? findFilter(filterItem.filterId) : undefined;
+
+  // 真原片預覽（seek-follow）：<video> 播來源直播原檔,依 playhead 映射回原片時間 seek。
+  const videoElRef = useRef<HTMLVideoElement>(null);
+  const [videoFailed, setVideoFailed] = useState(false);
+  useEffect(() => {
+    setVideoFailed(false);
+  }, [clip.sessionId]);
+  const showVideo = Boolean(clip.sessionId) && !videoFailed;
+  const sourceTime = showVideo ? sourceTimeAt(clip, playhead) : undefined;
+  useEffect(() => {
+    const v = videoElRef.current;
+    if (!v || sourceTime === undefined) return;
+    if (Math.abs(v.currentTime - sourceTime) > 0.05) {
+      try {
+        v.currentTime = sourceTime;
+      } catch {
+        /* metadata 尚未載入,onLoadedMetadata 會補 */
+      }
+    }
+  }, [sourceTime]);
 
   const hits = itemsAt(clip, playhead);
   const textHits = hits.filter((h): h is { track: Track; item: TextItem } => h.item.kind === "text");
@@ -112,7 +167,9 @@ export function PreviewStage({
 
   function onDragMove(ev: ReactPointerEvent<HTMLDivElement>) {
     if (!interactive || !dragging || !dispatch) return;
-    const rect = frameRef.current?.getBoundingClientRect();
+    // Use the scaled `.canvas` box (not `.fit`/`.frame`) so x/y percentages stay correct
+    // regardless of the real container size — they're always relative to the canvas itself.
+    const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return;
     const x = clampPct(((ev.clientX - rect.left) / rect.width) * 100);
     const y = clampPct(((ev.clientY - rect.top) / rect.height) * 100);
@@ -157,7 +214,7 @@ export function PreviewStage({
     } catch {
       return;
     }
-    const rect = frameRef.current?.getBoundingClientRect();
+    const rect = canvasRef.current?.getBoundingClientRect();
     const x = rect ? clampPct(((ev.clientX - rect.left) / rect.width) * 100) : 50;
     const y = rect ? clampPct(((ev.clientY - rect.top) / rect.height) * 100) : 50;
     onDropAsset(payload, x, y);
@@ -171,111 +228,133 @@ export function PreviewStage({
       onDragLeave={onAssetDragLeave}
       onDrop={onAssetDrop}
     >
-      <VideoPlaceholder
-        ratio="fill"
-        showPlay={false}
-        className={styles.surface}
-        filter={filter?.cssFilter}
-        tint={filter?.tint}
-      />
-
-      <div className={styles.overlays}>
-        <div className={styles.vignette} />
-
-        {(onExpand || showCover) && (
-          <div className={styles.topRight}>
-            {onExpand && (
-              <button type="button" className={styles.expandBtn} title="放大預覽" onClick={onExpand}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M9 4H4v5" />
-                  <path d="M15 4h5v5" />
-                  <path d="M9 20H4v-5" />
-                  <path d="M15 20h5v-5" />
-                </svg>
-              </button>
-            )}
-            {showCover && <div className={styles.coverTag}>封面</div>}
-          </div>
-        )}
-
-        {textHits.map(({ track, item }) => {
-          const staticItem = !interactive || track.locked;
-          const selected = isSelected(track.id, item.id);
-          const isDraggingThis = interactive && dragging?.trackId === track.id && dragging?.itemId === item.id;
-          const template = item.style.templateId ? findTemplate(item.style.templateId) : undefined;
-          // Templated text gets a slightly bolder stroke on top of whatever the user picked,
-          // as a lightweight visual marker that a fancy-word template is applied.
-          const strokeWidth = item.style.strokeWidth + (item.style.templateId ? 1.5 : 0);
-          return (
-            <div
-              key={item.id}
-              className={[
-                styles.textBlock,
-                staticItem ? styles.locked : "",
-                isDraggingThis ? styles.dragging : "",
-                selected ? styles.selected : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              style={{
-                left: `${item.x}%`,
-                top: `${item.y}%`,
-                transform: `translate(-50%, -50%) scale(${item.style.scale / 100})`,
-                fontFamily: item.style.fontFamily,
-                fontSize: item.style.fontSize,
-                color: item.style.color,
-                textAlign: item.style.align,
-                WebkitTextStroke: strokeWidth > 0 ? `${strokeWidth}px ${item.style.strokeColor}` : undefined,
-                textShadow: item.style.shadow ? "0 2px 10px rgba(0,0,0,.7)" : undefined,
-              }}
-              title={template ? `套用模板：${template.name}` : undefined}
-              onPointerDown={(ev) => startDrag(ev, track, item.id, "text")}
-              onPointerMove={onDragMove}
-              onPointerUp={onDragEnd}
-            >
-              {renderSpans(item.text, item.spans)}
-            </div>
-          );
-        })}
-
-        {stickerHits.map(({ track, item }) => {
-          const staticItem = !interactive || track.locked;
-          const isDraggingThis = interactive && dragging?.trackId === track.id && dragging?.itemId === item.id;
-          const size = 64 * (item.scale / 100);
-          const selected = isSelected(track.id, item.id);
-          return (
-            <div
-              key={item.id}
-              className={[
-                styles.stickerWrap,
-                staticItem ? styles.locked : "",
-                isDraggingThis ? styles.dragging : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${size}px` }}
-              onPointerDown={(ev) => startDrag(ev, track, item.id, "sticker")}
-              onPointerMove={onDragMove}
-              onPointerUp={onDragEnd}
-            >
-              <AssetThumb
-                label={findSticker(item.assetId)?.name ?? item.assetId}
-                thumbnailUrl={findSticker(item.assetId)?.thumbnailUrl}
-                selected={selected}
+      <div className={styles.fit} ref={fitRef}>
+        <div
+          className={styles.canvas}
+          ref={canvasRef}
+          style={{ width: DESIGN_W, height: DESIGN_H, transform: `scale(${scale})` }}
+        >
+          {showVideo ? (
+            <div className={styles.surface}>
+              <video
+                ref={videoElRef}
+                className={styles.video}
+                src={sourceUrl(clip.sessionId)}
+                muted
+                playsInline
+                preload="auto"
+                style={{ filter: filter?.cssFilter }}
+                onLoadedMetadata={() => {
+                  const v = videoElRef.current;
+                  if (v && sourceTime !== undefined) v.currentTime = sourceTime;
+                }}
+                onError={() => setVideoFailed(true)}
               />
+              {filter?.tint && <div className={styles.videoTint} style={{ background: filter.tint }} />}
             </div>
-          );
-        })}
+          ) : (
+            <VideoPlaceholder
+              ratio="fill"
+              showPlay={false}
+              className={styles.surface}
+              filter={filter?.cssFilter}
+              tint={filter?.tint}
+            />
+          )}
 
-        {vfxHits.length > 0 && (
-          <div className={styles.vfxStack}>
-            {vfxHits.map(({ item }) => (
-              <div key={item.id} className={styles.vfxTag}>
-                {findVfx(item.effectId)?.name ?? item.effectId} · {item.intensity}
+          <div className={styles.overlays}>
+            <div className={styles.vignette} />
+
+            {showCover && (
+              <div className={styles.topRight}>
+                <div className={styles.coverTag}>封面</div>
               </div>
-            ))}
+            )}
+
+            {textHits.map(({ track, item }) => {
+              const staticItem = !interactive || track.locked;
+              const selected = isSelected(track.id, item.id);
+              const isDraggingThis = interactive && dragging?.trackId === track.id && dragging?.itemId === item.id;
+              const template = item.style.templateId ? findTemplate(item.style.templateId) : undefined;
+              // Templated text gets a slightly bolder stroke on top of whatever the user picked,
+              // as a lightweight visual marker that a fancy-word template is applied. Folded into
+              // the base style handed to renderSpans, since stroke is now a run-level (runCss) field.
+              const strokeWidth = item.style.strokeWidth + (item.style.templateId ? 1.5 : 0);
+              const baseStyle: TextStyle = { ...item.style, strokeWidth };
+              return (
+                <div
+                  key={item.id}
+                  className={[
+                    styles.textBlock,
+                    staticItem ? styles.locked : "",
+                    isDraggingThis ? styles.dragging : "",
+                    selected ? styles.selected : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  style={{
+                    left: `${item.x}%`,
+                    top: `${item.y}%`,
+                    transform: `translate(-50%, -50%) scale(${item.style.scale / 100})`,
+                    fontFamily: item.style.fontFamily,
+                    fontSize: item.style.fontSize,
+                    textAlign: item.style.align,
+                    fontWeight: item.style.bold ? 700 : 400,
+                    fontStyle: item.style.italic ? "italic" : "normal",
+                    textShadow: item.style.shadow ? "0 2px 10px rgba(0,0,0,.7)" : undefined,
+                    // One continuous background box for the whole text block, rather than a
+                    // per-run box — otherwise "black box behind white text" reads as one small
+                    // square per run instead of a single caption bar.
+                    background: item.style.background ?? undefined,
+                    padding: item.style.background ? "2px 8px" : undefined,
+                    borderRadius: item.style.background ? "6px" : undefined,
+                  }}
+                  title={template ? `套用模板：${template.name}` : undefined}
+                  onPointerDown={(ev) => startDrag(ev, track, item.id, "text")}
+                  onPointerMove={onDragMove}
+                  onPointerUp={onDragEnd}
+                >
+                  {renderSpans(item.text, item.spans, baseStyle)}
+                </div>
+              );
+            })}
+
+            {stickerHits.map(({ track, item }) => {
+              const staticItem = !interactive || track.locked;
+              const isDraggingThis = interactive && dragging?.trackId === track.id && dragging?.itemId === item.id;
+              const size = 64 * (item.scale / 100);
+              const selected = isSelected(track.id, item.id);
+              return (
+                <div
+                  key={item.id}
+                  className={[
+                    styles.stickerWrap,
+                    staticItem ? styles.locked : "",
+                    isDraggingThis ? styles.dragging : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${size}px` }}
+                  onPointerDown={(ev) => startDrag(ev, track, item.id, "sticker")}
+                  onPointerMove={onDragMove}
+                  onPointerUp={onDragEnd}
+                >
+                  <AssetThumb label={findSticker(item.assetId)?.name ?? item.assetId} selected={selected} />
+                </div>
+              );
+            })}
+
+            {vfxHits.length > 0 && (
+              <div className={styles.vfxStack}>
+                {vfxHits.map(({ item }) => (
+                  <div key={item.id} className={styles.vfxTag}>
+                    {findVfx(item.effectId)?.name ?? item.effectId} · {item.intensity}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

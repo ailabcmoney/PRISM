@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from "react";
+import { useMemo, useState, type DragEvent } from "react";
 import { useCatalogs } from "../../../data/catalogs";
 import { SearchInput } from "../../../components/SearchInput";
 import { AssetThumb } from "../../../components/AssetThumb";
@@ -16,9 +16,13 @@ function handleDragStart(ev: DragEvent, id: string) {
 /** 特效分頁: screen-effect catalog (drag onto a vfx track), plus the selected effect block's intensity. */
 export function VfxTab({ clip, selection, dispatch }: TabProps) {
   const { vfx: vfxAssets } = useCatalogs();
-  const CATEGORIES = ["全部", ...Array.from(new Set(vfxAssets.map((a) => a.category)))];
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [category, setCategory] = useState("全部");
+
+  const categories = useMemo(
+    () => ["全部", ...Array.from(new Set(vfxAssets.map((a) => a.category)))],
+    [vfxAssets],
+  );
 
   const sel = primarySelection(selection);
   const item = sel ? findItem(clip, sel) : undefined;
@@ -55,7 +59,7 @@ export function VfxTab({ clip, selection, dispatch }: TabProps) {
         <div className={styles.sectionTitle}>特效素材</div>
         <SearchInput value={search} onChange={setSearch} placeholder="搜尋特效" />
         <div className={styles.chips}>
-          {CATEGORIES.map((c) => (
+          {categories.map((c) => (
             <button
               key={c}
               type="button"
@@ -69,7 +73,7 @@ export function VfxTab({ clip, selection, dispatch }: TabProps) {
         <div className={styles.grid}>
           {assets.map((a) => (
             <div key={a.id} draggable onDragStart={(e) => handleDragStart(e, a.id)}>
-              <AssetThumb label={a.name} thumbnailUrl={a.thumbnailUrl} />
+              <AssetThumb label={a.name} selected={vfx?.effectId === a.id} />
             </div>
           ))}
         </div>

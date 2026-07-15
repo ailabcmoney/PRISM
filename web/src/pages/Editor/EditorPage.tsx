@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import type { Selection } from "../../types";
 import { useEditorState } from "./state/useEditorState";
 import { useShortcuts } from "./state/useShortcuts";
 import { useResizableLayout } from "./layout/useResizableLayout";
@@ -8,9 +9,8 @@ import { TopBar } from "./TopBar";
 import { Preview } from "./Preview";
 import { LeftPanel } from "./left/LeftPanel";
 import { Timeline } from "./timeline/Timeline";
-import { InspectorPanel } from "./inspector/InspectorPanel";
-import { CatalogsProvider } from "../../data/catalogs";
-import { useRenderExport } from "../../data/useRenderExport";
+import { InspectorPanel, tabForKind } from "./inspector/InspectorPanel";
+import { findItem } from "./state/derive";
 import styles from "./EditorPage.module.css";
 
 const NARROW_QUERY = "(max-width: 1100px)";
@@ -29,11 +29,7 @@ function useIsNarrow() {
 
 export function EditorPage() {
   const { sessionId, clipId } = useParams();
-  return (
-    <CatalogsProvider>
-      <EditorView sessionId={sessionId!} clipId={clipId!} />
-    </CatalogsProvider>
-  );
+  return <EditorView sessionId={sessionId!} clipId={clipId!} />;
 }
 
 function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }) {
@@ -41,15 +37,6 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
   const { leftW, rightW, timelineH, onDragLeft, onDragRight, onDragTimeline } = useResizableLayout();
   const narrow = useIsNarrow();
   const [leftOpen, setLeftOpen] = useState(false);
-
-  const { exportClip, status } = useRenderExport();
-  const exporting = status.phase === "saving" || status.phase === "rendering";
-  const exportLabel =
-    status.phase === "idle" || status.phase === "done"
-      ? "完成 · 輸出 9:16 ›"
-      : status.phase === "error"
-        ? "輸出失敗，請重試"
-        : status.message;
 
   useShortcuts({
     onUndo: e.undo,
@@ -62,6 +49,57 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
   useEffect(() => {
     if (!narrow) setLeftOpen(false);
   }, [narrow]);
+
+  // Selecting a block on the timeline routes the inspector to the tab that edits it — a text
+  // item's look is edited in 樣式, not 逐字稿 (see tabForKind). Only a single-block pick routes;
+  // marquee/multi-select and video-segment picks (no matching tab) leave the tab as-is.
+  const onSelectTimeline = useCallback(
+    (sel: Selection[], additive: boolean, jumpToSec?: number) => {
+      e.select(sel, additive, jumpToSec);
+      if (sel.length !== 1 || !e.clip) return;
+      // A video segment carries no track item — its only editable property is the transition,
+      // which lives in the 濾鏡 tab, so route there.
+      if (sel[0].trackId === "video") {
+        e.setInspectorTab("filter");
+        return;
+      }
+      const item = findItem(e.clip, sel[0]);
+      if (item) e.setInspectorTab(tabForKind(item.kind));
+    },
+    [e.select, e.clip, e.setInspectorTab],
+  );
+
+  // Clicking a transition marker selects the segment it belongs to and opens the 濾鏡 tab, where
+  // the transition dropdown lives.
+  const onSelectSegment = useCallback(
+    (segId: string) => {
+      e.select([{ trackId: "video", itemId: segId }], false);
+      e.setInspectorTab("filter");
+    },
+    [e.select, e.setInspectorTab],
+  );
+
+  // Dragging a text/sticker item straight on the preview stage routes the same way as picking it
+  // on the timeline (see onSelectTimeline above).
+  const onSelectPreview = useCallback(
+    (sel: Selection[], additive: boolean) => {
+      e.select(sel, additive);
+      if (sel.length !== 1 || !e.clip) return;
+      const item = findItem(e.clip, sel[0]);
+      if (item) e.setInspectorTab(tabForKind(item.kind));
+    },
+    [e.select, e.clip, e.setInspectorTab],
+  );
+
+  // Clicking a 逐字稿 row must stay on 逐字稿 (never get bounced to 樣式) so fixing a typo is
+  // never interrupted.
+  const onSelectText = useCallback(
+    (sel: Selection[], additive: boolean, jumpToSec?: number) => {
+      e.select(sel, additive, jumpToSec);
+      e.setInspectorTab("text");
+    },
+    [e.select, e.setInspectorTab],
+  );
 
   if (e.loading) {
     return <div className={styles.missing}>載入中…</div>;
@@ -85,12 +123,7 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
 
   return (
     <div className={styles.page}>
-      <TopBar
-        clipTitle={e.clip.title}
-        onExport={() => exportClip(e.clip)}
-        exportLabel={exportLabel}
-        exporting={exporting}
-      />
+      <TopBar clipTitle={e.clip.title} sessionId={sessionId} clipId={e.clip.id} />
       <div className={styles.workspace}>
         <aside className={leftClassName} style={leftCollapsed ? undefined : { width: leftW }}>
           {leftCollapsed ? (
@@ -117,7 +150,7 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
             playing={e.playing}
             onTogglePlay={e.togglePlay}
             selection={e.selection}
-            onSelect={e.select}
+            onSelect={onSelectPreview}
             dispatch={e.dispatch}
             addAssetItem={e.addAssetItem}
           />
@@ -129,8 +162,10 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
             selection={e.selection}
             playhead={e.playhead}
             dispatch={e.dispatch}
-            onSelect={e.select}
+            onSelect={onSelectText}
             addTextItem={e.addTextItem}
+            tab={e.inspectorTab}
+            setTab={e.setInspectorTab}
           />
         </aside>
       </div>
@@ -141,8 +176,9 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
           total={e.total}
           playhead={e.playhead}
           selection={e.selection}
-          onSelect={e.select}
+          onSelect={onSelectTimeline}
           onSetPlayhead={e.setPlayhead}
+          onSelectSegment={onSelectSegment}
           dispatch={e.dispatch}
           canUndo={e.canUndo}
           canRedo={e.canRedo}

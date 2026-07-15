@@ -9,6 +9,21 @@
   background: var(--panel);
 }
 
+.back {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  margin-right: 10px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid var(--border-control);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.back:hover { border-color: var(--accent-45); color: var(--text); }
+
 .title {
   flex: 1;
   min-width: 0;

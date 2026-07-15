@@ -4,6 +4,7 @@ import { getJSON } from "../../../lib/api";
 import { editorReducer, type EditorAction } from "./editorReducer";
 import { canRedo, canUndo, createHistory, pushHistory, redo, undo, type History } from "./history";
 import { totalDur } from "./derive";
+import type { TabId } from "../inspector/InspectorPanel";
 
 const TICK_MS = 80;
 const TICK_SEC = 0.08;
@@ -13,20 +14,22 @@ type EditorData = { clips: Clip[] };
 
 export function useEditorState(sessionId: string, initialClipId: string) {
   const [session, setSession] = useState<Session | undefined>(undefined);
-  const [loading, setLoading] = useState(true);
   const [history, setHistory] = useState<History<EditorData>>(() => createHistory({ clips: [] }));
+  const [loading, setLoading] = useState(true);
 
+  // Load this session's candidate clips + metadata from the API, then seed the history. The
+  // reducer/history/playback below is unchanged — only the seed source moved from mock to fetch.
   useEffect(() => {
     let alive = true;
     setLoading(true);
     Promise.all([
-      getJSON<Session>(`/api/sessions/${sessionId}`),
       getJSON<Clip[]>(`/api/sessions/${sessionId}/clips`),
+      getJSON<Session>(`/api/sessions/${sessionId}`),
     ])
-      .then(([s, clips]) => {
+      .then(([clips, ses]) => {
         if (!alive) return;
-        setSession(s);
         setHistory(createHistory({ clips: clips.map((c) => structuredClone(c)) }));
+        setSession(ses);
         setLoading(false);
       })
       .catch(() => alive && setLoading(false));
@@ -39,6 +42,10 @@ export function useEditorState(sessionId: string, initialClipId: string) {
   const [selection, setSelection] = useState<Selection[]>([]);
   const [playing, setPlaying] = useState(false);
   const [playhead, setPlayhead] = useState(0);
+  // Right-rail active tab — lifted here (rather than local state in InspectorPanel) so selection
+  // entry points elsewhere (timeline, preview) can route it based on where the selection came
+  // from, not just the selected item's kind. See EditorPage's onSelect wrappers.
+  const [inspectorTab, setInspectorTab] = useState<TabId>("text");
 
   const clips = history.present.clips;
   const clip = clips.find((c) => c.id === clipId) ?? clips[0];
@@ -72,7 +79,11 @@ export function useEditorState(sessionId: string, initialClipId: string) {
     [clipId],
   );
 
-  const select = useCallback((sel: Selection[], additive = false) => {
+  // `jumpToSec`, when given, moves the playhead to that time in the same call — used by every
+  // selection entry point that should also seek (timeline blocks, transcript rows), so the
+  // playhead always follows what the user just selected. Plain multi-select (marquee, additive
+  // clicks) omits it and leaves the playhead untouched.
+  const select = useCallback((sel: Selection[], additive = false, jumpToSec?: number) => {
     setSelection((prev) => {
       if (!additive) return sel;
       const merged = [...prev];
@@ -83,6 +94,7 @@ export function useEditorState(sessionId: string, initialClipId: string) {
       }
       return merged;
     });
+    if (jumpToSec !== undefined) setPlayhead(jumpToSec);
   }, []);
 
   const selectClip = useCallback((id: string) => {
@@ -134,6 +146,9 @@ export function useEditorState(sessionId: string, initialClipId: string) {
         return pushHistory(h, { clips: clipsNext });
       });
       setSelection([{ trackId, itemId: added.id }]);
+      // Follow the newly added block: `added.start` is the reducer's actual (gap-clamped)
+      // position, which may differ slightly from the requested `start`.
+      setPlayhead(added.start);
     },
     [clips, clipId],
   );
@@ -152,6 +167,8 @@ export function useEditorState(sessionId: string, initialClipId: string) {
     playing,
     playhead,
     selection,
+    inspectorTab,
+    setInspectorTab,
     canUndo: canUndo(history),
     canRedo: canRedo(history),
     selectClip,

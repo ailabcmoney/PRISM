@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from "react";
+import { useMemo, useState, type DragEvent } from "react";
 import { useCatalogs } from "../../../data/catalogs";
 import { SearchInput } from "../../../components/SearchInput";
 import { AssetThumb } from "../../../components/AssetThumb";
@@ -16,9 +16,13 @@ function handleDragStart(ev: DragEvent, id: string) {
 /** 貼圖分頁: sticker catalog (drag onto a sticker track), plus the selected sticker block's x/y/scale. */
 export function StickerTab({ clip, selection, dispatch }: TabProps) {
   const { stickers } = useCatalogs();
-  const CATEGORIES = ["全部", ...Array.from(new Set(stickers.map((a) => a.category)))];
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [category, setCategory] = useState("全部");
+
+  const categories = useMemo(
+    () => ["全部", ...Array.from(new Set(stickers.map((a) => a.category)))],
+    [stickers],
+  );
 
   const sel = primarySelection(selection);
   const item = sel ? findItem(clip, sel) : undefined;
@@ -85,7 +89,7 @@ export function StickerTab({ clip, selection, dispatch }: TabProps) {
         <div className={styles.sectionTitle}>貼圖素材</div>
         <SearchInput value={search} onChange={setSearch} placeholder="搜尋貼圖" />
         <div className={styles.chips}>
-          {CATEGORIES.map((c) => (
+          {categories.map((c) => (
             <button
               key={c}
               type="button"
@@ -99,7 +103,7 @@ export function StickerTab({ clip, selection, dispatch }: TabProps) {
         <div className={styles.grid}>
           {assets.map((a) => (
             <div key={a.id} draggable onDragStart={(e) => handleDragStart(e, a.id)}>
-              <AssetThumb label={a.name} thumbnailUrl={a.thumbnailUrl} />
+              <AssetThumb label={a.name} selected={sticker?.assetId === a.id} />
             </div>
           ))}
         </div>

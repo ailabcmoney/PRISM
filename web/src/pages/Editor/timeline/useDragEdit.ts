@@ -22,13 +22,23 @@ type Args = {
   width: number;
   playhead: number;
   selection: Selection[];
-  onSelect: (sel: Selection[], additive: boolean) => void;
+  onSelect: (sel: Selection[], additive: boolean, jumpToSec?: number) => void;
   dispatch: (a: EditorAction) => void;
+  /** Called once a move/resize gesture ends, with the edited block's (possibly unchanged) new
+   *  `start` — the caller uses this to move the playhead there. Not called for marquee-select. */
+  onEditEnd?: (startSec: number) => void;
 };
 
 const sameSel = (a: Selection, b: Selection) => a.trackId === b.trackId && a.itemId === b.itemId;
 
-export function useDragEdit({ clip, view, width, playhead, selection, onSelect, dispatch }: Args) {
+/** `sel`'s current start, whether it points at a video segment (laid out in clip.segments) or a
+ * regular track item. */
+function startOf(clip: Clip, sel: Selection): number | undefined {
+  if (sel.trackId === "video") return segLayout(clip).find((l) => l.seg.id === sel.itemId)?.start;
+  return findItem(clip, sel)?.start;
+}
+
+export function useDragEdit({ clip, view, width, playhead, selection, onSelect, dispatch, onEditEnd }: Args) {
   const [drag, setDrag] = useState<DragState | null>(null);
   const dragRef = useRef<DragState | null>(null);
   dragRef.current = drag;
@@ -88,7 +98,7 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
 
       const additive = ev.metaKey || ev.ctrlKey;
       const alreadySelected = selection.some((s) => sameSel(s, sel));
-      if (!alreadySelected) onSelect([sel], additive);
+      if (!alreadySelected) onSelect([sel], additive, startOf(clip, sel));
 
       if (mode === "move") {
         // Video segments live in clip.segments, not clip.tracks, so findItem never resolves
@@ -237,6 +247,15 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
       if (!d) return;
 
       if (d.mode === "move") {
+        // Report the block's final start before the cross-track handling below, so the
+        // playhead follows the drop regardless of whether it also changed tracks —
+        // moveItemToTrack only changes track membership, never start. Video segments never
+        // move (see the early return right after), so they have nothing to report here.
+        if (d.sel.trackId !== "video") {
+          const start = startOf(clip, d.sel);
+          if (start !== undefined) onEditEnd?.(start);
+        }
+
         // Cross-track drop detection must live here (the .lanes-level pointerup), not on
         // each lane's own onPointerUp: onBlockPointerDown calls setPointerCapture, and per
         // the Pointer Events spec every subsequent pointerup is redirected to the captured
@@ -254,6 +273,14 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
         const destTrack = clip.tracks.find((tr) => tr.id === targetTrackId);
         if (!sourceTrack || !destTrack || sourceTrack.kind !== destTrack.kind) return;
         dispatch({ type: "moveItemToTrack", sel: d.sel, toTrackId: targetTrackId });
+        return;
+      }
+
+      if (d.mode === "resize-start" || d.mode === "resize-end") {
+        // Report the resized block's start (unchanged for a resize-end drag, but still the
+        // point the playhead should land on) so the preview shows the edited block.
+        const start = startOf(clip, d.sel);
+        if (start !== undefined) onEditEnd?.(start);
         return;
       }
 
@@ -277,7 +304,7 @@ export function useDragEdit({ clip, view, width, playhead, selection, onSelect, 
       ];
       onSelect(picked, ev.metaKey || ev.ctrlKey);
     },
-    [clip, dispatch, onSelect, view, width],
+    [clip, dispatch, onSelect, onEditEnd, view, width],
   );
 
   const marquee =

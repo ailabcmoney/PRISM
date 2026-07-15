@@ -17,8 +17,9 @@ type Props = {
   total: number;
   playhead: number;
   selection: Selection[];
-  onSelect: (sel: Selection[], additive: boolean) => void;
+  onSelect: (sel: Selection[], additive: boolean, jumpToSec?: number) => void;
   onSetPlayhead: (t: number) => void;
+  onSelectSegment: (segId: string) => void;
   dispatch: (a: EditorAction) => void;
   canUndo: boolean;
   canRedo: boolean;
@@ -57,6 +58,7 @@ export function Timeline({
   selection,
   onSelect,
   onSetPlayhead,
+  onSelectSegment,
   dispatch,
   canUndo,
   canRedo,
@@ -64,11 +66,28 @@ export function Timeline({
   onRedo,
 }: Props) {
   const lanesRef = useRef<HTMLDivElement>(null);
+  const namesRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
   const [trackH, setTrackH] = useState(DEFAULT_TRACK_H);
   const [scrubbing, setScrubbing] = useState(false);
-  const { view, zoomAt, scrollBy, fitAll, zoomIn, zoomOut } = useTimelineView(total);
-  const drag = useDragEdit({ clip, view, width, playhead, selection, onSelect, dispatch });
+  // Track-reorder drag (TrackHead's grip handle). toIndex is the slot among clip.tracks the
+  // dragged row currently hovers over; committed as `reorderTrack` on pointerup.
+  const [trackDrag, setTrackDrag] = useState<{ trackId: string; toIndex: number } | null>(null);
+  const trackDragRef = useRef<{ trackId: string; toIndex: number } | null>(null);
+  const { view, setView, zoomAt, scrollBy, fitAll, zoomIn, zoomOut } = useTimelineView(total);
+  // onEditEnd fires when a move/resize drag ends, with the edited block's new start — the
+  // playhead follows it, same as it follows a fresh selection.
+  const drag = useDragEdit({ clip, view, width, playhead, selection, onSelect, dispatch, onEditEnd: onSetPlayhead });
+
+  // Keep the playhead visible: whenever it lands outside the current view window (selection
+  // jump, new item, or a drag-edit's onEditEnd — all of which call onSetPlayhead), re-center
+  // the window on it. A no-op while the playhead already sits inside the window.
+  useEffect(() => {
+    if (playhead < view.start || playhead > view.end) {
+      const span = view.end - view.start;
+      setView(playhead - span / 2, span);
+    }
+  }, [playhead, view.start, view.end, setView]);
 
   // Playhead scrubbing: shared by the ruler (click-and-drag) and the playhead's own hit area
   // (grab-the-rod). Both read the current x against .lanes' own bounding box, not their own —
@@ -123,6 +142,62 @@ export function Timeline({
       window.removeEventListener("pointercancel", onEnd);
     };
   }, [scrubbing, scrubTo]);
+
+  const onTrackHandlePointerDown = useCallback(
+    (ev: ReactPointerEvent<HTMLButtonElement>, trackId: string) => {
+      if (ev.button !== 0) return;
+      // Keep this from reaching .lanes/.body (which would otherwise also try to start a marquee
+      // or a scroll gesture) and from triggering the row's own controls.
+      ev.stopPropagation();
+      ev.preventDefault();
+      // Best-effort only, same as the scrub handle above — correctness relies on the
+      // window-level listeners in the effect below, not on capture routing pointerup back here.
+      ev.currentTarget.setPointerCapture?.(ev.pointerId);
+      const fromIndex = clip.tracks.findIndex((tr) => tr.id === trackId);
+      if (fromIndex < 0) return;
+      const next = { trackId, toIndex: fromIndex };
+      trackDragRef.current = next;
+      setTrackDrag(next);
+    },
+    [clip.tracks],
+  );
+
+  // Track-reorder drag: window-level listeners rather than relying on the grip's own pointer
+  // capture, for the same reliability reason as playhead scrubbing above (see that effect).
+  useEffect(() => {
+    if (!trackDrag) return;
+    const onMove = (ev: PointerEvent) => {
+      const namesEl = namesRef.current;
+      const current = trackDragRef.current;
+      if (!namesEl || !current) return;
+      const rect = namesEl.getBoundingClientRect();
+      // Rows read top to bottom as: ruler, the fixed video row, then clip.tracks in order —
+      // subtracting both lands relY in "index among clip.tracks" space.
+      const relY = ev.clientY - rect.top - RULER_H - trackH;
+      const idx = Math.round(relY / trackH);
+      const toIndex = Math.min(Math.max(idx, 0), clip.tracks.length - 1);
+      if (current.toIndex === toIndex) return;
+      const next = { trackId: current.trackId, toIndex };
+      trackDragRef.current = next;
+      setTrackDrag(next);
+    };
+    const onEnd = () => {
+      const d = trackDragRef.current;
+      trackDragRef.current = null;
+      setTrackDrag(null);
+      if (d) dispatch({ type: "reorderTrack", trackId: d.trackId, toIndex: d.toIndex });
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onEnd);
+    window.addEventListener("pointercancel", onEnd);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onEnd);
+      window.removeEventListener("pointercancel", onEnd);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-subscribing on every toIndex
+    // tick (trackDrag) is intentional here, same pattern as the scrub effect keys off scrubbing.
+  }, [trackDrag !== null, trackH, clip.tracks.length, dispatch]);
 
   useLayoutEffect(() => {
     const el = lanesRef.current;
@@ -211,7 +286,7 @@ export function Timeline({
       </div>
 
       <div className={styles.body}>
-        <div className={styles.names}>
+        <div className={styles.names} ref={namesRef}>
           <div className={styles.rulerCell} style={{ height: RULER_H }} />
           <TrackHead track="video" height={trackH} playhead={playhead} canRemove={false} dispatch={dispatch} />
           {clip.tracks.map((tr) => (
@@ -222,8 +297,15 @@ export function Timeline({
               playhead={playhead}
               canRemove={clip.tracks.filter((t) => t.kind === tr.kind).length > 1}
               dispatch={dispatch}
+              onHandlePointerDown={onTrackHandlePointerDown}
+              dragging={trackDrag?.trackId === tr.id}
             />
           ))}
+          {/* Drop-position indicator while a grip drag is in progress — sits at the top edge of
+              the clip.tracks row trackDrag.toIndex would land on (ruler + fixed video row first). */}
+          {trackDrag && (
+            <div className={styles.insertLine} style={{ top: RULER_H + trackH + trackDrag.toIndex * trackH }} />
+          )}
         </div>
 
         <div
@@ -248,7 +330,7 @@ export function Timeline({
             ))}
           </div>
 
-          <div className={styles.lane} style={{ height: trackH }} data-track-id="video">
+          <div className={styles.lane} style={{ height: trackH }} data-track-id="video" data-track-kind="video">
             <VideoTrack
               clip={clip}
               view={view}
@@ -256,18 +338,31 @@ export function Timeline({
               selection={selection}
               onBlockPointerDown={drag.onBlockPointerDown}
               onSwap={(segId, toIndex) => dispatch({ type: "reorderSegment", segId, toIndex })}
+              onSelectSegment={onSelectSegment}
             />
           </div>
 
           {clip.tracks.map((tr) => (
-            <div key={tr.id} className={styles.lane} style={{ height: trackH }} data-track-id={tr.id}>
+            <div
+              key={tr.id}
+              className={styles.lane}
+              style={{ height: trackH }}
+              data-track-id={tr.id}
+              data-track-kind={tr.kind}
+            >
               <TrackLane
                 track={tr}
                 view={view}
                 width={width}
                 selection={selection}
                 onBlockPointerDown={drag.onBlockPointerDown}
-                onDropAsset={(assetId, start) => dispatch({ type: "addItem", trackId: tr.id, assetId, start })}
+                onDropAsset={(assetId, start) => {
+                  dispatch({ type: "addItem", trackId: tr.id, assetId, start });
+                  // The reducer may clamp the actual start to the nearest free gap, but the
+                  // drop point is what the user was aiming for and is known synchronously here
+                  // — good enough for the playhead jump without waiting on the next render.
+                  onSetPlayhead(start);
+                }}
               />
             </div>
           ))}

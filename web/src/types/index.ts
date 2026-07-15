@@ -69,9 +69,16 @@ export type TextStyle = {
   shadow: boolean;
   align: "left" | "center" | "right";
   scale: number; // 40..150
+  bold: boolean;
+  italic: boolean;
+  strikethrough: boolean;
+  background: string | null; // solid box behind the text; null = none
 };
 
-export type TextSpan = { start: number; length: number; color: string };
+/** A styled character range within one text item. `style` overrides only character-level fields
+ * (color / bold / italic / strikethrough / strokeWidth / strokeColor / background); item-level
+ * fields (align / scale / templateId / fontFamily / fontSize) in the patch are ignored at render. */
+export type TextSpan = { start: number; length: number; style: Partial<TextStyle> };
 
 export type StickerItem = ItemBase & {
   kind: "sticker";
