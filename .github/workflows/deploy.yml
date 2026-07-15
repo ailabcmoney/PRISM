@@ -2,6 +2,9 @@ name: deploy
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - worktree-feat+deploy-aws-iac
 
 permissions:
   id-token: write # OIDC
@@ -100,4 +103,5 @@ jobs:
           aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths '/*'
 
       - name: Print URL
-        run: echo "App: https://${{ steps.tf.outputs.cf }}"
+        run: |
+          echo "App: https://${{ steps.tf.outputs.cf }}"
