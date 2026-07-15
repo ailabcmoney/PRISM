@@ -29,5 +29,8 @@ include = ["backend*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["gateway: 會真的打 LLM gateway（需要網路與 key）"]
-addopts = "-m 'not gateway'"
+markers = [
+    "gateway: 會真的打 LLM gateway（需要網路與 key）",
+    "hyperframes: 會真的開 Chrome render 花字（需 node/chrome、每支約 15s）",
+]
+addopts = "-m 'not gateway and not hyperframes'"

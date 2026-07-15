@@ -1,9 +1,9 @@
 from pathlib import Path
 
 from backend.domain.clip import (
-    Clip, FilterItem, StickerItem, Track, VfxItem, VideoSegment,
+    Clip, FilterItem, StickerItem, TextItem, TextStyle, Track, VfxItem, VideoSegment,
 )
-from backend.render.filtergraph import StickerInput, build_style_filtergraph
+from backend.render.filtergraph import FancyTitleInput, StickerInput, build_style_filtergraph
 
 
 def _clip(tracks):
@@ -11,8 +11,13 @@ def _clip(tracks):
                 segments=[VideoSegment(id="v", src_start=0.0, src_end=10.0)], tracks=tracks)
 
 
-def _fc(clip, canvas=(1080, 1920), ass=None, stickers=()):
-    return build_style_filtergraph(clip, canvas, ass, list(stickers), Path("assets/fonts"))
+def _fc(clip, canvas=(1080, 1920), ass=None, stickers=(), fancy=()):
+    return build_style_filtergraph(clip, canvas, ass, list(stickers), list(fancy), Path("assets/fonts"))
+
+
+def _title(start=0.5, end=3.5, x=50.0, y=15.0, scale=100.0):
+    return TextItem(id="t", kind="text", start=start, end=end, text="標題",
+                    x=x, y=y, style=TextStyle(template_id="biaoti-01-namecard", scale=scale))
 
 
 def test_portrait_source_passes_through_canvas():
@@ -83,3 +88,33 @@ def test_layer_order_filter_below_text():
     ])
     fc, *_ = _fc(clip, ass=Path("/tmp/x.ass"))
     assert fc.index("eq=") < fc.index("subtitles=")
+
+
+def test_fancy_title_overlays_as_alpha_input():
+    clip = _clip([Track(id="f", kind="filter", items=[])])
+    fi = FancyTitleInput(item=_title(), path=Path("fx.mov"))
+    fc, v, a, warns = _fc(clip, fancy=[fi])
+    assert "eof_action=pass" in fc                     # 花字放完底片通過
+    assert "setpts=PTS+0.5/TB" in fc                   # 動畫對齊 start
+    assert "enable='between(t,0.5,3.5)'" in fc
+
+
+def test_fancy_title_input_index_follows_stickers():
+    """一個 sticker（idx 1）+ 一個花字 → 花字用 idx 2。"""
+    item = StickerItem(id="s", kind="sticker", start=0.1, end=0.3, asset_id="laugh_tears",
+                       x=50.0, y=40.0, scale=100.0)
+    clip = _clip([
+        Track(id="st", kind="sticker", items=[item]),
+        Track(id="f", kind="filter", items=[]),
+    ])
+    si = StickerInput(item=item, path=Path("s.png"))
+    fi = FancyTitleInput(item=_title(), path=Path("fx.mov"))
+    fc, *_ = _fc(clip, stickers=[si], fancy=[fi])
+    assert "[2:v]scale=" in fc                          # 花字接在 sticker（idx 1）之後
+
+
+def test_fancy_title_is_layered_above_subtitles():
+    clip = _clip([Track(id="f", kind="filter", items=[])])
+    fi = FancyTitleInput(item=_title(), path=Path("fx.mov"))
+    fc, *_ = _fc(clip, ass=Path("/tmp/x.ass"), fancy=[fi])
+    assert fc.index("subtitles=") < fc.index("eof_action=pass")  # 字幕先、花字疊其上

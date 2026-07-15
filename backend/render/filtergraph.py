@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from backend.domain.clip import Clip, FilterItem, StickerItem, VfxItem
+from backend.domain.clip import Clip, FilterItem, StickerItem, TextItem, VfxItem
 from backend.render.assets import resolve_filter, resolve_vfx
 
 CANVAS_W, CANVAS_H = 1080, 1920
@@ -22,6 +22,12 @@ CANVAS_W, CANVAS_H = 1080, 1920
 @dataclass(frozen=True)
 class StickerInput:
     item: StickerItem
+    path: Path
+
+
+@dataclass(frozen=True)
+class FancyTitleInput:
+    item: TextItem
     path: Path
 
 
@@ -41,6 +47,7 @@ def build_style_filtergraph(
     canvas_wh: tuple[int, int],
     ass_path: Path | None,
     sticker_inputs: list[StickerInput],
+    fancy_inputs: list[FancyTitleInput],
     fonts_dir: Path,
 ) -> tuple[str, str, str, list[str]]:
     total = clip.program_duration()
@@ -131,6 +138,20 @@ def build_style_filtergraph(
         fonts = str(fonts_dir).replace("\\", "/").replace(":", "\\:")
         fc.append(f"[{cur}]subtitles=filename='{ass}':fontsdir='{fonts}'[{lbl}]")
         cur = lbl
+
+    # ── 5.5 花字標題（額外輸入，接在 sticker 之後；疊在字幕之上）──────────
+    for idx, fi in enumerate(fancy_inputs, start=1 + len(sticker_inputs)):
+        item = fi.item
+        fx_lbl, out = nxt(), nxt()
+        w = round(CANVAS_W * item.style.scale / 100)  # 1920×1080 花字縮到直式寬度
+        xexpr = f"{CANVAS_W}*{item.x / 100:.4f}-w/2"
+        yexpr = f"{CANVAS_H}*{item.y / 100:.4f}-h/2"
+        fc.append(
+            f"[{idx}:v]scale={w}:-1,setpts=PTS+{item.start}/TB[{fx_lbl}];"
+            f"[{cur}][{fx_lbl}]overlay=x={xexpr}:y={yexpr}:eof_action=pass"
+            f":enable='between(t,{item.start},{item.end})'[{out}]"
+        )
+        cur = out
 
     # ── 6. 音訊 loudnorm（不做 BGM）────────────────────────
     fc.append("[0:a]loudnorm=I=-16:TP=-1.5:LRA=11[aout]")

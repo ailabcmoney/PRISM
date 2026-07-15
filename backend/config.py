@@ -35,6 +35,10 @@ class Settings(BaseSettings):
         return self.data_dir / "renders"
 
     @property
+    def fancy_cache_dir(self) -> Path:
+        return self.data_dir / "fx-cache"
+
+    @property
     def fx_catalog_path(self) -> Path:
         return self.assets_dir / "fx_catalog.json"
 
