@@ -1,5 +1,6 @@
 import type { Session } from "../../types";
-import { VideoPlaceholder } from "../../components/VideoPlaceholder";
+import { VideoPoster } from "../../components/VideoPoster";
+import { sourceUrl } from "../../lib/api";
 import { fmtClock, fmtCount } from "../../lib/format";
 import styles from "./SessionList.module.css";
 
@@ -15,7 +16,7 @@ export function SessionList({ sessions, selectedId, onSelect }: Props) {
           className={`${styles.card} ${selectedId === s.id ? styles.active : ""}`}
           onClick={() => onSelect(s)}
         >
-          <VideoPlaceholder ratio="16/9" />
+          <VideoPoster src={sourceUrl(s.id)} at={1} ratio="16/9" />
           <div className={styles.body}>
             <div className={styles.title}>{s.title}</div>
             <div className={styles.stats}>

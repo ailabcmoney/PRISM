@@ -1,0 +1,47 @@
+/* Same striped surface + play disc as VideoPlaceholder, kept standalone so the <video>
+   layering here doesn't depend on that component's internal DOM order (it's reused in
+   ~15 editor spots). Shares the --ph-* theme vars so both stay visually in sync. */
+.frame {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--ph-bg);
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--ph-stripe-a) 0 22px,
+    var(--ph-stripe-b) 22px 44px
+  );
+}
+
+.r169 { aspect-ratio: 16 / 9; }
+.r916 { aspect-ratio: 9 / 16; }
+
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity .3s ease;
+  pointer-events: none;
+}
+.video.ready { opacity: 1; }
+
+.play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.playDisc {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, .5);
+  backdrop-filter: blur(3px);
+  border: 1px solid rgba(255, 255, 255, .22);
+  color: rgba(255, 255, 255, .85);
+}
