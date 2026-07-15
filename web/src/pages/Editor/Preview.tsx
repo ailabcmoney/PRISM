@@ -16,6 +16,7 @@ type Props = {
   onSelect: (sel: Selection[], additive: boolean) => void;
   dispatch: (a: EditorAction) => void;
   onSetPlayhead: (sec: number) => void;
+  onPause: () => void;
   saveClip: () => Promise<boolean>;
   addAssetItem: (
     kind: TrackKind,
@@ -36,6 +37,7 @@ export function Preview({
   onSelect,
   dispatch,
   onSetPlayhead,
+  onPause,
   saveClip,
   addAssetItem,
 }: Props) {
@@ -60,12 +62,16 @@ export function Preview({
       return;
     }
     const url = await ensure(clip.id);
-    if (url) setRenderedUrl(url);
+    if (url) {
+      onPause();
+      setRenderedUrl(url);
+    }
   }
 
   async function onExpandClick() {
     const url = renderedUrl ?? (await ensure(clip.id));
     if (!url) return;
+    onPause();
     setRenderedUrl(url);
     setExpanded(true);
   }
