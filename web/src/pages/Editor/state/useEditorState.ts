@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Clip, Selection, Session, TextStyle, TrackKind } from "../../../types";
-import { getJSON } from "../../../lib/api";
+import { getJSON, putJSON } from "../../../lib/api";
 import { editorReducer, type EditorAction } from "./editorReducer";
 import { canRedo, canUndo, createHistory, pushHistory, redo, undo, type History } from "./history";
 import { totalDur } from "./derive";
@@ -16,6 +16,8 @@ export function useEditorState(sessionId: string, initialClipId: string) {
   const [session, setSession] = useState<Session | undefined>(undefined);
   const [history, setHistory] = useState<History<EditorData>>(() => createHistory({ clips: [] }));
   const [loading, setLoading] = useState(true);
+  // 每支 clip 上次落地（PUT 成功或初始載入）的 JSON 快照 —— dirty 判斷的基準。
+  const savedRef = useRef<Record<string, string>>({});
 
   // Load this session's candidate clips + metadata from the API, then seed the history. The
   // reducer/history/playback below is unchanged — only the seed source moved from mock to fetch.
@@ -29,6 +31,7 @@ export function useEditorState(sessionId: string, initialClipId: string) {
       .then(([clips, ses]) => {
         if (!alive) return;
         setHistory(createHistory({ clips: clips.map((c) => structuredClone(c)) }));
+        savedRef.current = Object.fromEntries(clips.map((c) => [c.id, JSON.stringify(c)]));
         setSession(ses);
         setLoading(false);
       })
@@ -78,6 +81,29 @@ export function useEditorState(sessionId: string, initialClipId: string) {
     },
     [clipId],
   );
+
+  // dirty 才 PUT：30s 自動存與播放/放大前置存檔共用。回傳是否成功（無需存也算成功）。
+  const saveClip = useCallback(async (): Promise<boolean> => {
+    const cur = history.present.clips.find((c) => c.id === clipId);
+    if (!cur) return false;
+    const json = JSON.stringify(cur);
+    if (savedRef.current[cur.id] === json) return true;
+    try {
+      await putJSON(`/api/clips/${cur.id}`, cur);
+      savedRef.current[cur.id] = json;
+      return true;
+    } catch (e) {
+      console.error("自動存檔失敗", e);
+      return false;
+    }
+  }, [history, clipId]);
+
+  const saveRef = useRef(saveClip);
+  saveRef.current = saveClip;
+  useEffect(() => {
+    const iv = setInterval(() => void saveRef.current(), 30_000);
+    return () => clearInterval(iv);
+  }, []);
 
   // `jumpToSec`, when given, moves the playhead to that time in the same call — used by every
   // selection entry point that should also seek (timeline blocks, transcript rows), so the
@@ -172,6 +198,7 @@ export function useEditorState(sessionId: string, initialClipId: string) {
     canUndo: canUndo(history),
     canRedo: canRedo(history),
     selectClip,
+    saveClip,
     setPlayhead,
     togglePlay: () => setPlaying((p) => !p),
     select,
