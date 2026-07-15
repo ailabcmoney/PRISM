@@ -54,7 +54,7 @@ def test_overlay_flag_marks_the_ones_needing_split():
 
 def test_every_effect_has_a_thumbnail():
     for v in load_vfx():
-        assert v.thumbnail_url.startswith("/assets/thumbs/vfx/")
+        assert v.thumbnail_url.startswith("/api/assets/thumbs/vfx/")
 
 
 @pytest.mark.parametrize("effect", [v.id for v in load_vfx()])
