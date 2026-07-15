@@ -118,20 +118,17 @@ def test_theme_style_adds_no_filter():
 def test_every_referenced_asset_exists_in_the_catalog():
     """產出的 Clip 引用的每一個 id 都必須在 catalog 裡，否則 render 時查不到。"""
     from backend.catalog.filters import load_filters
-    from backend.catalog.stickers import load_stickers
     from backend.catalog.templates import load_templates
     from backend.catalog.vfx import load_vfx
 
     template_ids = {t.id for t in load_templates()}
     filter_ids = {f.id for f in load_filters()}
-    sticker_ids = {s.id for s in load_stickers()}
     vfx_ids = {v.id for v in load_vfx()}
 
     assert set(STYLE_TO_TEMPLATE.values()) <= template_ids
     assert {f for f in STYLE_TO_FILTER.values() if f} <= filter_ids
 
+    # 貼圖已捨棄（catalog 無貼圖）；plan_to_clip 仍支援貼圖 item，故不查 sticker 軌
     clip = _clip()
-    for item in clip.tracks[1].items:
-        assert item.asset_id in sticker_ids
     for item in clip.tracks[2].items:
         assert item.effect_id in vfx_ids

@@ -35,19 +35,19 @@ def test_director_rules_are_renumbered_without_gaps():
     assert "8. " not in DIRECTOR_SYSTEM
 
 
-def test_asset_menu_has_stickers_and_two_effects():
+def test_asset_menu_has_the_two_effects():
     menu = asset_menu()
-    assert "laugh_tears" in menu
     assert "vfx-bloom" in menu
     assert "vfx-shake" in menu
+    assert "laugh_tears" not in menu  # 12 emoji 貼圖已捨棄
     assert "bgm" not in menu.lower()
 
 
 def test_asset_ids_is_the_whitelist():
     ids = asset_ids()
-    assert "laugh_tears" in ids
     assert "vfx-bloom" in ids
-    assert len(ids) == 14  # 12 貼圖 + 2 特效
+    assert "laugh_tears" not in ids  # 12 emoji 貼圖已捨棄
+    assert len(ids) == 2  # 只剩 2 特效（貼圖已捨棄）
 
 
 def test_ai_effects_exist_in_the_catalog():

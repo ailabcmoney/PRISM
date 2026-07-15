@@ -51,7 +51,7 @@ def main() -> None:
     n = _copy_tree(clark / "videos" / "fx", assets / "fx", "Clark 的花字模板")
     print(f"✅ fx/ — {n} 個檔案")
 
-    # Anri：貼圖與字型（不含 BGM）
+    # Anri：只搬字型（不搬貼圖 —— 團隊決定捨棄那 12 個 emoji；不含 BGM）
     anri_index = anri / "assets" / "index.json"
     if not anri_index.exists():
         sys.exit(
@@ -61,7 +61,7 @@ def main() -> None:
     index = json.loads(anri_index.read_text(encoding="utf-8"))
 
     kept: list[dict] = []
-    for kind, subdir in (("sticker", "stickers"), ("font", "fonts")):
+    for kind, subdir in (("font", "fonts"),):
         (assets / subdir).mkdir(exist_ok=True)
         count = 0
         for a in index["assets"]:
