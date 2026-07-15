@@ -1,7 +1,8 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import type { Selection } from "../../types";
 import { useEditorState } from "../Editor/state/useEditorState";
+import { Splitter } from "../Editor/layout/Splitter";
 import { Preview } from "../Editor/Preview";
 import { SimpleTranscript } from "./SimpleTranscript";
 import { SimpleInspector } from "./SimpleInspector";
@@ -16,6 +17,14 @@ export function SimpleEditorPage() {
 function SimpleEditorView({ sessionId, clipId }: { sessionId: string; clipId: string }) {
   const e = useEditorState(sessionId, clipId);
   const navigate = useNavigate();
+
+  // User-resizable panes: inspector width (right of 調整) and timeline height (bottom band).
+  // Both splitters own their size here; onDrag delivers an incremental px delta.
+  const [inspectorW, setInspectorW] = useState(400);
+  const [timelineH, setTimelineH] = useState(300);
+  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+  const onDragInspector = useCallback((dx: number) => setInspectorW((w) => clamp(w - dx, 260, 680)), []);
+  const onDragTimeline = useCallback((dy: number) => setTimelineH((h) => clamp(h - dy, 160, 620)), []);
 
   // Selecting a block on the stage updates the shared selection, which drives both the
   // transcript row highlight and the inspector's contextual controls below.
@@ -68,11 +77,13 @@ function SimpleEditorView({ sessionId, clipId }: { sessionId: string; clipId: st
             <div className={styles.transcript}>
               <SimpleTranscript clip={e.clip} selection={e.selection} onSelect={e.select} dispatch={e.dispatch} />
             </div>
-            <div className={styles.inspector}>
+            <Splitter orientation="vertical" onDrag={onDragInspector} className={styles.gripV} />
+            <div className={styles.inspector} style={{ width: inspectorW }}>
               <SimpleInspector clip={e.clip} selection={e.selection} dispatch={e.dispatch} />
             </div>
           </div>
-          <div className={styles.timeline}>
+          <Splitter orientation="horizontal" onDrag={onDragTimeline} className={styles.gripH} />
+          <div className={styles.timeline} style={{ height: timelineH }}>
             <SimpleTimeline
               clip={e.clip}
               total={e.total}

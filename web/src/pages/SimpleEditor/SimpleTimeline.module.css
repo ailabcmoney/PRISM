@@ -2,7 +2,11 @@
 .toolbar { height: 32px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-bottom: 1px solid var(--line-thin); font-size: 11.5px; color: var(--text-3); }
 .del { margin-left: auto; background: var(--card); color: var(--text-2); border: 1px solid var(--border-control); border-radius: 7px; padding: 4px 10px; font-size: 11px; cursor: pointer; }
 .del:disabled { opacity: .4; cursor: default; }
-.lanes { flex: 1; position: relative; overflow-y: auto; }
+.grid { flex: 1; display: flex; overflow-y: auto; }
+.heads { flex: none; width: 66px; border-right: 1px solid var(--line); }
+.head { height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-bottom: 1px solid var(--line-thin); font-size: 11px; font-weight: 700; color: var(--text-3); }
+.headIcon { display: inline-flex; flex: none; color: #fff; }
+.lanes { flex: 1; position: relative; }
 .lane { position: relative; height: 44px; border-bottom: 1px solid var(--line-thin); }
 .block { position: absolute; top: 5px; bottom: 5px; border-radius: 7px; background: var(--accent-11); border: 1.5px solid transparent; color: var(--text); font-size: 11px; display: flex; align-items: center; padding: 0 8px; overflow: hidden; white-space: nowrap; cursor: grab; }
 .block.on { background: var(--accent-24); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }

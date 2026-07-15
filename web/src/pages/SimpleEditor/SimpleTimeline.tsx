@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Clip, Selection, TrackItem } from "../../types";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import type { Clip, Selection, TrackItem, TrackKind } from "../../types";
 import { segLayout } from "../Editor/state/derive";
 import { pxPerSec, t2x, x2t, type View } from "../Editor/timeline/geometry";
 import { fmtClock } from "../../lib/format";
@@ -24,9 +24,50 @@ type Props = {
 type Drag =
   | { mode: "move"; sel: Selection; startX: number; origStart: number; appliedStart: number }
   | { mode: "resize-start" | "resize-end"; sel: Selection }
+  // Segment trim is delta-based (resizeSegment takes deltaSec), so track the applied delta like "move".
+  | { mode: "seg-start" | "seg-end"; segId: string; startX: number; applied: number }
   | { mode: "scrub" };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+
+// Category label + monochrome icon per lane, mirroring the professional editor's TrackHead.
+const KIND_LABEL: Record<TrackKind, string> = { text: "文字", sticker: "貼圖", vfx: "特效", filter: "濾鏡" };
+const KIND_ICON: Record<TrackKind, ReactNode> = {
+  text: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="M7 10.5h5" />
+      <path d="M7 14h10" />
+    </svg>
+  ),
+  sticker: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M8 3.5h8A4.5 4.5 0 0 1 20.5 8v4L12.5 20.5H8A4.5 4.5 0 0 1 3.5 16V8A4.5 4.5 0 0 1 8 3.5z" />
+      <path d="M12.5 20.5V16a4 4 0 0 1 4-4h4" />
+    </svg>
+  ),
+  vfx: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+    </svg>
+  ),
+  filter: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
+      <path d="M4 6h16" />
+      <circle cx="9" cy="6" r="2" fill="currentColor" stroke="none" />
+      <path d="M4 12h16" />
+      <circle cx="15" cy="12" r="2" fill="currentColor" stroke="none" />
+      <path d="M4 18h16" />
+      <circle cx="10" cy="18" r="2" fill="currentColor" stroke="none" />
+    </svg>
+  ),
+};
+const VIDEO_ICON: ReactNode = (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M3 9.5 20 6l1 4-17 3.5z" />
+    <path d="M3 9.5 21 10v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+  </svg>
+);
 
 export function SimpleTimeline({ clip, total, playhead, selection, onSelect, onSetPlayhead, dispatch }: Props) {
   const lanesRef = useRef<HTMLDivElement>(null);
@@ -64,8 +105,19 @@ export function SimpleTimeline({ clip, total, playhead, selection, onSelect, onS
         return;
       }
 
-      const t = clamp(x2t(ev.clientX - rect.left, view, width), 0, total);
-      dispatch({ type: "resizeItem", sel: d.sel, edge: d.mode === "resize-start" ? "start" : "end", timeSec: t });
+      if (d.mode === "seg-start" || d.mode === "seg-end") {
+        const pps = pxPerSec(view, width);
+        const targetDelta = (ev.clientX - d.startX) / pps;
+        const step = targetDelta - d.applied;
+        dispatch({ type: "resizeSegment", segId: d.segId, edge: d.mode === "seg-start" ? "start" : "end", deltaSec: step });
+        dragRef.current = { ...d, applied: targetDelta };
+        return;
+      }
+
+      if (d.mode === "resize-start" || d.mode === "resize-end") {
+        const t = clamp(x2t(ev.clientX - rect.left, view, width), 0, total);
+        dispatch({ type: "resizeItem", sel: d.sel, edge: d.mode === "resize-start" ? "start" : "end", timeSec: t });
+      }
     }
     function up() {
       dragRef.current = null;
@@ -96,6 +148,11 @@ export function SimpleTimeline({ clip, total, playhead, selection, onSelect, onS
     dragRef.current = { mode: edge, sel: s };
   };
 
+  const startSegResize = (ev: React.PointerEvent, segId: string, edge: "seg-start" | "seg-end") => {
+    ev.stopPropagation();
+    dragRef.current = { mode: edge, segId, startX: ev.clientX, applied: 0 };
+  };
+
   return (
     <div className={styles.wrap}>
       <div className={styles.toolbar}>
@@ -109,24 +166,46 @@ export function SimpleTimeline({ clip, total, playhead, selection, onSelect, onS
           🗑 刪除選中
         </button>
       </div>
-      <div
-        className={styles.lanes}
-        ref={lanesRef}
-        onPointerDown={(ev) => {
-          dragRef.current = { mode: "scrub" };
-          const r = ev.currentTarget.getBoundingClientRect();
-          onSetPlayhead(clamp(x2t(ev.clientX - r.left, view, width), 0, total));
-        }}
-      >
-        {/* video segments (read-only band) */}
+      <div className={styles.grid}>
+        {/* left gutter: one category label per lane, aligned row-for-row with the lanes */}
+        <div className={styles.heads}>
+          <div className={styles.head}>
+            <span className={styles.headIcon}>{VIDEO_ICON}</span>片段
+          </div>
+          {clip.tracks.map((tr) => (
+            <div key={tr.id} className={styles.head}>
+              <span className={styles.headIcon}>{KIND_ICON[tr.kind]}</span>
+              {KIND_LABEL[tr.kind]}
+            </div>
+          ))}
+        </div>
+        <div
+          className={styles.lanes}
+          ref={lanesRef}
+          onPointerDown={(ev) => {
+            dragRef.current = { mode: "scrub" };
+            const r = ev.currentTarget.getBoundingClientRect();
+            onSetPlayhead(clamp(x2t(ev.clientX - r.left, view, width), 0, total));
+          }}
+        >
+          {/* video segments (read-only band) */}
         <div className={styles.lane}>
           {laid.map(({ seg, start, end }) => (
             <div
               key={seg.id}
               className={`${styles.block} ${styles.seg}`}
-              style={{ left: t2x(start, view, width), width: Math.max(2, t2x(end, view, width) - t2x(start, view, width) - 2) }}
+              style={{ left: t2x(start, view, width), width: Math.max(6, t2x(end, view, width) - t2x(start, view, width) - 2) }}
+              onPointerDown={(ev) => ev.stopPropagation()}
             >
-              {fmtClock(end - start)}
+              <span
+                className={`${styles.handle} ${styles.handleStart}`}
+                onPointerDown={(ev) => startSegResize(ev, seg.id, "seg-start")}
+              />
+              <span className={styles.blockLabel}>{fmtClock(end - start)}</span>
+              <span
+                className={`${styles.handle} ${styles.handleEnd}`}
+                onPointerDown={(ev) => startSegResize(ev, seg.id, "seg-end")}
+              />
             </div>
           ))}
         </div>
@@ -159,7 +238,8 @@ export function SimpleTimeline({ clip, total, playhead, selection, onSelect, onS
             })}
           </div>
         ))}
-        <div className={styles.playhead} style={{ left: phX }} />
+          <div className={styles.playhead} style={{ left: phX }} />
+        </div>
       </div>
     </div>
   );
