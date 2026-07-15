@@ -28,7 +28,7 @@ async def _lifespan(app: FastAPI):
         "process": make_process_handler(repo, settings, storage, place_llm=placer),
         "render": make_render_handler(repo, settings, storage),
         "angle": make_angle_handler(repo, settings, storage, place_llm=placer),
-    })
+    }, workers=settings.workers)
     app.state.repo = repo
     app.state.storage = storage
     app.state.worker = worker
@@ -50,8 +50,8 @@ def create_app() -> FastAPI:
     )
 
     @app.get("/api/health")
-    def health() -> dict[str, str]:
-        return {"status": "ok"}
+    def health() -> dict[str, str | int]:
+        return {"status": "ok", "workers": get_settings().workers}
 
     app.include_router(ai_templates.router)
     app.include_router(catalogs.router)

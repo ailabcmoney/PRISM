@@ -39,7 +39,7 @@ export function Preview({
 }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [renderedUrl, setRenderedUrl] = useState<string | null>(null);
-  const { ensure, phase } = usePreviewRender(saveClip);
+  const { ensure, phase, stage } = usePreviewRender(saveClip);
 
   // clip 是 immutable 更新——任何 dispatch/切 clip 都換 reference → 成品已過期，退回 canvas。
   useEffect(() => {
@@ -106,7 +106,7 @@ export function Preview({
           <span className={styles.cur}>{fmtClock(playhead)}</span>{" "}
           <span className={styles.tot}>/ {fmtClock(total)}</span>
         </div>
-        {phase === "preparing" && <span className={styles.time}>輸出預覽中…（首次或有改動需 1~3 分鐘）</span>}
+        {phase === "preparing" && <span className={styles.time}>{stage || "輸出預覽中…"}</span>}
         {phase === "error" && <span className={styles.time}>輸出失敗，請重試</span>}
         <div className={styles.scrub}>
           <div

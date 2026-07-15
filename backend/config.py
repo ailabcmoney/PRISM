@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     # dcut AI 風格模板目錄。跟其他 assets 不同：它是 43KB 的策展文字設定，進 git
     # 隨 `COPY backend` 進 image（assets/ 是 untracked + 主機 bind-mount，塞這裡會漏部署）。
     template_catalog_path: Path = _REPO_ROOT / "backend" / "catalog" / "template_catalog.json"
+    # PRISM_WORKERS — 同時跑的 job worker thread 數。3 = 一次生成三切角可平行；
+    # 16 vCPU 上最壞情況（3 支 ffmpeg 同時 render）剛好吃滿不互搶。
+    workers: int = 3
 
     @property
     def sessions_dir(self) -> Path:
