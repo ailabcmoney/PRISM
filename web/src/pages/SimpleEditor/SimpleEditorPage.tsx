@@ -5,6 +5,7 @@ import { useEditorState } from "../Editor/state/useEditorState";
 import { Preview } from "../Editor/Preview";
 import { SimpleTranscript } from "./SimpleTranscript";
 import { SimpleInspector } from "./SimpleInspector";
+import { SimpleTimeline } from "./SimpleTimeline";
 import styles from "./SimpleEditorPage.module.css";
 
 export function SimpleEditorPage() {
@@ -71,7 +72,17 @@ function SimpleEditorView({ sessionId, clipId }: { sessionId: string; clipId: st
               <SimpleInspector clip={e.clip} selection={e.selection} dispatch={e.dispatch} />
             </div>
           </div>
-          <div className={styles.timeline}>時間軸（Task 3）</div>
+          <div className={styles.timeline}>
+            <SimpleTimeline
+              clip={e.clip}
+              total={e.total}
+              playhead={e.playhead}
+              selection={e.selection}
+              onSelect={e.select}
+              onSetPlayhead={e.setPlayhead}
+              dispatch={e.dispatch}
+            />
+          </div>
         </section>
       </div>
     </div>
