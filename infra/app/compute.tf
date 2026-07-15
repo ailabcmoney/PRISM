@@ -17,6 +17,11 @@ resource "aws_lightsail_static_ip" "prism" {
 resource "aws_lightsail_static_ip_attachment" "prism" {
   static_ip_name = aws_lightsail_static_ip.prism.name
   instance_name  = aws_lightsail_instance.prism.name
+  # attachment references the instance by name, so it must re-attach when the
+  # instance is replaced (Lightsail detaches the static IP on instance delete).
+  lifecycle {
+    replace_triggered_by = [aws_lightsail_instance.prism.id]
+  }
 }
 
 resource "aws_lightsail_instance_public_ports" "prism" {
@@ -42,4 +47,7 @@ resource "aws_lightsail_lb" "prism" {
 resource "aws_lightsail_lb_attachment" "prism" {
   lb_name       = aws_lightsail_lb.prism.name
   instance_name = aws_lightsail_instance.prism.name
+  lifecycle {
+    replace_triggered_by = [aws_lightsail_instance.prism.id]
+  }
 }

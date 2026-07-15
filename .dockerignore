@@ -8,3 +8,7 @@ __pycache__
 *.pyc
 .env
 docs
+tests
+infra
+.terraform
+*.egg-info

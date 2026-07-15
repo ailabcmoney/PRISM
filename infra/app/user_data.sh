@@ -1,5 +1,7 @@
 #!/bin/bash
-set -euxo pipefail
+# NOTE: Lightsail executes user_data with /bin/sh (dash), ignoring this shebang,
+# so keep the body POSIX-compatible — no `set -o pipefail`, no bashisms.
+set -eux
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y ca-certificates curl git ffmpeg unzip

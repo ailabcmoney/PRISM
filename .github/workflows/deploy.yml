@@ -1,0 +1,103 @@
+name: deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write # OIDC
+  contents: read
+
+concurrency:
+  group: prism-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC, keyless)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+
+      - name: Terraform apply (infra/app)
+        working-directory: infra/app
+        run: |
+          terraform init
+          terraform apply -auto-approve
+
+      - name: Capture Terraform outputs
+        id: tf
+        working-directory: infra/app
+        run: |
+          {
+            echo "ip=$(terraform output -raw instance_ip)"
+            echo "site=$(terraform output -raw site_bucket)"
+            echo "cf=$(terraform output -raw cloudfront_domain)"
+            echo "akid=$(terraform output -raw s3_reader_access_key_id)"
+          } >> "$GITHUB_OUTPUT"
+          terraform output -raw lightsail_private_key > /tmp/ssh_key
+          terraform output -raw s3_reader_secret     > /tmp/s3secret
+          chmod 600 /tmp/ssh_key
+
+      - name: Ship backend to the instance
+        env:
+          IP: ${{ steps.tf.outputs.ip }}
+          AKID: ${{ steps.tf.outputs.akid }}
+          CF: ${{ steps.tf.outputs.cf }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          SSHOPTS="-o StrictHostKeyChecking=no -i /tmp/ssh_key"
+          # wait for first-boot host prep (docker/awscli installed by user_data)
+          for i in $(seq 1 30); do
+            ssh $SSHOPTS ubuntu@"$IP" 'command -v docker && command -v aws' >/dev/null 2>&1 && break || sleep 10
+          done
+          # write .env (LLM gateway + s3 reader + data dir)
+          cat > /tmp/prism.env <<EOF
+          PRISM_DATA_DIR=/data
+          OPENAI_BASE_URL=https://xlab-test.cmoney.tw/litellm/v1
+          OPENAI_API_KEY=${OPENAI_API_KEY}
+          OPENAI_MODEL=gpt-5.4
+          AWS_ACCESS_KEY_ID=${AKID}
+          AWS_SECRET_ACCESS_KEY=$(cat /tmp/s3secret)
+          AWS_DEFAULT_REGION=us-east-1
+          EOF
+          rsync -az --delete -e "ssh $SSHOPTS" \
+            --exclude '.git' --exclude '.terraform' --exclude 'node_modules' \
+            --exclude '.venv' --exclude 'web/node_modules' --exclude 'web/dist' \
+            --exclude '.local' --exclude '*.egg-info' --exclude 'infra' --exclude 'docs' \
+            ./ ubuntu@"$IP":/opt/prism-src/
+          scp $SSHOPTS /tmp/prism.env ubuntu@"$IP":/opt/prism-src/.env
+          ssh $SSHOPTS ubuntu@"$IP" 'cd /opt/prism-src && sudo docker compose up -d --build'
+          # health check through CloudFront (same-origin API path)
+          for i in $(seq 1 30); do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' "https://$CF/api/health") || true
+            if [ "$code" = "200" ]; then echo "API healthy via CloudFront"; break; fi
+            sleep 10
+          done
+
+      - name: Build & deploy frontend
+        working-directory: web
+        env:
+          SITE: ${{ steps.tf.outputs.site }}
+          CF: ${{ steps.tf.outputs.cf }}
+        run: |
+          npm ci
+          npm run build
+          aws s3 sync dist "s3://$SITE/" --delete
+          DIST_ID=$(aws cloudfront list-distributions \
+            --query "DistributionList.Items[?DomainName=='$CF'].Id | [0]" --output text)
+          aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths '/*'
+
+      - name: Print URL
+        run: echo "App: https://${{ steps.tf.outputs.cf }}"
