@@ -31,8 +31,8 @@
 
 ### 2.1 資料與 loader
 
-- `template_catalog.json` 複製進 `assets/`（與 `filter_catalog.json`、`fx_catalog.json` 同住）。
-- `backend/config.py` 的 `Settings` 加 `template_catalog_path`（比照 `filter_catalog_path`）。
+- `template_catalog.json` 進版控放 `backend/catalog/`（實作時修正：`assets/` 是 untracked、prod 靠主機 `/opt/prism-assets` bind-mount——塞那裡會漏部署；這份 43KB 策展文字設定進 git 隨 Dockerfile 的 `COPY backend` 自動進 image）。
+- `backend/config.py` 的 `Settings` 加 `template_catalog_path` 欄位（env `PRISM_TEMPLATE_CATALOG_PATH` 可覆寫）。
 - 新增 `backend/catalog/ai_templates.py`：
 
 ```python
@@ -251,7 +251,7 @@ def plan_angle(self, transcript, duration_sec, assets, angle, hotspots) -> ClipP
 ## 11. 檔案清單
 
 新增：
-- `assets/template_catalog.json`
+- `backend/catalog/template_catalog.json`（版控內，見 §2.1）
 - `backend/catalog/ai_templates.py`
 - `backend/planning/angles.py`
 - `backend/planning/template_styler.py`

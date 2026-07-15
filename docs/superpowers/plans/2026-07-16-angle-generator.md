@@ -28,9 +28,9 @@
 ### Task 1: dcut 模板目錄 loader
 
 **Files:**
-- Create: `assets/template_catalog.json`（從 `~/dev/ai-templates/template_catalog.json` 複製）
+- Create: `backend/catalog/template_catalog.json`（從 `~/dev/ai-templates/template_catalog.json` 複製；執行時修正——`assets/` 是 untracked＋prod 主機 bind-mount，放那裡會漏部署，改進版控隨 `COPY backend` 進 image）
 - Create: `backend/catalog/ai_templates.py`
-- Modify: `backend/config.py`（`Settings` 加 property）
+- Modify: `backend/config.py`（`Settings` 加 `template_catalog_path` 欄位，env 可覆寫）
 - Test: `tests/test_ai_templates_catalog.py`
 
 **Interfaces:**
