@@ -1,5 +1,6 @@
 import { useState, type DragEvent } from "react";
-import { FILTER_ASSETS, FILTER_FAMILY_LABEL, TRANSITIONS } from "../../../mock";
+import { FILTER_FAMILY_LABEL, TRANSITIONS } from "../../../data/uiConstants";
+import { useCatalogs } from "../../../data/catalogs";
 import { Select } from "../../../components/Select";
 import { AssetThumb } from "../../../components/AssetThumb";
 import { findItem } from "../state/derive";
@@ -9,13 +10,6 @@ import { primarySelection } from "./InspectorPanel";
 import styles from "./InspectorPanel.module.css";
 
 const ALL_FAMILY = "全部";
-const FAMILY_OPTIONS = [
-  { value: ALL_FAMILY, label: ALL_FAMILY },
-  ...Array.from(new Set(FILTER_ASSETS.map((a) => a.family))).map((f) => ({
-    value: f,
-    label: FILTER_FAMILY_LABEL[f] ?? f,
-  })),
-];
 
 function handleDragStart(ev: DragEvent, id: string) {
   ev.dataTransfer.setData(ASSET_MIME, JSON.stringify({ kind: "filter", id }));
@@ -26,6 +20,15 @@ function handleDragStart(ev: DragEvent, id: string) {
 export function FilterTab({ clip, selection, dispatch }: TabProps) {
   const [family, setFamily] = useState(ALL_FAMILY);
 
+  const { filters } = useCatalogs();
+  const FAMILY_OPTIONS = [
+    { value: ALL_FAMILY, label: ALL_FAMILY },
+    ...Array.from(new Set(filters.map((a) => a.family))).map((f) => ({
+      value: f,
+      label: FILTER_FAMILY_LABEL[f] ?? f,
+    })),
+  ];
+
   const sel = primarySelection(selection);
   const item = sel ? findItem(clip, sel) : undefined;
   const filterItem = item && item.kind === "filter" ? item : undefined;
@@ -34,7 +37,7 @@ export function FilterTab({ clip, selection, dispatch }: TabProps) {
   const showTransition = segIndex >= 0 && segIndex < clip.segments.length - 1;
   const segment = showTransition ? clip.segments[segIndex] : undefined;
 
-  const assets = FILTER_ASSETS.filter((a) => family === ALL_FAMILY || a.family === family);
+  const assets = filters.filter((a) => family === ALL_FAMILY || a.family === family);
 
   function pickFilter(id: string) {
     if (sel && filterItem) dispatch({ type: "setFilterAsset", sel, filterId: id });

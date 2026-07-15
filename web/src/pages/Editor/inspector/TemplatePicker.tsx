@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { TEXT_TEMPLATES, TEMPLATE_COLOR_TAGS } from "../../../mock";
+import { TEMPLATE_COLOR_TAGS } from "../../../data/uiConstants";
+import { useCatalogs } from "../../../data/catalogs";
 import { SearchInput } from "../../../components/SearchInput";
 import { AssetThumb } from "../../../components/AssetThumb";
 import styles from "./InspectorPanel.module.css";
@@ -18,7 +19,8 @@ export function TemplatePicker({ templateId, onChange }: Props) {
   const [search, setSearch] = useState("");
   const [colorTag, setColorTag] = useState(TEMPLATE_COLOR_TAGS[0]);
 
-  const templates = TEXT_TEMPLATES.filter(
+  const { textTemplates } = useCatalogs();
+  const templates = textTemplates.filter(
     (t) => (colorTag === "全部" || t.colorTag === colorTag) && (!search || t.name.includes(search)),
   );
 

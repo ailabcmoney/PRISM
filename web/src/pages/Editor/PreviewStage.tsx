@@ -3,7 +3,7 @@ import type { ReactNode, DragEvent as ReactDragEvent, PointerEvent as ReactPoint
 import type { Clip, Selection, StickerItem, TextItem, TextSpan, Track, VfxItem } from "../../types";
 import { activeFilter, itemsAt } from "./state/derive";
 import type { EditorAction } from "./state/editorReducer";
-import { findFilter, findSticker, findTemplate, findVfx } from "../../mock";
+import { useCatalogs } from "../../data/catalogs";
 import { AssetThumb } from "../../components/AssetThumb";
 import { VideoPlaceholder } from "../../components/VideoPlaceholder";
 import { ASSET_MIME, type AssetDrag } from "./timeline/TrackLane";
@@ -79,6 +79,7 @@ export function PreviewStage({
   const frameRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<Dragging | null>(null);
   const [assetDragOver, setAssetDragOver] = useState(false);
+  const { findFilter, findSticker, findTemplate, findVfx } = useCatalogs();
 
   const filterItem = activeFilter(clip, playhead);
   const filter = filterItem ? findFilter(filterItem.filterId) : undefined;

@@ -1,5 +1,5 @@
 import { useState, type DragEvent } from "react";
-import { STICKER_ASSETS } from "../../../mock";
+import { useCatalogs } from "../../../data/catalogs";
 import { SearchInput } from "../../../components/SearchInput";
 import { AssetThumb } from "../../../components/AssetThumb";
 import { findItem } from "../state/derive";
@@ -8,8 +8,6 @@ import type { TabProps } from "./InspectorPanel";
 import { primarySelection } from "./InspectorPanel";
 import styles from "./InspectorPanel.module.css";
 
-const CATEGORIES = ["全部", ...Array.from(new Set(STICKER_ASSETS.map((a) => a.category)))];
-
 function handleDragStart(ev: DragEvent, id: string) {
   ev.dataTransfer.setData(ASSET_MIME, JSON.stringify({ kind: "sticker", id }));
   ev.dataTransfer.effectAllowed = "copy";
@@ -17,6 +15,8 @@ function handleDragStart(ev: DragEvent, id: string) {
 
 /** 貼圖分頁: sticker catalog (drag onto a sticker track), plus the selected sticker block's x/y/scale. */
 export function StickerTab({ clip, selection, dispatch }: TabProps) {
+  const { stickers } = useCatalogs();
+  const CATEGORIES = ["全部", ...Array.from(new Set(stickers.map((a) => a.category)))];
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState(CATEGORIES[0]);
 
@@ -24,7 +24,7 @@ export function StickerTab({ clip, selection, dispatch }: TabProps) {
   const item = sel ? findItem(clip, sel) : undefined;
   const sticker = item && item.kind === "sticker" ? item : undefined;
 
-  const assets = STICKER_ASSETS.filter(
+  const assets = stickers.filter(
     (a) => (category === "全部" || a.category === category) && (!search || a.name.includes(search)),
   );
 

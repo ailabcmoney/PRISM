@@ -9,6 +9,7 @@ import { Preview } from "./Preview";
 import { LeftPanel } from "./left/LeftPanel";
 import { Timeline } from "./timeline/Timeline";
 import { InspectorPanel } from "./inspector/InspectorPanel";
+import { CatalogsProvider } from "../../data/catalogs";
 import styles from "./EditorPage.module.css";
 
 const NARROW_QUERY = "(max-width: 1100px)";
@@ -27,7 +28,11 @@ function useIsNarrow() {
 
 export function EditorPage() {
   const { sessionId, clipId } = useParams();
-  return <EditorView sessionId={sessionId!} clipId={clipId!} />;
+  return (
+    <CatalogsProvider>
+      <EditorView sessionId={sessionId!} clipId={clipId!} />
+    </CatalogsProvider>
+  );
 }
 
 function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }) {
