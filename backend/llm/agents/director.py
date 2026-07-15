@@ -26,13 +26,15 @@ SYSTEM = """你是短影音導演。你會收到：直播逐字稿（含候選�
 5. overlay_cues：0~6 個貼圖/特效 cue，t 為相對成品開頭的秒數、必須落在成品總長內；asset 只能從素材清單選 id。情緒峰值放貼圖、「不可思議/奇蹟」時刻放 glow、高能時刻放 shake。寧缺勿濫。
 6. clip_type 二選一：retention（照粉絲口味、可用內梗）或 acquisition（陌生人零前提可懂）。依賴直播脈絡就選 retention。
 7. title 要有吸引力（繁體中文，短影音風格），hashtags 3–5 個。
+8. fancy_cues：0~6 個「漂浮花字」cue —— 跟字幕不同，是畫面中央蹦出的大字花招。t 為相對成品開頭的秒數（必須落在成品總長內）；text 是 2~6 字短爆點詞；family 依情緒語意十選一：baofxiao(爆笑)/baochong(數字暴衝)/jingxia(驚嚇)/jinju(金句)/ktv(歌詞)/retie(熱血)/chaofeng(嘲諷)/ganga(尷尬)/biaoti(標題感)/xuannian(懸念)。寧缺勿濫。
 回傳 JSON：
 {"usable": true/false,
  "segments": [{"start": 秒, "end": 秒}],
  "clip_type": "retention"或"acquisition", "style": "funny/touching/music/theme/hype",
  "title": "...", "hashtags": ["..."], "reason": "剪輯與素材配置的理由",
  "highlight_words": ["..."],
- "overlay_cues": [{"t": 秒, "kind": "sticker"或"effect", "asset": "素材id", "duration": 秒}]}"""
+ "overlay_cues": [{"t": 秒, "kind": "sticker"或"effect", "asset": "素材id", "duration": 秒}],
+ "fancy_cues": [{"t": 秒, "text": "...", "family": "家族id"}]}"""
 
 REVISE_SYSTEM = """你是短影音導演。你先前的導演腳本被審核閘門退件，現在要修正它。你會收到：原腳本、退件理由、更寬的逐字稿上下文（前後各 120 秒）、可用素材清單。
 修正原則：
