@@ -42,6 +42,7 @@ export function StyleHeader({ trackId, item, dispatch, onRangeChange }: Props) {
             fontStyle: item.style.italic ? "italic" : "normal",
             textDecoration: item.style.strikethrough ? "line-through" : undefined,
             WebkitTextStroke: item.style.strokeWidth > 0 ? `${item.style.strokeWidth}px ${item.style.strokeColor}` : undefined,
+            paintOrder: "stroke",
             background: item.style.background ?? undefined,
           }}
         >

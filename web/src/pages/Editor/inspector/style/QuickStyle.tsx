@@ -56,6 +56,7 @@ export function QuickStyle({ trackId, item, dispatch }: Props) {
                 color: p.patch.color,
                 background: p.patch.background ?? "transparent",
                 WebkitTextStroke: p.patch.strokeWidth ? `${p.patch.strokeWidth}px ${p.patch.strokeColor}` : undefined,
+                paintOrder: "stroke",
               }}
             >
               A
