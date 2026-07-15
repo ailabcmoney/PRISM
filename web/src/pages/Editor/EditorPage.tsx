@@ -10,6 +10,7 @@ import { LeftPanel } from "./left/LeftPanel";
 import { Timeline } from "./timeline/Timeline";
 import { InspectorPanel } from "./inspector/InspectorPanel";
 import { CatalogsProvider } from "../../data/catalogs";
+import { useRenderExport } from "../../data/useRenderExport";
 import styles from "./EditorPage.module.css";
 
 const NARROW_QUERY = "(max-width: 1100px)";
@@ -40,6 +41,15 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
   const { leftW, rightW, timelineH, onDragLeft, onDragRight, onDragTimeline } = useResizableLayout();
   const narrow = useIsNarrow();
   const [leftOpen, setLeftOpen] = useState(false);
+
+  const { exportClip, status } = useRenderExport();
+  const exporting = status.phase === "saving" || status.phase === "rendering";
+  const exportLabel =
+    status.phase === "idle" || status.phase === "done"
+      ? "完成 · 輸出 9:16 ›"
+      : status.phase === "error"
+        ? "輸出失敗，請重試"
+        : status.message;
 
   useShortcuts({
     onUndo: e.undo,
@@ -75,7 +85,12 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
 
   return (
     <div className={styles.page}>
-      <TopBar clipTitle={e.clip.title} />
+      <TopBar
+        clipTitle={e.clip.title}
+        onExport={() => exportClip(e.clip)}
+        exportLabel={exportLabel}
+        exporting={exporting}
+      />
       <div className={styles.workspace}>
         <aside className={leftClassName} style={leftCollapsed ? undefined : { width: leftW }}>
           {leftCollapsed ? (
