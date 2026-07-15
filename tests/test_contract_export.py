@@ -41,6 +41,7 @@ def test_contract_has_the_2b_endpoints():
     schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
     for path in (
         "/api/sessions",
+        "/api/sessions/{session_id}",
         "/api/sessions/{session_id}/process",
         "/api/sessions/{session_id}/clips",
         "/api/sessions/{session_id}/source",

@@ -1,6 +1,6 @@
 import type { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from "react";
 import type { Selection, Track, TrackItem } from "../../../types";
-import { findFilter, findSticker, findVfx } from "../../../mock";
+import { useCatalogs } from "../../../data/catalogs";
 import { t2x, x2t, type View } from "./geometry";
 import styles from "./Track.module.css";
 
@@ -21,21 +21,24 @@ type Props = {
   onDropAsset: (assetId: string, atSec: number) => void;
 };
 
-function labelFor(item: TrackItem): string {
+type CatalogFinders = Pick<ReturnType<typeof useCatalogs>, "findSticker" | "findVfx" | "findFilter">;
+
+function labelFor(item: TrackItem, cat: CatalogFinders): string {
   switch (item.kind) {
     case "text":
       return item.text;
     case "sticker":
-      return findSticker(item.assetId)?.name ?? item.assetId;
+      return cat.findSticker(item.assetId)?.name ?? item.assetId;
     case "vfx":
-      return findVfx(item.effectId)?.name ?? item.effectId;
+      return cat.findVfx(item.effectId)?.name ?? item.effectId;
     case "filter":
-      return findFilter(item.filterId)?.name ?? item.filterId;
+      return cat.findFilter(item.filterId)?.name ?? item.filterId;
   }
 }
 
 /** One generic overlay track (text / sticker / vfx / filter) — renders its items and accepts asset drops. */
 export function TrackLane({ track, view, width, selection, onBlockPointerDown, onDropAsset }: Props) {
+  const cat = useCatalogs();
   const isOn = (id: string) => selection.some((s) => s.trackId === track.id && s.itemId === id);
 
   // Locked tracks must not respond to pointer or drop interaction at all. This used to be
@@ -78,7 +81,7 @@ export function TrackLane({ track, view, width, selection, onBlockPointerDown, o
         const left = t2x(item.start, view, width);
         const right = t2x(item.end, view, width);
         const sel: Selection = { trackId: track.id, itemId: item.id };
-        const label = labelFor(item);
+        const label = labelFor(item, cat);
         return (
           <div
             key={item.id}
