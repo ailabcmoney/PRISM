@@ -19,6 +19,7 @@ type Props = {
   selection: Selection[];
   onSelect: (sel: Selection[], additive: boolean, jumpToSec?: number) => void;
   onSetPlayhead: (t: number) => void;
+  onSelectSegment: (segId: string) => void;
   dispatch: (a: EditorAction) => void;
   canUndo: boolean;
   canRedo: boolean;
@@ -57,6 +58,7 @@ export function Timeline({
   selection,
   onSelect,
   onSetPlayhead,
+  onSelectSegment,
   dispatch,
   canUndo,
   canRedo,
@@ -336,6 +338,7 @@ export function Timeline({
               selection={selection}
               onBlockPointerDown={drag.onBlockPointerDown}
               onSwap={(segId, toIndex) => dispatch({ type: "reorderSegment", segId, toIndex })}
+              onSelectSegment={onSelectSegment}
             />
           </div>
 

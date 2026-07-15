@@ -31,26 +31,37 @@
 }
 .block.locked { opacity: .6; cursor: not-allowed; }
 
-.segBlock { background: var(--accent-18); }
-.segBlock.on { background: var(--accent-28); }
+/* Video segments carry a striped "footage" thumbnail behind the label so they read as clips. */
+.segBlock {
+  background-color: var(--accent-18);
+  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 10px, rgba(0,0,0,.08) 10px 20px);
+}
+.segBlock.on { background-color: var(--accent-28); }
 
 .blockTitle { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .blockSub { font-family: var(--font-mono); font-size: 9.5px; color: var(--text-2); opacity: .8; }
 
-/** Transition marker sitting on the seam between two segments. */
+/** Transition chip sitting on the seam between two segments: a transition glyph + its name. */
 .transition {
   position: absolute;
   top: 50%;
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  margin-top: -7px;
-  border-radius: 4px;
-  transform: rotate(45deg);
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 10px;
   background: var(--card);
   border: 1px solid var(--accent-45);
-  z-index: 3;
+  color: var(--accent);
+  font-size: 10px;
+  white-space: nowrap;
+  cursor: pointer;
+  z-index: 4;
 }
+.transition:hover { background: var(--accent-18); }
+.transitionLabel { line-height: 1; }
 
 .handle {
   position: absolute;

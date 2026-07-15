@@ -57,10 +57,26 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
     (sel: Selection[], additive: boolean, jumpToSec?: number) => {
       e.select(sel, additive, jumpToSec);
       if (sel.length !== 1 || !e.clip) return;
+      // A video segment carries no track item — its only editable property is the transition,
+      // which lives in the 濾鏡 tab, so route there.
+      if (sel[0].trackId === "video") {
+        e.setInspectorTab("filter");
+        return;
+      }
       const item = findItem(e.clip, sel[0]);
       if (item) e.setInspectorTab(tabForKind(item.kind));
     },
     [e.select, e.clip, e.setInspectorTab],
+  );
+
+  // Clicking a transition marker selects the segment it belongs to and opens the 濾鏡 tab, where
+  // the transition dropdown lives.
+  const onSelectSegment = useCallback(
+    (segId: string) => {
+      e.select([{ trackId: "video", itemId: segId }], false);
+      e.setInspectorTab("filter");
+    },
+    [e.select, e.setInspectorTab],
   );
 
   // Dragging a text/sticker item straight on the preview stage routes the same way as picking it
@@ -159,6 +175,7 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
           selection={e.selection}
           onSelect={onSelectTimeline}
           onSetPlayhead={e.setPlayhead}
+          onSelectSegment={onSelectSegment}
           dispatch={e.dispatch}
           canUndo={e.canUndo}
           canRedo={e.canRedo}
