@@ -3,8 +3,11 @@ name: deploy
 on:
   workflow_dispatch:
   push:
+    # NOTE: the branch name contains a literal '+', which is a glob metachar in
+    # GitHub branch filters ("one or more of the preceding char"). Use '*' to
+    # match it literally, otherwise the push trigger never fires.
     branches:
-      - worktree-feat+deploy-aws-iac
+      - worktree-feat*
 
 permissions:
   id-token: write # OIDC
