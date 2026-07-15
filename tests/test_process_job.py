@@ -219,3 +219,51 @@ def test_process_preview_render_degrades_on_failure(ctx, monkeypatch):
     clips = repo.get_clips("sess1")
     assert len(clips) == 1                                   # 出片不受影響
     assert not storage.exists(f"renders/{clips[0]['id']}.mp4")
+
+
+def test_process_makes_session_and_clip_posters(ctx, monkeypatch):
+    """process 有掛鉤抽縮圖：原檔一張、每支 clip 一張。用 recorder 驗接線
+    （真實抽幀在 test_poster.py 覆蓋，這裡的假 video 不是合法 mp4）。"""
+    settings, storage, repo, transcript = ctx
+    keys: list[str] = []
+
+    def fake_compile(clip, source, out, workdir):
+        out.write_bytes(b"rendered")
+        return type("R", (), {"warnings": []})()
+
+    def fake_make_poster(video, storage, key, seed, duration=None):
+        keys.append(key)
+
+    monkeypatch.setattr("backend.jobs.process.compile_clip", fake_compile)
+    monkeypatch.setattr("backend.jobs.process.make_poster", fake_make_poster)
+    handler = make_process_handler(
+        repo, settings, storage, llm=FakeLLM(_process_replies(transcript)), asr=_ExplodingASR()
+    )
+    repo.create_job("j1", "sess1", "process")
+    handler(repo.claim_next_job())
+
+    cid = repo.get_clips("sess1")[0]["id"]
+    assert "posters/sess1.jpg" in keys      # 原檔縮圖
+    assert f"posters/{cid}.jpg" in keys      # 備選縮圖
+
+
+def test_process_poster_failure_does_not_block(ctx, monkeypatch):
+    settings, storage, repo, transcript = ctx
+
+    def fake_compile(clip, source, out, workdir):
+        out.write_bytes(b"rendered")
+        return type("R", (), {"warnings": []})()
+
+    def boom_poster(video, storage, key, seed, duration=None):
+        raise RuntimeError("ffmpeg 掛了")
+
+    monkeypatch.setattr("backend.jobs.process.compile_clip", fake_compile)
+    monkeypatch.setattr("backend.jobs.process.make_poster", boom_poster)
+    handler = make_process_handler(
+        repo, settings, storage, llm=FakeLLM(_process_replies(transcript)), asr=_ExplodingASR()
+    )
+    repo.create_job("j1", "sess1", "process")
+    warnings = handler(repo.claim_next_job())
+
+    assert any("縮圖產生失敗" in w for w in warnings)  # 有記 warning
+    assert len(repo.get_clips("sess1")) == 1           # 出片不受影響
