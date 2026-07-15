@@ -32,3 +32,19 @@ def test_create_session_without_log_is_ok(api, create_session):
     resp = create_session(client, with_log=False)
     assert resp.status_code == 201
     assert repo.get_session(resp.json()["sessionId"]).comment_count == 0
+
+
+def test_get_single_session(api, create_session):
+    client, repo, worker = api
+    sid = create_session(client, with_log=False).json()["sessionId"]
+    r = client.get(f"/api/sessions/{sid}")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["id"] == sid
+    assert "streamerId" in body and "durationSec" in body
+    assert "videoPath" not in body  # 內部路徑不外洩
+
+
+def test_get_unknown_session_is_404(api):
+    client, *_ = api
+    assert client.get("/api/sessions/nope").status_code == 404

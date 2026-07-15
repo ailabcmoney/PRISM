@@ -17,6 +17,7 @@ from backend.api.deps import get_repo, get_worker
 from backend.config import Settings, get_settings
 from backend.ingest.chat_log import AutoDetectChatLogReader, ChatLogFormatError
 from backend.jobs.worker import JobWorker
+from backend.store.models import Session
 from backend.store.repo import Repo, SessionRow
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
@@ -122,3 +123,19 @@ def get_clips(session_id: str, repo: Repo = Depends(get_repo)) -> list[dict]:
     if repo.get_session(session_id) is None:
         raise HTTPException(status_code=404, detail="session 不存在")
     return repo.get_clips(session_id)  # 已是 camelCase JSON（存進去時 by_alias）
+
+
+@router.get("/{session_id}", response_model=Session, response_model_by_alias=True)
+def get_session(session_id: str, repo: Repo = Depends(get_repo)) -> Session:
+    row = repo.get_session(session_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="session 不存在")
+    return Session(
+        id=row.id,
+        streamer_id=row.streamer_id,
+        title=row.title,
+        duration_sec=row.duration_sec,
+        comment_count=row.comment_count,
+        gift_count=row.gift_count,
+        highlight_count=row.highlight_count,
+    )
