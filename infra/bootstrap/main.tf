@@ -71,6 +71,8 @@ data "aws_iam_policy_document" "deploy_perms" {
     resources = [
       "arn:aws:s3:::${local.state_bucket}", "arn:aws:s3:::${local.state_bucket}/*",
       "arn:aws:s3:::prism-site-${local.account_id}", "arn:aws:s3:::prism-site-${local.account_id}/*",
+      # durable app-data bucket (source video/log, transcripts, rendered clips)
+      "arn:aws:s3:::prism-data-${local.account_id}", "arn:aws:s3:::prism-data-${local.account_id}/*",
     ]
   }
   statement {
