@@ -89,6 +89,30 @@ class Repo:
                 (id, name or id, contract, rookie, Jsonb(skills), _now(), name),
             )
 
+    def link_session_streamer(
+        self, session_id: str, streamer_id: str, role: str = "host"
+    ) -> None:
+        """把一位主播關聯到一場 session（多對多）。同對再 link → 更新 role。
+        sessions.streamer_id 仍是「主要主持」，這張表補上完整卡司。"""
+        with self.pool.connection() as conn:
+            conn.execute(
+                "INSERT INTO session_streamers (session_id, streamer_id, role)"
+                " VALUES (%s,%s,%s)"
+                " ON CONFLICT (session_id, streamer_id) DO UPDATE SET role = EXCLUDED.role",
+                (session_id, streamer_id, role),
+            )
+
+    def list_session_streamers(self, session_id: str) -> list[tuple[str, str, str]]:
+        """回一場的完整卡司 [(streamer_id, name, role), ...]，依 streamer_id 排序。"""
+        with self.pool.connection() as conn:
+            rows = conn.execute(
+                "SELECT ss.streamer_id, s.name, ss.role FROM session_streamers ss"
+                " JOIN streamers s ON s.id = ss.streamer_id"
+                " WHERE ss.session_id=%s ORDER BY ss.streamer_id",
+                (session_id,),
+            ).fetchall()
+        return [(r["streamer_id"], r["name"], r["role"]) for r in rows]
+
     # ── sessions ─────────────────────────────────────────────
     def create_session(self, s: SessionRow) -> None:
         with self.pool.connection() as conn:

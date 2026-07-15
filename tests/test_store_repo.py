@@ -15,7 +15,7 @@ def test_schema_creates_all_tables(pool):
                 "SELECT table_name FROM information_schema.tables WHERE table_schema='public'"
             ).fetchall()
         }
-    assert {"streamers", "sessions", "clips", "jobs"} <= names
+    assert {"streamers", "sessions", "session_streamers", "clips", "jobs"} <= names
 
 
 def test_foreign_keys_are_enforced(pool):
@@ -76,6 +76,34 @@ def test_session_round_trip(repo):
     assert [s.id for s in sessions] == ["sess1"]
     assert isinstance(sessions[0], SessionModel)
     assert sessions[0].comment_count == 109
+
+
+def test_session_streamers_link_and_list(repo):
+    """一場關聯多位主播（黃韋綸 host + 緯謙 guest）。"""
+    repo.upsert_streamer("1200115", "黃韋綸")
+    repo.upsert_streamer("7000057", "緯謙")
+    repo.create_session(_session_row(streamer="1200115"))  # 主要主持
+    repo.link_session_streamer("sess1", "1200115", "host")
+    repo.link_session_streamer("sess1", "7000057", "guest")
+    assert repo.list_session_streamers("sess1") == [
+        ("1200115", "黃韋綸", "host"),
+        ("7000057", "緯謙", "guest"),
+    ]
+
+
+def test_link_session_streamer_is_idempotent(repo):
+    repo.upsert_streamer("1200115", "黃韋綸")
+    repo.create_session(_session_row(streamer="1200115"))
+    repo.link_session_streamer("sess1", "1200115", "host")
+    repo.link_session_streamer("sess1", "1200115", "guest")  # 同對再 link → 更新 role
+    assert repo.list_session_streamers("sess1") == [("1200115", "黃韋綸", "guest")]
+
+
+def test_link_session_streamer_enforces_fk(repo):
+    repo.upsert_streamer("1200115", "黃韋綸")
+    repo.create_session(_session_row(streamer="1200115"))
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        repo.link_session_streamer("sess1", "nope", "host")  # 不存在的 streamer
 
 
 def test_clip_save_get_update(repo):
