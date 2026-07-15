@@ -24,6 +24,13 @@
 
 .glyph { color: var(--ph-icon); }
 
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .label {
   font-size: 11.5px;
   color: var(--text-2);

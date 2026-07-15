@@ -69,7 +69,7 @@ export function FilterTab({ clip, selection, dispatch }: TabProps) {
               role="button"
               tabIndex={0}
             >
-              <AssetThumb label={a.name} selected={filterItem?.filterId === a.id} />
+              <AssetThumb label={a.name} thumbnailUrl={a.thumbnailUrl} selected={filterItem?.filterId === a.id} />
             </div>
           ))}
         </div>

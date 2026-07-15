@@ -46,7 +46,7 @@ export function TemplatePicker({ templateId, onChange }: Props) {
         </button>
         {templates.map((t) => (
           <button key={t.id} type="button" className={styles.gridItem} onClick={() => onChange(t.id)}>
-            <AssetThumb label={t.name} selected={templateId === t.id} />
+            <AssetThumb label={t.name} thumbnailUrl={t.thumbnailUrl} selected={templateId === t.id} />
           </button>
         ))}
       </div>

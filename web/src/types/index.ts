@@ -88,9 +88,10 @@ export type TrackItem = TextItem | StickerItem | VfxItem | FilterItem;
 
 export type Selection = { trackId: string; itemId: string } | { trackId: "video"; itemId: string };
 
-/** Asset catalogs. */
-export type StickerAsset = { id: string; name: string; category: string };
-export type VfxAsset = { id: string; name: string; category: string };
+/** Asset catalogs. `thumbnailUrl` is a backend-served preview image (/assets/...); optional so
+ * a catalog entry without one falls back to AssetThumb's placeholder glyph. */
+export type StickerAsset = { id: string; name: string; category: string; thumbnailUrl?: string };
+export type VfxAsset = { id: string; name: string; category: string; thumbnailUrl?: string };
 export type FilterAsset = {
   id: string;
   family: string;
@@ -98,5 +99,12 @@ export type FilterAsset = {
   vf: string; // ffmpeg filter string, for the backend
   cssFilter: string; // preview approximation
   tint: string;
+  thumbnailUrl?: string;
 };
-export type TextTemplate = { id: string; name: string; family: string; colorTag: string };
+export type TextTemplate = {
+  id: string;
+  name: string;
+  family: string;
+  colorTag: string;
+  thumbnailUrl?: string;
+};
