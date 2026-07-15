@@ -9,12 +9,34 @@
 """
 from __future__ import annotations
 
+import unicodedata
 from pathlib import Path
 
 from backend.domain.clip import TextItem
 
 PLAY_W, PLAY_H = 1080, 1920
 FONT = "jf-openhuninn-2.1"
+
+SAFE_MARGIN_FRAC = 0.06
+SUB_FONT_PX, TITLE_FONT_PX = 60, 84
+
+
+def _budget(font_px: int) -> float:
+    """一行容得下的顯示寬度預算（單位：全形字數）。"""
+    return PLAY_W * (1 - 2 * SAFE_MARGIN_FRAC) / font_px
+
+
+def _wrap_breaks(text: str, budget: float) -> set[int]:
+    """回傳要插 \\N 的字元索引（在該索引前換行）。全形字寬 1.0、半形 0.55。"""
+    breaks: set[int] = set()
+    w = 0.0
+    for i, ch in enumerate(text):
+        cw = 1.0 if unicodedata.east_asian_width(ch) in ("W", "F", "A") else 0.55
+        if w + cw > budget and i > 0:
+            breaks.add(i)
+            w = 0.0
+        w += cw
+    return breaks
 
 _HEADER = """[Script Info]
 ScriptType: v4.00+
@@ -52,29 +74,34 @@ def _esc(text: str) -> str:
     return (text.replace("\\", "＼").replace("{", "｛").replace("}", "｝").replace("\n", " "))
 
 
-def _render_runs(text: str, spans: list) -> str:
-    """把 text 依 spans 切成「一般 / 上色」段，上色段包 {\\c..\\b1}…{\\r}。"""
-    marked = [False] * len(text)
+def _render_runs(text: str, spans: list, breaks: set[int]) -> str:
+    """逐字掃描：遇顏色變化或斷點就 flush；斷點插 \\N。上色段包 {\\c..\\b1}…{\\r}。"""
     color_at: dict[int, str] = {}
     for sp in spans:
         for i in range(sp.start, min(sp.start + sp.length, len(text))):
-            marked[i] = True
             color_at[i] = hex_to_ass_color(sp.color)
-    out, i = [], 0
-    while i < len(text):
-        if marked[i]:
-            j = i
-            color = color_at[i]
-            while j < len(text) and marked[j] and color_at[j] == color:
-                j += 1
-            out.append(f"{{\\c{color}\\b1}}{_esc(text[i:j])}{{\\r}}")
-            i = j
-        else:
-            j = i
-            while j < len(text) and not marked[j]:
-                j += 1
-            out.append(_esc(text[i:j]))
-            i = j
+
+    out: list[str] = []
+    buf: list[str] = []
+    cur: str | None = None
+
+    def flush() -> None:
+        if not buf:
+            return
+        seg = _esc("".join(buf))
+        out.append(f"{{\\c{cur}\\b1}}{seg}{{\\r}}" if cur else seg)
+        buf.clear()
+
+    for i, ch in enumerate(text):
+        if i in breaks and buf:
+            flush()
+            out.append("\\N")  # \N 不經 _esc
+        c = color_at.get(i)
+        if c != cur:
+            flush()
+            cur = c
+        buf.append(ch)
+    flush()
     return "".join(out)
 
 
@@ -93,7 +120,9 @@ def build_ass_text(items: list[TextItem], out_path: Path) -> tuple[Path | None, 
             )
         x = round(PLAY_W * item.x / 100)
         y = round(PLAY_H * item.y / 100)
-        body = f"{{\\pos({x},{y})\\fad(80,80)}}" + _render_runs(item.text, item.spans)
+        font_px = SUB_FONT_PX if style == "Sub" else TITLE_FONT_PX
+        breaks = _wrap_breaks(item.text, _budget(font_px))
+        body = f"{{\\pos({x},{y})\\fad(80,80)}}" + _render_runs(item.text, item.spans, breaks)
         events.append(f"Dialogue: 0,{_ts(item.start)},{_ts(item.end)},{style},,0,0,0,,{body}")
 
     if not events:

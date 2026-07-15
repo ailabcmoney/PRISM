@@ -13,6 +13,7 @@ from backend.config import get_settings
 from backend.jobs.process import make_process_handler
 from backend.jobs.worker import JobWorker
 from backend.jobs.render import make_render_handler
+from backend.planning.placement import make_gateway_placer
 from backend.store.db import init_schema
 from backend.store.repo import Repo, SessionRow
 
@@ -37,7 +38,7 @@ def main() -> None:
     repo.create_job(uuid.uuid4().hex, sid, "process")
 
     worker = JobWorker(repo, {
-        "process": make_process_handler(repo, settings),
+        "process": make_process_handler(repo, settings, place_llm=make_gateway_placer()),
         "render": make_render_handler(repo, settings),
     })
     print(f"seeding session {sid} … 跑 process（有快取逐字稿約數秒）")
