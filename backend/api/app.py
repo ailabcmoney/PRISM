@@ -9,15 +9,16 @@ from backend.config import get_settings
 from backend.jobs.process import make_process_handler
 from backend.jobs.render import make_render_handler
 from backend.jobs.worker import JobWorker
-from backend.store.db import init_schema
+from backend.store.db import init_schema, make_pool
 from backend.store.repo import Repo
 
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI):
     settings = get_settings()
-    init_schema(settings.db_path)
-    repo = Repo(settings.db_path)
+    pool = make_pool(settings.database_url)
+    init_schema(pool)
+    repo = Repo(pool)
     worker = JobWorker(repo, {
         "process": make_process_handler(repo, settings),
         "render": make_render_handler(repo, settings),
@@ -29,6 +30,7 @@ async def _lifespan(app: FastAPI):
         yield
     finally:
         worker.stop()
+        pool.close()
 
 
 def create_app() -> FastAPI:
