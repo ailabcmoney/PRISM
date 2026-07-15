@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { findClip, findSession } from "../../mock";
+import type { Clip, Session } from "../../types";
+import { getJSON } from "../../lib/api";
+import { useRenderExport } from "../../data/useRenderExport";
 import { PreviewStage } from "../Editor/PreviewStage";
 import styles from "./ExportPage.module.css";
 
@@ -49,23 +51,60 @@ const PLATFORMS: { id: string; label: string; icon: ReactNode }[] = [
   },
 ];
 
+// TODO(SP4): AI 平台文案生成 — 目前是示意文案，後端未接。
 const MOCK_COPY =
   "這什麼超巨額抖內啦？！全場都驚呆了\n週五深夜雜談抽獎場，抖內暴衝的名場面全收錄。追蹤開通知，精華不錯過！\n#直播精華 #抖內暴衝 #深夜雜談";
 
+const DOWNLOAD_LABEL: Record<string, string> = {
+  idle: "輸出並下載",
+  saving: "儲存中…",
+  rendering: "輸出中…",
+  done: "下載完成",
+  error: "輸出失敗，請重試",
+};
+
 export function ExportPage() {
   const { sessionId, clipId } = useParams();
-  const navigate = useNavigate();
-  const session = sessionId ? findSession(sessionId) : undefined;
-  const clip = clipId ? findClip(clipId) : undefined;
+  const [clip, setClip] = useState<Clip | undefined>(undefined);
+  const [session, setSession] = useState<Session | undefined>(undefined);
+  const [loading, setLoading] = useState(true);
 
-  const [platforms, setPlatforms] = useState<string[]>([]);
-  // TODO(api): copy generation — placeholder mock copy until the backend contract lands
-  const [copy, setCopy] = useState(MOCK_COPY);
+  useEffect(() => {
+    if (!sessionId || !clipId) return;
+    let alive = true;
+    setLoading(true);
+    Promise.all([
+      getJSON<Clip[]>(`/api/sessions/${sessionId}/clips`),
+      getJSON<Session>(`/api/sessions/${sessionId}`),
+    ])
+      .then(([clips, ses]) => {
+        if (!alive) return;
+        setClip(clips.find((c) => c.id === clipId));
+        setSession(ses);
+        setLoading(false);
+      })
+      .catch(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [sessionId, clipId]);
 
+  if (loading) {
+    return <div className={styles.missing}>載入中…</div>;
+  }
   if (!clip || !session) {
     return <div className={styles.missing}>找不到這支備選片。<Link to="/">回入口頁</Link></div>;
   }
+  return <ExportView clip={clip} />;
+}
 
+function ExportView({ clip }: { clip: Clip }) {
+  const navigate = useNavigate();
+  const { exportClip, status } = useRenderExport();
+  const [platforms, setPlatforms] = useState<string[]>([]);
+  const [copy, setCopy] = useState(MOCK_COPY);
+
+  const rendering = status.phase === "saving" || status.phase === "rendering";
   const toggle = (id: string) =>
     setPlatforms((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
@@ -85,18 +124,23 @@ export function ExportPage() {
         <section className={styles.previewCol}>
           <div className={styles.stageWrap}>
             <PreviewStage clip={clip} playhead={0} className={styles.stage} />
-            {/* TODO(api): render pipeline — this overlay stands in for the rendered 9:16 output */}
-            <div className={styles.rendering}>
-              <span className={styles.spinner} />
-              渲染中…（後端尚未接上）
-            </div>
+            {rendering && (
+              <div className={styles.rendering}>
+                <span className={styles.spinner} />
+                {status.message}
+              </div>
+            )}
           </div>
-          {/* TODO(api): download — needs the rendered file from the render pipeline */}
-          <button type="button" className={styles.btn} disabled>
+          <button
+            type="button"
+            className={styles.btn}
+            disabled={rendering}
+            onClick={() => exportClip(clip)}
+          >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" />
             </svg>
-            下載到本地
+            {DOWNLOAD_LABEL[status.phase] ?? "輸出並下載"}
           </button>
         </section>
 
@@ -118,8 +162,8 @@ export function ExportPage() {
           </div>
 
           <div className={styles.sectionTitle}>
-            AI 文案<span className={styles.badge}>AI 生成</span>
-            {/* TODO(api): regenerate copy — placeholder, no backend yet */}
+            AI 文案<span className={styles.badge}>AI 生成（示意，後端未接）</span>
+            {/* TODO(SP4): regenerate copy — no backend yet */}
             <button type="button" className={styles.linkBtn} disabled>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M4 4v5h5M20 20v-5h-5" />
@@ -130,7 +174,7 @@ export function ExportPage() {
           </div>
           <textarea className={styles.textarea} rows={6} value={copy} onChange={(e) => setCopy(e.target.value)} placeholder="貼文文案" />
 
-          {/* TODO(api): publish — no backend; button is a placeholder */}
+          {/* TODO(SP4): publish — no backend; button is a placeholder */}
           <button type="button" className={styles.primaryBtn} disabled>發布（後端尚未提供）</button>
         </section>
       </div>
