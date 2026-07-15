@@ -36,6 +36,10 @@ const CAPTION_STYLE: TextStyle = {
   shadow: true,
   align: "center",
   scale: 100,
+  bold: false,
+  italic: false,
+  strikethrough: false,
+  background: null,
 };
 
 const HEADLINE_STYLE: TextStyle = {
@@ -48,6 +52,10 @@ const HEADLINE_STYLE: TextStyle = {
   shadow: true,
   align: "center",
   scale: 120,
+  bold: false,
+  italic: false,
+  strikethrough: false,
+  background: null,
 };
 
 const FANCY_STYLE: TextStyle = {
@@ -61,6 +69,10 @@ const FANCY_STYLE: TextStyle = {
   shadow: true,
   align: "center",
   scale: 110,
+  bold: false,
+  italic: false,
+  strikethrough: false,
+  background: null,
 };
 
 type SegSeed = {
@@ -140,7 +152,7 @@ export const MOCK_CLIPS: Clip[] = MOCK_SESSIONS.flatMap((session, si) =>
           x: 50,
           y: 12,
           style: { ...HEADLINE_STYLE },
-          spans: [{ start: headline.start, length: headline.length, color: headline.color }],
+          spans: [{ start: headline.start, length: headline.length, style: { color: headline.color } }],
           start: +(segStart + 0.1).toFixed(2),
           end: +(segStart + Math.min(segDur - 0.1, 3)).toFixed(2),
         });

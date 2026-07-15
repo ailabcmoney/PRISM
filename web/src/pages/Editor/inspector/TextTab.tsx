@@ -21,7 +21,7 @@ function renderSpans(text: string, spans: TextSpan[]): ReactNode {
     const end = Math.max(start, Math.min(s.start + s.length, text.length));
     if (start > cursor) nodes.push(<span key={`t${i}`}>{text.slice(cursor, start)}</span>);
     if (end > start) nodes.push(
-      <span key={`s${i}`} style={{ color: s.color }}>
+      <span key={`s${i}`} style={{ color: s.style.color }}>
         {text.slice(start, end)}
       </span>,
     );
@@ -62,7 +62,7 @@ export function TextTab({ clip, selection, dispatch, onSelect }: TabProps) {
     dispatch({
       type: "addSpan",
       sel: { trackId, itemId: item.id },
-      span: { start: selRange.start, length: selRange.end - selRange.start, color },
+      span: { start: selRange.start, length: selRange.end - selRange.start, style: { color } },
     });
   }
 

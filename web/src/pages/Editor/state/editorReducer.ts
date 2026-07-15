@@ -48,7 +48,7 @@ export type EditorAction =
   | { type: "setTransition"; segId: string; transition: string }
   | { type: "setCover"; at: number | null }
   // tracks
-  | { type: "addTrack"; kind: TrackKind }
+  | { type: "addTrack"; kind: TrackKind; afterTrackId?: string }
   | { type: "removeTrack"; trackId: string }
   | { type: "toggleTrackHidden"; trackId: string }
   | { type: "toggleTrackLocked"; trackId: string };
@@ -63,7 +63,20 @@ export const DEFAULT_TEXT_STYLE: TextStyle = {
   shadow: true,
   align: "center",
   scale: 100,
+  bold: false,
+  italic: false,
+  strikethrough: false,
+  background: null,
 };
+
+/** The four subtitle presets shown as sample "A" swatches in the 快速 style tab. Each is a
+ * bundle of style-field overrides applied on click. */
+export const SUBTITLE_PRESETS: { id: string; label: string; patch: Partial<TextStyle> }[] = [
+  { id: "black-bg", label: "黑底白字", patch: { background: "#000000", color: "#ffffff", strokeWidth: 0 } },
+  { id: "white-bg", label: "白底黑字", patch: { background: "#ffffff", color: "#000000", strokeWidth: 0 } },
+  { id: "black-stroke", label: "黑邊白字", patch: { strokeColor: "#000000", strokeWidth: 3, color: "#ffffff", background: null } },
+  { id: "white-stroke", label: "白邊黑字", patch: { strokeColor: "#ffffff", strokeWidth: 3, color: "#000000", background: null } },
+];
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 
@@ -408,7 +421,13 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
 
     case "addTrack": {
       const id = uid(`${clip.id}-tk-${action.kind}`, allIds(clip));
-      return { ...clip, tracks: [...clip.tracks, { id, kind: action.kind, hidden: false, locked: false, items: [] }] };
+      const newTrack = { id, kind: action.kind, hidden: false, locked: false, items: [] };
+      if (!action.afterTrackId) return { ...clip, tracks: [...clip.tracks, newTrack] };
+      const at = clip.tracks.findIndex((tr) => tr.id === action.afterTrackId);
+      if (at < 0) return { ...clip, tracks: [...clip.tracks, newTrack] };
+      const tracks = [...clip.tracks];
+      tracks.splice(at + 1, 0, newTrack);
+      return { ...clip, tracks };
     }
 
     case "removeTrack": {
