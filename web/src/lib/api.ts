@@ -1,3 +1,5 @@
+import type { Clip } from "../types";
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
@@ -30,3 +32,27 @@ export const posterUrl = (sessionId: string) => `/api/sessions/${sessionId}/post
 export const clipPosterUrl = (clipId: string) => `/api/clips/${clipId}/poster`;
 
 export const avatarUrl = (streamerId: string) => `/api/streamers/${streamerId}/avatar`;
+
+export type AiTemplateMeta = { id: string; name: string; tagline: string; angles: string[] };
+
+export type AngleSuggestion = {
+  id: string;
+  name: string;
+  brief: string;
+  style: string;
+  templateId: string;
+  templateName: string;
+};
+
+export const getAiTemplates = () => getJSON<AiTemplateMeta[]>("/api/ai-templates");
+
+export const suggestAngles = (sessionId: string, exclude: string[]) =>
+  postJSON<{ angles: AngleSuggestion[] }>(`/api/sessions/${sessionId}/angles/suggest`, { exclude });
+
+export const generateAngle = (sessionId: string, a: AngleSuggestion) =>
+  postJSON<{ jobId: string }>(`/api/sessions/${sessionId}/angles/generate`, {
+    angle: { id: a.id, name: a.name, brief: a.brief, style: a.style, templateId: a.templateId },
+  });
+
+export const restyleClip = (clipId: string, templateId: string, clip: Clip) =>
+  postJSON<{ clip: Clip; warnings: string[] }>(`/api/clips/${clipId}/restyle`, { templateId, clip });

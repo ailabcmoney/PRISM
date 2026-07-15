@@ -105,6 +105,27 @@ export function useEditorState(sessionId: string, initialClipId: string) {
     return () => clearInterval(iv);
   }, []);
 
+  // AI 重新編輯的結果：整支替換、一步進 undo 歷史（Cmd+Z 可復原）。
+  // 不動 savedRef —— 讓 30s 自動存/播放前存檔把它 PUT 上去。
+  const applyClip = useCallback(
+    (next: Clip) => dispatch({ type: "replaceClip", clip: next }),
+    [dispatch],
+  );
+
+  // 切角生成完成後重撈：既有 clip 保留現值（不丟未存編輯），只 append 新 id。
+  const refreshClips = useCallback(async () => {
+    const fresh = await getJSON<Clip[]>(`/api/sessions/${sessionId}/clips`);
+    for (const c of fresh) {
+      if (!(c.id in savedRef.current)) savedRef.current[c.id] = JSON.stringify(c);
+    }
+    setHistory((h) => {
+      const have = new Set(h.present.clips.map((c) => c.id));
+      const added = fresh.filter((c) => !have.has(c.id)).map((c) => structuredClone(c));
+      if (!added.length) return h;
+      return pushHistory(h, { clips: [...h.present.clips, ...added] });
+    });
+  }, [sessionId]);
+
   // `jumpToSec`, when given, moves the playhead to that time in the same call — used by every
   // selection entry point that should also seek (timeline blocks, transcript rows), so the
   // playhead always follows what the user just selected. Plain multi-select (marquee, additive
@@ -199,6 +220,8 @@ export function useEditorState(sessionId: string, initialClipId: string) {
     canRedo: canRedo(history),
     selectClip,
     saveClip,
+    applyClip,
+    refreshClips,
     setPlayhead,
     togglePlay: () => setPlaying((p) => !p),
     select,
