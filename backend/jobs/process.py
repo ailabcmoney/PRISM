@@ -5,10 +5,13 @@
 - 進度回報寫進 jobs 表
 - 產出的 clip 存進 clips 表、更新 session.highlight_count
 - 重跑先清舊 clip（不堆疊）
+
+來源影片與 log 從 Storage materialize 下來給 whisper / chat 解析（只能吃本機路徑）。
 """
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from pathlib import Path
 
 from backend.asr.cache import load_cached_transcript, save_transcript
@@ -17,6 +20,7 @@ from backend.config import Settings
 from backend.jobs.worker import JobHandler
 from backend.llm.client import LLMProvider
 from backend.pipeline import analyse
+from backend.store.blobs import Storage
 from backend.store.models import Job
 from backend.store.repo import Repo
 
@@ -24,6 +28,7 @@ from backend.store.repo import Repo
 def make_process_handler(
     repo: Repo,
     settings: Settings,
+    storage: Storage,
     llm: LLMProvider | None = None,
     asr: ASRProvider | None = None,
 ) -> JobHandler:
@@ -31,28 +36,33 @@ def make_process_handler(
         session = repo.get_session(job.session_id)
         if session is None:
             raise ValueError(f"session 不存在：{job.session_id}")
-        video = Path(session.video_path)
-        log = Path(session.log_path) if session.log_path else None
 
-        # 1. 逐字稿：先查快取
-        repo.set_job_progress(job.id, 0.05, "檢查逐字稿快取")
-        transcript = load_cached_transcript(settings.transcripts_dir, video)
-        if transcript is None:
-            repo.set_job_progress(job.id, 0.1, "轉錄中（首次，約需數分鐘）")
-            provider = asr or FasterWhisperASR()
-            transcript = provider.transcribe(video)
-            save_transcript(settings.transcripts_dir, video, transcript)
+        with storage.materialize(session.video_path) as video:
+            log_cm = (
+                storage.materialize(session.log_path)
+                if session.log_path
+                else nullcontext(None)
+            )
+            with log_cm as log:
+                # 1. 逐字稿：先查快取
+                repo.set_job_progress(job.id, 0.05, "檢查逐字稿快取")
+                transcript = load_cached_transcript(storage, video)
+                if transcript is None:
+                    repo.set_job_progress(job.id, 0.1, "轉錄中（首次，約需數分鐘）")
+                    provider = asr or FasterWhisperASR()
+                    transcript = provider.transcribe(video)
+                    save_transcript(storage, video, transcript)
 
-        # 2. 分析（沿用 Phase 2a 的 pipeline；逐字稿已備好，注入避免重轉）
-        repo.set_job_progress(job.id, 0.5, "分析選段與導演")
-        clips = analyse(
-            video=video,
-            log=log,
-            duration_sec=session.duration_sec,
-            session_id=session.id,
-            llm=llm,
-            transcript=transcript,
-        )
+                # 2. 分析（沿用 Phase 2a 的 pipeline；逐字稿已備好，注入避免重轉）
+                repo.set_job_progress(job.id, 0.5, "分析選段與導演")
+                clips = analyse(
+                    video=video,
+                    log=Path(log) if log else None,
+                    duration_sec=session.duration_sec,
+                    session_id=session.id,
+                    llm=llm,
+                    transcript=transcript,
+                )
 
         # 3. 落 DB（重跑先清舊）
         repo.set_job_progress(job.id, 0.9, "寫入結果")

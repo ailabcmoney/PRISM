@@ -7,6 +7,7 @@ from backend.asr.models import AnnotatedTranscript
 from backend.config import Settings
 from backend.jobs.process import make_process_handler
 from backend.llm.client import FakeLLM
+from backend.store.blobs import LocalStorage
 from backend.store.repo import Repo, SessionRow
 
 FIXTURE = Path(__file__).parent / "fixtures" / "transcript_sample.json"
@@ -22,12 +23,16 @@ class _ExplodingASR:
 @pytest.fixture
 def ctx(tmp_path: Path, pool):
     settings = Settings(data_dir=tmp_path)
+    storage = LocalStorage(tmp_path / "blobs")
     repo = Repo(pool)
     repo.upsert_streamer("3654414", "村莊妮")
     video = tmp_path / "v.mp4"
     video.write_bytes(b"fake-video")
+    video_key = "sessions/sess1/source.mp4"
+    storage.put(video_key, video)
     transcript = AnnotatedTranscript.model_validate_json(FIXTURE.read_text(encoding="utf-8"))
-    save_transcript(settings.transcripts_dir, video, transcript)  # 預先塞快取
+    with storage.materialize(video_key) as v:
+        save_transcript(storage, v, transcript)  # 預先塞快取
     repo.create_session(
         SessionRow(
             id="sess1",
@@ -37,12 +42,12 @@ def ctx(tmp_path: Path, pool):
             comment_count=0,
             gift_count=0,
             highlight_count=0,
-            video_path=str(video),
+            video_path=video_key,
             log_path=None,
             created_at="2026-01-01T00:00:00Z",
         )
     )
-    return settings, repo, transcript
+    return settings, storage, repo, transcript
 
 
 def _director_reply(transcript):
@@ -79,7 +84,7 @@ def _analyst_and_scout(transcript):
 
 
 def test_process_job_uses_cache_and_stores_clips(ctx):
-    settings, repo, transcript = ctx
+    settings, storage, repo, transcript = ctx
     llm = FakeLLM(
         [
             *_analyst_and_scout(transcript),
@@ -87,7 +92,7 @@ def test_process_job_uses_cache_and_stores_clips(ctx):
             {"passed": True, "issues": [], "notes": ""},
         ]
     )
-    handler = make_process_handler(repo, settings, llm=llm, asr=_ExplodingASR())
+    handler = make_process_handler(repo, settings, storage, llm=llm, asr=_ExplodingASR())
     repo.create_job("j1", "sess1", "process")
     claimed = repo.claim_next_job()
 
@@ -103,7 +108,7 @@ def test_process_job_uses_cache_and_stores_clips(ctx):
 
 def test_process_job_reruns_cleanly(ctx):
     """重跑同一個 session 不該堆疊 clip。"""
-    settings, repo, transcript = ctx
+    settings, storage, repo, transcript = ctx
 
     def replies():
         return [
@@ -113,7 +118,9 @@ def test_process_job_reruns_cleanly(ctx):
         ]
 
     for i in range(2):  # 每輪不同 job id，避免撞主鍵
-        handler = make_process_handler(repo, settings, llm=FakeLLM(replies()), asr=_ExplodingASR())
+        handler = make_process_handler(
+            repo, settings, storage, llm=FakeLLM(replies()), asr=_ExplodingASR()
+        )
         repo.create_job(f"j{i}", "sess1", "process")
         handler(repo.claim_next_job())
     assert len(repo.get_clips("sess1")) == 1  # 不是 2（process 重跑先 clear_clips）
