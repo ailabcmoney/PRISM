@@ -1,0 +1,14 @@
+.git
+.venv
+node_modules
+web/node_modules
+web/dist
+.local
+__pycache__
+*.pyc
+.env
+docs
+tests
+infra
+.terraform
+*.egg-info
