@@ -227,3 +227,17 @@ def test_active_angle_jobs_lists_queued_and_running_only(repo):
     assert [j.id for j in active] == ["aj1", "aj2"]
     assert active[0].payload["name"] == "名場面"
     assert {j.status for j in active} <= {"queued", "running"}
+
+
+def test_clip_copy_roundtrip(repo):
+    repo.upsert_streamer("3654414", "村莊妮")
+    repo.create_session(_session_row())
+    repo.save_clip("c1", "sess1", '{"id": "c1"}')
+    assert repo.get_clip_copy("c1") is None       # 沒生成過
+    repo.set_clip_copy("c1", "三行文案")
+    assert repo.get_clip_copy("c1") == "三行文案"
+    repo.save_clip("c1", "sess1", '{"id": "c1", "v": 2}')  # editor autosave 不得清掉文案
+    assert repo.get_clip_copy("c1") == "三行文案"
+    repo.set_clip_copy("c1", None)                # 清空
+    assert repo.get_clip_copy("c1") is None
+    assert repo.get_clip_copy("ghost") is None    # 不存在也回 None（404 由 route 把關）

@@ -31,6 +31,13 @@ export const posterUrl = (sessionId: string) => `/api/sessions/${sessionId}/post
 
 export const clipPosterUrl = (clipId: string) => `/api/clips/${clipId}/poster`;
 
+export const getClipCopy = (clipId: string) =>
+  getJSON<{ copy: string | null }>(`/api/clips/${clipId}/copy`);
+export const generateClipCopy = (clipId: string, platforms: string[]) =>
+  postJSON<{ copy: string }>(`/api/clips/${clipId}/copy`, { platforms });
+export const saveClipCopy = (clipId: string, copy: string) =>
+  putJSON<{ status: string }>(`/api/clips/${clipId}/copy`, { copy });
+
 export const avatarUrl = (streamerId: string) => `/api/streamers/${streamerId}/avatar`;
 
 export type AiTemplateMeta = {

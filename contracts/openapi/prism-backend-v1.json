@@ -269,6 +269,34 @@
         "title": "CommentEvent",
         "type": "object"
       },
+      "CopyGenBody": {
+        "properties": {
+          "platforms": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Platforms",
+            "type": "array"
+          }
+        },
+        "title": "CopyGenBody",
+        "type": "object"
+      },
+      "CopySaveBody": {
+        "properties": {
+          "copy": {
+            "maxLength": 2000,
+            "title": "Copy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "copy"
+        ],
+        "title": "CopySaveBody",
+        "type": "object"
+      },
       "FilterAsset": {
         "properties": {
           "cssFilter": {
@@ -1437,6 +1465,162 @@
           }
         },
         "summary": "Save Clip",
+        "tags": [
+          "clips"
+        ]
+      }
+    },
+    "/api/clips/{clip_id}/copy": {
+      "get": {
+        "operationId": "get_copy_api_clips__clip_id__copy_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Copy Api Clips  Clip Id  Copy Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Copy",
+        "tags": [
+          "clips"
+        ]
+      },
+      "post": {
+        "description": "生成貼文文案並覆寫存檔（首次與「重新生成」都走這條，同步、數秒內回）。",
+        "operationId": "generate_copy_api_clips__clip_id__copy_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CopyGenBody"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Generate Copy Api Clips  Clip Id  Copy Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generate Copy",
+        "tags": [
+          "clips"
+        ]
+      },
+      "put": {
+        "operationId": "save_copy_api_clips__clip_id__copy_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopySaveBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Save Copy Api Clips  Clip Id  Copy Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Copy",
         "tags": [
           "clips"
         ]

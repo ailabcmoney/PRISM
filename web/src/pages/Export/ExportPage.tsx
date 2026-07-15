@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Clip, Session } from "../../types";
 import { getJSON } from "../../lib/api";
+import { useClipCopy } from "../../data/useClipCopy";
 import { useRenderExport } from "../../data/useRenderExport";
 import { PreviewStage } from "../Editor/PreviewStage";
 import styles from "./ExportPage.module.css";
@@ -51,10 +52,6 @@ const PLATFORMS: { id: string; label: string; icon: ReactNode }[] = [
   },
 ];
 
-// TODO(SP4): AI 平台文案生成 — 目前是示意文案，後端未接。
-const MOCK_COPY =
-  "這什麼超巨額抖內啦？！全場都驚呆了\n週五深夜雜談抽獎場，抖內暴衝的名場面全收錄。追蹤開通知，精華不錯過！\n#直播精華 #抖內暴衝 #深夜雜談";
-
 const DOWNLOAD_LABEL: Record<string, string> = {
   idle: "輸出並下載",
   saving: "儲存中…",
@@ -102,7 +99,8 @@ function ExportView({ clip }: { clip: Clip }) {
   const navigate = useNavigate();
   const { exportClip, status } = useRenderExport();
   const [platforms, setPlatforms] = useState<string[]>([]);
-  const [copy, setCopy] = useState(MOCK_COPY);
+  const { copy, setCopy, regenerate, phase: copyPhase, saveFailed } = useClipCopy(clip.id, platforms);
+  const copyBusy = copyPhase === "loading" || copyPhase === "generating";
 
   const rendering = status.phase === "saving" || status.phase === "rendering";
   const toggle = (id: string) =>
@@ -162,17 +160,35 @@ function ExportView({ clip }: { clip: Clip }) {
           </div>
 
           <div className={styles.sectionTitle}>
-            AI 文案<span className={styles.badge}>AI 生成（示意，後端未接）</span>
-            {/* TODO(SP4): regenerate copy — no backend yet */}
-            <button type="button" className={styles.linkBtn} disabled>
+            AI 文案<span className={styles.badge}>AI 生成</span>
+            <button
+              type="button"
+              className={styles.linkBtn}
+              disabled={copyBusy}
+              onClick={() => void regenerate()}
+            >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M4 4v5h5M20 20v-5h-5" />
                 <path d="M19 9a8 8 0 0 0-14-3M5 15a8 8 0 0 0 14 3" />
               </svg>
-              重新生成
+              {copyPhase === "generating" ? "生成中…" : "重新生成"}
             </button>
           </div>
-          <textarea className={styles.textarea} rows={6} value={copy} onChange={(e) => setCopy(e.target.value)} placeholder="貼文文案" />
+          <textarea
+            className={styles.textarea}
+            rows={6}
+            value={copy}
+            disabled={copyBusy}
+            onChange={(e) => setCopy(e.target.value)}
+            placeholder={
+              copyPhase === "generating"
+                ? "AI 文案生成中…"
+                : copyPhase === "error"
+                  ? "生成失敗，請按重新生成再試"
+                  : "貼文文案"
+            }
+          />
+          {saveFailed && <div className={styles.hint}>文案存檔失敗，繼續編輯會再重試</div>}
 
           {/* TODO(SP4): publish — no backend; button is a placeholder */}
           <button type="button" className={styles.primaryBtn} disabled>發布（後端尚未提供）</button>

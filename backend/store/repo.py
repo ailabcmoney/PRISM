@@ -239,6 +239,19 @@ class Repo:
             r = conn.execute("SELECT data FROM clips WHERE id=%s", (clip_id,)).fetchone()
         return r["data"] if r else None
 
+    def get_clip_copy(self, clip_id: str) -> str | None:
+        with self.pool.connection() as conn:
+            r = conn.execute("SELECT copy FROM clips WHERE id=%s", (clip_id,)).fetchone()
+        return r["copy"] if r else None
+
+    def set_clip_copy(self, clip_id: str, copy: str | None) -> None:
+        """文案是獨立欄位，不進 data JSON——改文案不影響 render hash 與 editor 存檔。"""
+        with self.pool.connection() as conn:
+            conn.execute(
+                "UPDATE clips SET copy=%s, updated_at=%s WHERE id=%s",
+                (copy, _now(), clip_id),
+            )
+
     def clear_clips(self, session_id: str) -> None:
         """重跑 process job 前清掉舊 clip，避免重複堆疊。"""
         with self.pool.connection() as conn:
