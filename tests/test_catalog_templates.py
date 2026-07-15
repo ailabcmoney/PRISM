@@ -56,5 +56,5 @@ def test_frontend_mock_template_ids_are_mostly_fabricated():
 
 def test_every_template_has_a_thumbnail():
     for t in load_templates():
-        assert t.thumbnail_url.startswith("/assets/thumbs/templates/")
+        assert t.thumbnail_url.startswith("/api/assets/thumbs/templates/")
         assert t.thumbnail_url.endswith(".gif")

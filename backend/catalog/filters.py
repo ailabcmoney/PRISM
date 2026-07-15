@@ -79,7 +79,7 @@ def load_filters() -> tuple[FilterAsset, ...]:
                 vf=vf,
                 css_filter=vf_to_css(vf),
                 tint="",  # 前端改用 thumbnailUrl 顯示真圖
-                thumbnail_url=f"/assets/thumbs/filters/{item['id']}.jpg",
+                thumbnail_url=f"/api/assets/thumbs/filters/{item['id']}.jpg",
                 needs_overlay=(cls == "overlay"),
             )
         )

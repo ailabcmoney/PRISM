@@ -65,7 +65,7 @@ def test_every_filter_has_css_and_thumbnail():
     """對外提供的每一支濾鏡，都要能算出 CSS（或明確的 none），且有縮圖。"""
     for f in load_filters():
         assert f.css_filter  # 不得是空字串
-        assert f.thumbnail_url.startswith("/assets/thumbs/filters/")
+        assert f.thumbnail_url.startswith("/api/assets/thumbs/filters/")
 
 
 def test_overlay_filters_are_flagged():

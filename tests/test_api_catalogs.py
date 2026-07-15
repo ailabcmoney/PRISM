@@ -42,7 +42,7 @@ def test_stickers_catalog_is_empty(client):
 
 def test_static_assets_are_served(client):
     """縮圖必須真的載得到，否則前端還是灰方塊。"""
-    resp = client.get("/assets/thumbs/filters/color-01-vivid.jpg")
+    resp = client.get("/api/assets/thumbs/filters/color-01-vivid.jpg")
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "image/jpeg"
 

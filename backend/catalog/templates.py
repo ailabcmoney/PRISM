@@ -49,7 +49,7 @@ def load_templates() -> tuple[TextTemplate, ...]:
                 name=item["name"],
                 family=family,
                 color_tag=FAMILY_COLOR_TAG[family],
-                thumbnail_url=f"/assets/thumbs/templates/{item['id']}.gif",
+                thumbnail_url=f"/api/assets/thumbs/templates/{item['id']}.gif",
             )
         )
     return tuple(out)

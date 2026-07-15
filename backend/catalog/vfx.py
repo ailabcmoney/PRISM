@@ -116,7 +116,7 @@ def load_vfx() -> tuple[VfxAsset, ...]:
             id=v.id,
             name=v.name,
             category=v.category,
-            thumbnail_url=f"/assets/thumbs/vfx/{v.id}.jpg",
+            thumbnail_url=f"/api/assets/thumbs/vfx/{v.id}.jpg",
             needs_overlay=v.needs_overlay,
         )
         for v in _VFX.values()
