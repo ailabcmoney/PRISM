@@ -14,7 +14,10 @@ Anri 的輸出已經內建了跟我們一樣的兩個時間座標系：
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 from backend.asr.models import AnnotatedTranscript
+from backend.catalog.templates import load_templates
 from backend.domain.clip import (
     Clip,
     FilterItem,
@@ -53,6 +56,10 @@ TITLE_START = 0.5
 TITLE_DURATION = 3.0
 TITLE_FONT_SIZE = 72
 
+FANCY_Y_BASE = 40.0  # 漂浮花字的基準高度（畫面中段），逐個往下飄移
+FANCY_FONT_SIZE = 60
+FANCY_DURATION = 1.8
+
 
 def _signal_label(plan: ClipPlan) -> str:
     """把訊號證據濃縮成前端時間軸上顯示的短標籤。"""
@@ -66,6 +73,46 @@ def _signal_label(plan: ClipPlan) -> str:
     if "chat_velocity" in signals:
         return "聊天爆量"
     return "候選"
+
+
+@lru_cache
+def _family_template(family: str) -> str | None:
+    """該家族的代表模板 id（家族第一支）。目錄載入失敗或家族不存在 → None。"""
+    try:
+        for tpl in load_templates():
+            if tpl.family == family:
+                return tpl.id
+    except Exception:
+        return None
+    return None
+
+
+def _fancy_items(cues, total: float) -> list[TextItem]:
+    """FancyCue → 漂浮花字 TextItem。位置 deterministic 飄移；
+    家族查無或落片尾致零長度 → 跳過（降級不擋出片）。"""
+    items: list[TextItem] = []
+    for i, c in enumerate(cues):
+        tid = _family_template(c.family)
+        if tid is None:
+            continue
+        start = round(c.t, 2)
+        end = round(min(c.t + FANCY_DURATION, total), 2)
+        if end <= start:
+            continue
+        items.append(
+            TextItem(
+                id=f"fan{i}",
+                kind="text",
+                start=start,
+                end=end,
+                text=c.text,
+                x=15.0 + (i * 29) % 65,
+                y=FANCY_Y_BASE + (i * 19) % 30,
+                style=TextStyle(template_id=tid, font_size=FANCY_FONT_SIZE, scale=110.0),
+                spans=[],
+            )
+        )
+    return items
 
 
 def plan_to_clip(
@@ -144,7 +191,8 @@ def plan_to_clip(
         else []
     )
 
-    # tracks[0] 是螢幕最上層 → 文字在最上面
+    # tracks[0] 是螢幕最上層 → 文字三軌（字幕/標題/花字）在最上面。
+    # 三條獨立文字軌避免同軌重疊：頂部大標、底部字幕、漂浮花字各自一 lane（剪映式堆疊）。
     return Clip(
         id=clip_id,
         session_id=session_id,
@@ -152,7 +200,9 @@ def plan_to_clip(
         cover_at=min(1.0, total / 2),
         segments=segments,
         tracks=[
-            Track(id="tr-text", kind="text", items=[title, *subtitles]),
+            Track(id="tr-caption", kind="text", items=subtitles),
+            Track(id="tr-headline", kind="text", items=[title]),
+            Track(id="tr-fancy", kind="text", items=_fancy_items(plan.fancy_cues, total)),
             Track(id="tr-sticker", kind="sticker", items=stickers),
             Track(id="tr-vfx", kind="vfx", items=vfx),
             Track(id="tr-filter", kind="filter", items=filters),
