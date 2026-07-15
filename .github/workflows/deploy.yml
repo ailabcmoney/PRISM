@@ -3,10 +3,12 @@ name: deploy
 on:
   workflow_dispatch:
   push:
-    # NOTE: the branch name contains a literal '+', which is a glob metachar in
+    # main is the integrated line — merges here auto-deploy to prod.
+    # NOTE: the worktree branch name contains a literal '+', which is a glob metachar in
     # GitHub branch filters ("one or more of the preceding char"). Use '*' to
     # match it literally, otherwise the push trigger never fires.
     branches:
+      - main
       - worktree-feat*
 
 permissions:
