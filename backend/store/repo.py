@@ -67,6 +67,28 @@ class Repo:
             for r in rows
         ]
 
+    def upsert_streamer_meta(
+        self,
+        id: str,
+        contract: str,
+        rookie: bool,
+        skills: list[str],
+        name: str | None = None,
+    ) -> None:
+        """後台維護主播 metadata。ON CONFLICT 更新 contract/rookie/skills；name 給 None
+        時保留既有（不覆寫）。與上片路徑的 upsert_streamer 分開，後者只碰 name、永不動 metadata。"""
+        with self.pool.connection() as conn:
+            conn.execute(
+                "INSERT INTO streamers (id, name, contract, rookie, skills, created_at)"
+                " VALUES (%s,%s,%s,%s,%s,%s)"
+                " ON CONFLICT (id) DO UPDATE SET"
+                " name = COALESCE(%s, streamers.name),"
+                " contract = EXCLUDED.contract,"
+                " rookie = EXCLUDED.rookie,"
+                " skills = EXCLUDED.skills",
+                (id, name or id, contract, rookie, Jsonb(skills), _now(), name),
+            )
+
     # ── sessions ─────────────────────────────────────────────
     def create_session(self, s: SessionRow) -> None:
         with self.pool.connection() as conn:

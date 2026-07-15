@@ -552,6 +552,41 @@
         "title": "Streamer",
         "type": "object"
       },
+      "StreamerMeta": {
+        "properties": {
+          "contract": {
+            "default": "非簽約",
+            "title": "Contract",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "rookie": {
+            "default": false,
+            "title": "Rookie",
+            "type": "boolean"
+          },
+          "skills": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "title": "StreamerMeta",
+        "type": "object"
+      },
       "TextItem": {
         "additionalProperties": false,
         "properties": {
@@ -1723,6 +1758,59 @@
           }
         },
         "summary": "List Streamers",
+        "tags": [
+          "streamers"
+        ]
+      }
+    },
+    "/api/streamers/{streamer_id}": {
+      "put": {
+        "description": "後台維護主播 metadata（internal，暫不 gate 認證，比照其餘端點）。",
+        "operationId": "put_streamer_api_streamers__streamer_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "streamer_id",
+            "required": true,
+            "schema": {
+              "title": "Streamer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamerMeta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Streamer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Streamer",
         "tags": [
           "streamers"
         ]
