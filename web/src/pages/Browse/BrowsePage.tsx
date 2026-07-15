@@ -1,14 +1,20 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { Session, Streamer } from "../../types";
 import { useSessions, useClips } from "../../data/useBrowse";
+import { logout } from "../../auth/auth";
 import { StreamerList } from "./StreamerList";
 import { SessionList } from "./SessionList";
 import { ClipList } from "./ClipList";
+import { SourceDrawer } from "./SourceDrawer";
+import { FullStreamModal } from "./FullStreamModal";
 import styles from "./BrowsePage.module.css";
 
 export function BrowsePage() {
+  const navigate = useNavigate();
   const [streamer, setStreamer] = useState<Streamer | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [viewer, setViewer] = useState<"transcript" | "comments" | "stream" | null>(null);
 
   function selectStreamer(s: Streamer) {
     setStreamer(s);
@@ -25,6 +31,16 @@ export function BrowsePage() {
           <div className={styles.title}>後台管理</div>
           <div className={styles.subtitle}>選擇主播 · 直播場次 · 備選影片</div>
         </div>
+        <button
+          type="button"
+          className={styles.logout}
+          title="登出"
+          onClick={() => { logout(); navigate("/login", { replace: true }); }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+          </svg>
+        </button>
       </header>
 
       <div className={styles.cols}>
@@ -48,6 +64,11 @@ export function BrowsePage() {
 
         <section className={styles.colClips}>
           <div className={styles.colHead}>備選影片</div>
+          <div className={styles.sourceBar}>
+            <button type="button" className={styles.sourceBtn} disabled={!session} onClick={() => setViewer("transcript")}>查看逐字稿</button>
+            <button type="button" className={styles.sourceBtn} disabled={!session} onClick={() => setViewer("comments")}>查看留言紀錄</button>
+            <button type="button" className={styles.sourceBtn} disabled={!session} onClick={() => setViewer("stream")}>查看完整直播</button>
+          </div>
           <div className={styles.scroll}>
             {session ? (
               <ClipList clips={clips} />
@@ -57,6 +78,13 @@ export function BrowsePage() {
           </div>
         </section>
       </div>
+
+      {viewer && session && viewer !== "stream" && (
+        <SourceDrawer kind={viewer} session={session} onClose={() => setViewer(null)} />
+      )}
+      {viewer === "stream" && session && (
+        <FullStreamModal session={session} onClose={() => setViewer(null)} />
+      )}
     </div>
   );
 }

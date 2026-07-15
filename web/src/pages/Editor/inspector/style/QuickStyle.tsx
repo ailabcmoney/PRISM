@@ -28,6 +28,11 @@ export function QuickStyle({ trackId, item, dispatch }: Props) {
     }
   }
 
+  // A preset is "applied" when every field in its patch already matches the item's style — used to
+  // mark the active preset selected, matching the professional editor's style pickers.
+  const presetActive = (patch: Partial<TextStyle>) =>
+    (Object.keys(patch) as (keyof TextStyle)[]).every((k) => item.style[k] === patch[k]);
+
   return (
     <>
       <StyleHeader trackId={trackId} item={item} dispatch={dispatch} onRangeChange={setRange} />
@@ -35,9 +40,9 @@ export function QuickStyle({ trackId, item, dispatch }: Props) {
       <div className={styles.section}>
         <div className={styles.sectionTitle}>快速格式</div>
         <div className={styles.quickRow}>
-          <button type="button" className={styles.quickBtn} onMouseDown={(e) => e.preventDefault()} onClick={() => apply({ bold: !item.style.bold })} style={{ fontWeight: 700 }}>B</button>
-          <button type="button" className={styles.quickBtn} onMouseDown={(e) => e.preventDefault()} onClick={() => apply({ italic: !item.style.italic })} style={{ fontStyle: "italic" }}>I</button>
-          <button type="button" className={styles.quickBtn} onMouseDown={(e) => e.preventDefault()} onClick={() => apply({ strikethrough: !item.style.strikethrough })} style={{ textDecoration: "line-through" }}>S</button>
+          <button type="button" className={`${styles.quickBtn} ${item.style.bold ? styles.on : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={() => apply({ bold: !item.style.bold })} style={{ fontWeight: 700 }}>B</button>
+          <button type="button" className={`${styles.quickBtn} ${item.style.italic ? styles.on : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={() => apply({ italic: !item.style.italic })} style={{ fontStyle: "italic" }}>I</button>
+          <button type="button" className={`${styles.quickBtn} ${item.style.strikethrough ? styles.on : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={() => apply({ strikethrough: !item.style.strikethrough })} style={{ textDecoration: "line-through" }}>S</button>
         </div>
       </div>
 
@@ -48,7 +53,7 @@ export function QuickStyle({ trackId, item, dispatch }: Props) {
             <button
               key={p.id}
               type="button"
-              className={styles.presetBtn}
+              className={`${styles.presetBtn} ${presetActive(p.patch) ? styles.on : ""}`}
               title={p.label}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => apply(p.patch)}
@@ -72,7 +77,7 @@ export function QuickStyle({ trackId, item, dispatch }: Props) {
             <button
               key={c}
               type="button"
-              className={styles.colorDot}
+              className={`${styles.colorDot} ${item.style.color?.toLowerCase() === c ? styles.on : ""}`}
               style={{ background: c }}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => apply({ color: c })}

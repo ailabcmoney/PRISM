@@ -5,6 +5,8 @@ type Props = {
   orientation: "vertical" | "horizontal";
   /** Incremental pixel delta since the previous pointermove; caller owns the size state. */
   onDrag: (deltaPx: number) => void;
+  /** Optional extra class for callers that want an always-visible handle/grip. */
+  className?: string;
 };
 
 /**
@@ -12,7 +14,7 @@ type Props = {
  * swaps `document.body.style.cursor` for the duration of the drag, restoring
  * it on pointerup.
  */
-export function Splitter({ orientation, onDrag }: Props) {
+export function Splitter({ orientation, onDrag, className = "" }: Props) {
   const [dragging, setDragging] = useState(false);
   const isVertical = orientation === "vertical";
   const cursor = isVertical ? "col-resize" : "row-resize";
@@ -43,7 +45,7 @@ export function Splitter({ orientation, onDrag }: Props) {
 
   return (
     <div
-      className={`${styles.splitter} ${isVertical ? styles.vertical : styles.horizontal} ${dragging ? styles.dragging : ""}`}
+      className={`${styles.splitter} ${isVertical ? styles.vertical : styles.horizontal} ${dragging ? styles.dragging : ""} ${className}`}
       onPointerDown={onPointerDown}
       role="separator"
       aria-orientation={orientation}

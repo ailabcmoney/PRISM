@@ -225,9 +225,12 @@
 .quickRow { display: flex; gap: 8px; }
 .quickBtn { width: 40px; height: 34px; border-radius: 8px; background: var(--input-bg); color: var(--text); border: 1px solid var(--border-control); font-size: 15px; cursor: pointer; }
 .quickBtn:hover { border-color: var(--accent-45); }
+.quickBtn.on { border-color: var(--accent); background: var(--accent-18); color: var(--accent); }
 
 .presetBtn { width: 44px; height: 34px; border-radius: 8px; border: 1px solid var(--border-control); font-size: 16px; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
+.presetBtn.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 
 .colorRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .colorDot { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border-control); cursor: pointer; padding: 0; }
+.colorDot.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .colorPicker { width: 34px; height: 26px; border: 1px solid var(--border-control); border-radius: 6px; background: none; padding: 0; cursor: pointer; }

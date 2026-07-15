@@ -44,7 +44,9 @@ export type EditorAction =
   // sticker / vfx / filter
   | { type: "setStickerPosition"; sel: Selection; x: number; y: number }
   | { type: "setStickerScale"; sel: Selection; scale: number }
+  | { type: "setStickerAsset"; sel: Selection; assetId: string }
   | { type: "setVfxIntensity"; sel: Selection; intensity: number }
+  | { type: "setVfxAsset"; sel: Selection; effectId: string }
   | { type: "setFilterAsset"; sel: Selection; filterId: string }
   // video segments
   | { type: "resizeSegment"; segId: string; edge: "start" | "end"; deltaSec: number }
@@ -389,8 +391,16 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
     case "setStickerScale":
       return mapTrackItem(clip, action.sel, isSticker, (i) => ({ ...i, scale: clamp(action.scale, 40, 150) }));
 
+    // In-place asset swap: replaces the sticker image without touching timing/position/scale.
+    case "setStickerAsset":
+      return mapTrackItem(clip, action.sel, isSticker, (i) => ({ ...i, assetId: action.assetId }));
+
     case "setVfxIntensity":
       return mapTrackItem(clip, action.sel, isVfx, (i) => ({ ...i, intensity: clamp(action.intensity, 40, 150) }));
+
+    // In-place asset swap: replaces the effect without touching timing/intensity.
+    case "setVfxAsset":
+      return mapTrackItem(clip, action.sel, isVfx, (i) => ({ ...i, effectId: action.effectId }));
 
     case "setFilterAsset":
       return mapTrackItem(clip, action.sel, isFilter, (i) => ({ ...i, filterId: action.filterId }));
