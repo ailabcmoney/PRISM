@@ -123,3 +123,28 @@ def test_clip_poster_serves_jpeg(api, create_session, tmp_path):
 def test_clip_poster_404_unknown_clip(api):
     client, *_ = api
     assert client.get("/api/clips/nope/poster").status_code == 404
+
+
+def test_video_prefers_hash_key(api, create_session, tmp_path):
+    client, repo, _ = api
+    sid = create_session(client, with_log=False).json()["sessionId"]
+    repo.save_clip("c1", sid, '{"id":"c1"}')
+    from backend.render.cliphash import clip_hash, render_key
+    digest = clip_hash(repo.get_clip("c1"))
+    old = tmp_path / "old.mp4"; old.write_bytes(b"OLD")
+    new = tmp_path / "new.mp4"; new.write_bytes(b"NEW")
+    storage = client.app.state.storage
+    storage.put("renders/c1.mp4", old)
+    storage.put(render_key("c1", digest), new)
+    r = client.get("/api/clips/c1/video")
+    assert r.status_code == 200 and r.content == b"NEW"   # hash 版優先
+
+
+def test_video_falls_back_to_flat_key(api, create_session, tmp_path):
+    client, repo, _ = api
+    sid = create_session(client, with_log=False).json()["sessionId"]
+    repo.save_clip("c1", sid, '{"id":"c1"}')
+    old = tmp_path / "old.mp4"; old.write_bytes(b"OLD")
+    client.app.state.storage.put("renders/c1.mp4", old)
+    r = client.get("/api/clips/c1/video")
+    assert r.status_code == 200 and r.content == b"OLD"
