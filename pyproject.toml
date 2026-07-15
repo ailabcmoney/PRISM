@@ -33,6 +33,7 @@ include = ["backend*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # make top-level scripts/ importable in tests (migration script)
 markers = [
     "gateway: 會真的打 LLM gateway（需要網路與 key）",
     "hyperframes: 會真的開 Chrome render 花字（需 node/chrome、每支約 15s）",
