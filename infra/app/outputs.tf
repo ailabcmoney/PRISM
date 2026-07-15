@@ -38,3 +38,6 @@ output "db_password" {
   value     = random_password.db.result
   sensitive = true
 }
+output "app_data_bucket" {
+  value = aws_s3_bucket.data.bucket
+}

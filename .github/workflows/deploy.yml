@@ -56,6 +56,7 @@ jobs:
             echo "logs_akid=$(terraform output -raw logs_writer_access_key_id)"
             echo "db_ep=$(terraform output -raw db_endpoint)"
             echo "db_user=$(terraform output -raw db_master_username)"
+            echo "blob_bucket=$(terraform output -raw app_data_bucket)"
           } >> "$GITHUB_OUTPUT"
           terraform output -raw lightsail_private_key > /tmp/ssh_key
           terraform output -raw s3_reader_secret      > /tmp/s3secret
@@ -70,6 +71,7 @@ jobs:
           CF: ${{ steps.tf.outputs.cf }}
           DB_EP: ${{ steps.tf.outputs.db_ep }}
           DB_USER: ${{ steps.tf.outputs.db_user }}
+          BLOB_BUCKET: ${{ steps.tf.outputs.blob_bucket }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           SSHOPTS="-o StrictHostKeyChecking=no -i /tmp/ssh_key"
@@ -81,6 +83,8 @@ jobs:
           cat > /tmp/prism.env <<EOF
           PRISM_DATA_DIR=/data
           PRISM_DATABASE_URL=postgresql://${DB_USER}:$(cat /tmp/db_password)@${DB_EP}:5432/prism
+          PRISM_BLOB_BUCKET=${BLOB_BUCKET}
+          PRISM_BLOB_REGION=us-east-1
           OPENAI_BASE_URL=https://xlab-test.cmoney.tw/litellm/v1
           OPENAI_API_KEY=${OPENAI_API_KEY}
           OPENAI_MODEL=gpt-5.4
