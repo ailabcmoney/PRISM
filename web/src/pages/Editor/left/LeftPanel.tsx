@@ -81,7 +81,7 @@ export function LeftPanel({ clips, clipId, onSelectClip }: Props) {
                 );
               })}
             </div>
-            {/* TODO(api): POST /api/clips/{id}/generate-more — placeholder, no backend yet */}
+            {/* TODO(SP3): AI 依需求生成更多候選片段 — placeholder, no backend yet */}
             <div className={styles.actions}>
               <button
                 type="button"
@@ -113,7 +113,7 @@ export function LeftPanel({ clips, clipId, onSelectClip }: Props) {
               ))}
             </div>
 
-            {/* TODO(api): POST /api/clips/{id}/recut { templateId } — placeholder, no backend yet */}
+            {/* TODO(SP3): AI 依風格範本重新生成剪輯 — placeholder, no backend yet */}
             <button
               type="button"
               className={styles.primaryBtn}
