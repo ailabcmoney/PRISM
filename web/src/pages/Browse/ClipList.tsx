@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import type { Clip } from "../../types";
 import { VideoPlaceholder } from "../../components/VideoPlaceholder";
 import { fmtClock } from "../../lib/format";
+import { ClipActionModal } from "./ClipActionModal";
 import styles from "./ClipList.module.css";
 
 type Props = { clips: Clip[] };
@@ -10,8 +10,8 @@ type Props = { clips: Clip[] };
 const REASON_LIMIT = 100;
 
 export function ClipList({ clips }: Props) {
-  const navigate = useNavigate();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [active, setActive] = useState<Clip | null>(null);
 
   const toggle = (id: string) =>
     setExpanded((prev) => {
@@ -32,7 +32,7 @@ export function ClipList({ clips }: Props) {
         const shownReason = isOpen || !longReason ? reason : reason.slice(0, REASON_LIMIT) + "…";
         return (
           <div key={c.id} className={styles.card}>
-            <button type="button" className={styles.preview} onClick={() => navigate(`/editor/${c.sessionId}/${c.id}`)}>
+            <button type="button" className={styles.preview} onClick={() => setActive(c)}>
               <VideoPlaceholder ratio="9/16" />
               {/* TODO(api): download the rendered clip once the file URL is available */}
               <span className={styles.download} role="button" title="下載" onClick={(e) => e.stopPropagation()}>
@@ -75,6 +75,7 @@ export function ClipList({ clips }: Props) {
           </div>
         );
       })}
+      {active && <ClipActionModal clip={active} onClose={() => setActive(null)} />}
     </div>
   );
 }
