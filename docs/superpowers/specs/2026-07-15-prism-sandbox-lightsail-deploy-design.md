@@ -12,6 +12,11 @@ the complete `code → CI → AWS → running` loop and hit the real gotchas. Th
 is temporary and gets reaped — success is *the flow working and reproducible*, not a
 production-grade result.
 
+**Explicit requirement:** both frontend and backend are deployed **and the frontend can
+call the backend** with no integration friction (so future feature work wiring the two
+together "just works"). This is guaranteed by serving both behind one CloudFront domain
+(§4) → same-origin, HTTPS, no CORS.
+
 Non-goals (YAGNI for this study): portability to the real CMoney account, `ap-east-2`
 (Taipei) region, multi-environment, autoscaling, custom domain, private subnets,
 long-lived monitoring. These are explicitly out of scope.
@@ -56,22 +61,33 @@ GitHub repo (ailabcmoney/PRISM)  ──push──▶  GitHub Actions
                                               │    │    · static IP + open ports
                                               │    │    · attached block disk (render scratch)
                                               │    │    · user_data: install docker+compose, inject config
-                                              │    ├─ Lightsail Load Balancer (managed HTTPS) → instance:8000
-                                              │    ├─ IAM user  prism-s3-reader  (+access key, s3:GetObject on data bucket)
-                                              │    └─ S3 site bucket + policy + CloudFront (OAC)   ← Vite frontend
+                                              │    ├─ Lightsail LB (HTTP) — stable DNS origin → instance:8000
+                                              │    ├─ IAM user  prism-s3-reader  (+access key, read-only s3:GetObject)
+                                              │    ├─ S3 site bucket (private)  ← Vite frontend
+                                              │    └─ CloudFront (single HTTPS entry, default domain):
+                                              │          · default behavior → S3 site bucket (OAC)
+                                              │          · /api/* behavior   → Lightsail LB (HTTP origin)
                                               ├─ SSH deploy: git pull && docker compose up -d --build   (backend code)
                                               └─ web: npm ci && npm run build → s3 sync → CloudFront invalidate
 ```
 
-**Runtime data flow:** browser → CloudFront (frontend static) → calls API over HTTPS via
-the Lightsail LB → FastAPI on the instance → render worker (ffmpeg) reads source videos
-from the S3 data bucket using the read-only `prism-s3-reader` key, writes rendered output
-to the instance's attached disk; `GET /video` streams the result from local disk. (Pushing
-outputs to a dedicated S3 bucket + presigned URL is a possible extension, out of scope here.)
+**One domain, same-origin.** A single CloudFront distribution (its default
+`*.cloudfront.net` domain, HTTPS built-in) fronts everything: the default behavior serves
+the Vite frontend from the private S3 bucket (via OAC); the `/api/*` behavior forwards to
+the Lightsail LB (HTTP origin) → FastAPI on the instance. Because frontend and API share
+the CloudFront origin, the frontend calls the backend with **relative `/api/...` paths** —
+**no CORS, and the frontend can always reach the backend.** No custom domain (Route53 + ACM
+is a later, out-of-scope option). The LB is HTTP-only here — it exists to give CloudFront a
+stable DNS origin + health checks; **HTTPS is terminated by CloudFront**, sidestepping the
+Lightsail-cert-requires-a-custom-domain limitation.
 
-**CORS:** frontend (CloudFront domain) and API (LB domain) are different origins → FastAPI
-must enable CORS allowing the CloudFront origin. The frontend's API base URL is injected at
-build time from the `infra/app` Terraform output.
+**Runtime data flow:** browser → CloudFront → (default) S3 frontend, or (`/api/*`) Lightsail
+LB → FastAPI on the instance → render worker (ffmpeg) reads source videos from the S3 data
+bucket using the read-only `prism-s3-reader` key, writes rendered output to the instance's
+attached disk; `GET /api/video/...` streams the result from local disk. (Render is async —
+`POST /api/render` returns a job; long ffmpeg work happens off the request path, so
+CloudFront's origin timeout is not hit. Pushing outputs to S3 + presigned URL is an
+out-of-scope extension.)
 
 ## 5. Components (each: purpose / interface / dependencies)
 
@@ -88,9 +104,10 @@ build time from the `infra/app` Terraform output.
 - **Purpose:** provision the running environment.
 - **Backend:** S3 (bucket from bootstrap) with `use_lockfile = true` (S3-native locking; no DynamoDB).
 - **Creates:** Lightsail instance + static IP + firewall + attached disk (render scratch +
-  output storage); Lightsail LB (HTTPS); `prism-s3-reader` IAM user + access key + inline
-  policy (**read-only** `s3:GetObject` on the data bucket); S3 site bucket + CloudFront (OAC).
-- **Outputs:** LB DNS name (API base URL), CloudFront domain (frontend URL), instance IP.
+  output storage); Lightsail LB (**HTTP**, CloudFront's `/api/*` origin); `prism-s3-reader`
+  IAM user + access key + inline policy (**read-only** `s3:GetObject` on the data bucket);
+  private S3 site bucket; **one** CloudFront distribution (default→S3 via OAC, `/api/*`→LB).
+- **Outputs:** CloudFront domain (the single frontend + API base URL), LB DNS, instance IP.
 - **Interface to CI:** `terraform output` consumed by the SSH-deploy and frontend-sync steps.
 
 ### 5.3 Instance provisioning (`user_data` + SSH deploy)
@@ -106,9 +123,12 @@ build time from the `infra/app` Terraform output.
   deploy → build & sync frontend → CloudFront invalidation → print URLs.
 - **Permissions:** `id-token: write`, `contents: read`.
 
-### 5.5 Frontend hosting
+### 5.5 Frontend hosting & backend integration
 - Vite build → private S3 bucket, served only through CloudFront (Origin Access Control).
 - HTTPS via the CloudFront default domain (no custom domain/Route53).
+- The frontend calls the backend via **relative `/api/...` paths** (same CloudFront domain) —
+  no `VITE_API_URL` juggling, no CORS. This is the mechanism that satisfies the §1 "frontend
+  can call the backend" requirement.
 
 ## 6. CI authentication (answering "GitHub Actions service account")
 AWS has no GCP-style service account. We use **IAM OIDC role assumption** (keyless): the
@@ -129,9 +149,9 @@ user_data, a noted trade-off.)
 1. **M0 spike:** `aws lightsail create-instances` one `nano` box → confirm SCP truly permits
    Lightsail at runtime (not just simulator). Confirm `iam:CreateUser`/`CreateAccessKey` at runtime. Tear down. **Gate for everything else.**
 2. Frontend URL (CloudFront) loads the Vite app over HTTPS.
-3. API reachable over HTTPS via the LB; `GET /health` (or equivalent) returns 200.
-4. **Full-PRISM proof:** `POST /render` with S3 video id `3654414` (or `6910008`) runs the
-   ffmpeg pipeline on the instance and `GET /video` returns the rendered output.
+3. API reachable at `https://<cloudfront-domain>/api/health` (same domain as the frontend) → 200.
+4. **Full-PRISM proof:** `POST /api/render` with S3 video id `3654414` (or `6910008`) runs the
+   ffmpeg pipeline on the instance and `GET /api/video/...` returns the rendered output.
 5. A second `git push` redeploys backend + frontend through GitHub Actions with no manual AWS steps.
 
 ## 9. Risks
