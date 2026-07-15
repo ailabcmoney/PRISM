@@ -13,6 +13,13 @@
   color: var(--text-4);
 }
 
+/* --- top tabs: 備選片段 / AI 模版 --- */
+
+.tabs { display: flex; gap: 4px; padding: 10px 12px 0; }
+.tab { flex: 1; padding: 8px 0; border: none; border-radius: 9px 9px 0 0; background: transparent; color: var(--text-3); font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.tab.on { background: var(--card); color: var(--accent); }
+.tabBody { flex: 1; min-height: 0; overflow-y: auto; }
+
 /* --- candidate clip list --- */
 
 .list {

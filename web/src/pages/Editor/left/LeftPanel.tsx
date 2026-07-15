@@ -14,7 +14,15 @@ type Props = {
   onSelectClip: (id: string) => void;
 };
 
+type TabId = "clips" | "ai";
+
+const TABS: { id: TabId; label: string }[] = [
+  { id: "clips", label: "備選片段" },
+  { id: "ai", label: "AI 模版" },
+];
+
 export function LeftPanel({ clips, clipId, onSelectClip }: Props) {
+  const [tab, setTab] = useState<TabId>("clips");
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [pending, setPending] = useState<"" | "more" | "recut">("");
   const [unavailable, setUnavailable] = useState("");
@@ -33,70 +41,89 @@ export function LeftPanel({ clips, clipId, onSelectClip }: Props) {
 
   return (
     <div className={styles.panel}>
-      <div className={styles.list}>
-        <div className={styles.head}>備選片段</div>
-        <div className={styles.items}>
-          {clips.map((c) => {
-            const on = c.id === clipId;
-            return (
-              <button
-                key={c.id}
-                type="button"
-                className={`${styles.card} ${on ? styles.on : ""}`}
-                onClick={() => onSelectClip(c.id)}
-              >
-                <span className={styles.dot}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
-                  </svg>
-                </span>
-                <span className={styles.meta}>
-                  <span className={styles.name}>{c.title}</span>
-                  <span className={styles.sub}>{c.segments.length} 段 · 約 {fmtClock(totalDur(c))}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
+      <div className={styles.tabs}>
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={`${styles.tab} ${tab === t.id ? styles.on : ""}`}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      <div className={styles.actions}>
-        {/* TODO(api): POST /api/clips/{id}/generate-more — placeholder, no backend yet */}
-        <button
-          type="button"
-          className={styles.ghostBtn}
-          disabled={pending === "more"}
-          onClick={() => runPlaceholder("more", "後端尚未提供生成片段的 API")}
-        >
-          {pending === "more" ? "等待後端…" : "生成更多片段"}
-        </button>
+      <div className={styles.tabBody}>
+        {tab === "clips" && (
+          <div className={styles.list}>
+            <div className={styles.head}>備選片段</div>
+            <div className={styles.items}>
+              {clips.map((c) => {
+                const on = c.id === clipId;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`${styles.card} ${on ? styles.on : ""}`}
+                    onClick={() => onSelectClip(c.id)}
+                  >
+                    <span className={styles.dot}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+                      </svg>
+                    </span>
+                    <span className={styles.meta}>
+                      <span className={styles.name}>{c.title}</span>
+                      <span className={styles.sub}>{c.segments.length} 段 · 約 {fmtClock(totalDur(c))}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
-        <div className={styles.head}>AI 模版</div>
-        <div className={styles.templates}>
-          {AI_TEMPLATES.map((t) => (
+        {tab === "ai" && (
+          <div className={styles.actions}>
+            {/* TODO(api): POST /api/clips/{id}/generate-more — placeholder, no backend yet */}
             <button
-              key={t.id}
               type="button"
-              className={`${styles.tpl} ${templateId === t.id ? styles.tplOn : ""}`}
-              title={t.desc}
-              onClick={() => setTemplateId(t.id)}
+              className={styles.ghostBtn}
+              disabled={pending === "more"}
+              onClick={() => runPlaceholder("more", "後端尚未提供生成片段的 API")}
             >
-              <AssetThumb label={t.name} selected={templateId === t.id} />
+              {pending === "more" ? "等待後端…" : "生成更多片段"}
             </button>
-          ))}
-        </div>
 
-        {/* TODO(api): POST /api/clips/{id}/recut { templateId } — placeholder, no backend yet */}
-        <button
-          type="button"
-          className={styles.primaryBtn}
-          disabled={!templateId || pending === "recut"}
-          onClick={() => runPlaceholder("recut", "後端尚未提供重新編輯的 API")}
-        >
-          {pending === "recut" ? "等待後端…" : "AI 重新編輯"}
-        </button>
+            <div className={styles.head}>AI 模版</div>
+            <div className={styles.templates}>
+              {AI_TEMPLATES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`${styles.tpl} ${templateId === t.id ? styles.tplOn : ""}`}
+                  title={t.desc}
+                  onClick={() => setTemplateId(t.id)}
+                >
+                  <AssetThumb label={t.name} selected={templateId === t.id} />
+                </button>
+              ))}
+            </div>
 
-        {unavailable && <div className={styles.hint}>{unavailable}</div>}
+            {/* TODO(api): POST /api/clips/{id}/recut { templateId } — placeholder, no backend yet */}
+            <button
+              type="button"
+              className={styles.primaryBtn}
+              disabled={!templateId || pending === "recut"}
+              onClick={() => runPlaceholder("recut", "後端尚未提供重新編輯的 API")}
+            >
+              {pending === "recut" ? "等待後端…" : "AI 重新編輯"}
+            </button>
+
+            {unavailable && <div className={styles.hint}>{unavailable}</div>}
+          </div>
+        )}
       </div>
     </div>
   );
