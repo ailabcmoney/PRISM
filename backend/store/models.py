@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
 JobStatus = Literal["queued", "running", "done", "error"]
-JobKind = Literal["process"]
+JobKind = Literal["process", "render"]
 
 
 class _Model(BaseModel):
@@ -36,6 +36,7 @@ class Job(_Model):
     session_id: str
     kind: JobKind
     status: JobStatus
+    clip_id: str | None = None
     progress: float = 0.0
     detail: str = ""
     error: str = ""

@@ -8,15 +8,17 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 import subprocess
+import tempfile
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
 
-from backend.api.deps import get_repo, get_worker
-from backend.config import Settings, get_settings
+from backend.api.deps import get_repo, get_storage, get_worker
 from backend.ingest.chat_log import AutoDetectChatLogReader, ChatLogFormatError
 from backend.jobs.worker import JobWorker
+from backend.store.blobs import Storage
+from backend.store.models import Session
 from backend.store.repo import Repo, SessionRow
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
@@ -49,33 +51,36 @@ def create_session(
     title: str = Form(...),
     log: UploadFile | None = File(None),
     repo: Repo = Depends(get_repo),
-    settings: Settings = Depends(get_settings),
+    storage: Storage = Depends(get_storage),
 ) -> dict[str, str]:
     session_id = uuid.uuid4().hex
-    session_dir = settings.sessions_dir / session_id
-    video_path = session_dir / "video.mp4"
-    _save_upload(video, video_path)
+    video_key = f"sessions/{session_id}/source.mp4"
+    log_key: str | None = None
 
-    log_path: Path | None = None
-    if log is not None:
-        log_path = session_dir / "log.csv"
-        _save_upload(log, log_path)
-
-    try:
-        duration = _probe_duration(video_path)
-    except (subprocess.CalledProcessError, ValueError) as exc:
-        raise HTTPException(status_code=400, detail=f"無法讀取影片長度：{exc}") from exc
-
-    # comment_count 從 log 推（沒有 log 就 0）
-    comment_count = 0
-    if log_path is not None:
+    with tempfile.TemporaryDirectory() as td:
+        tmp_video = Path(td) / "source.mp4"
+        _save_upload(video, tmp_video)
         try:
-            result = AutoDetectChatLogReader().read(
-                str(log_path), video_duration_ms=int(duration * 1000)
-            )
-            comment_count = len(result.events)
-        except ChatLogFormatError:
-            log_path = None  # log 壞掉不擋建立 session，只是沒有反應型訊號
+            duration = _probe_duration(tmp_video)
+        except (subprocess.CalledProcessError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=f"無法讀取影片長度：{exc}") from exc
+
+        # comment_count 從 log 推（沒有 log 就 0）
+        comment_count = 0
+        if log is not None:
+            tmp_log = Path(td) / "log.csv"
+            _save_upload(log, tmp_log)
+            try:
+                result = AutoDetectChatLogReader().read(
+                    str(tmp_log), video_duration_ms=int(duration * 1000)
+                )
+                comment_count = len(result.events)
+                log_key = f"sessions/{session_id}/log.csv"
+                storage.put(log_key, tmp_log)
+            except ChatLogFormatError:
+                log_key = None  # log 壞掉不擋建立 session，只是沒有反應型訊號
+
+        storage.put(video_key, tmp_video)
 
     repo.upsert_streamer(streamerId, streamerName)
     repo.create_session(
@@ -87,8 +92,8 @@ def create_session(
             comment_count=comment_count,
             gift_count=0,
             highlight_count=0,
-            video_path=str(video_path),
-            log_path=str(log_path) if log_path else None,
+            video_path=video_key,
+            log_path=log_key,
             created_at=datetime.now(timezone.utc).isoformat(),
         )
     )
@@ -109,12 +114,19 @@ def start_process(
 
 
 @router.get("/{session_id}/source")
-def get_source(session_id: str, repo: Repo = Depends(get_repo)) -> FileResponse:
+def get_source(
+    session_id: str,
+    repo: Repo = Depends(get_repo),
+    storage: Storage = Depends(get_storage),
+) -> Response:
     session = repo.get_session(session_id)
     if session is None:
         raise HTTPException(status_code=404, detail="session 不存在")
-    # FileResponse 原生支援 Range（Starlette 會處理 206）
-    return FileResponse(session.video_path, media_type="video/mp4")
+    url = storage.presigned_url(session.video_path)
+    if url is not None:  # S3：轉址到 presigned URL（原生支援 Range，且卸掉 instance 流量）
+        return RedirectResponse(url)
+    # LocalStorage：FileResponse 原生支援 Range（Starlette 會處理 206）
+    return FileResponse(storage.local_path(session.video_path), media_type="video/mp4")
 
 
 @router.get("/{session_id}/clips")
@@ -122,3 +134,19 @@ def get_clips(session_id: str, repo: Repo = Depends(get_repo)) -> list[dict]:
     if repo.get_session(session_id) is None:
         raise HTTPException(status_code=404, detail="session 不存在")
     return repo.get_clips(session_id)  # 已是 camelCase JSON（存進去時 by_alias）
+
+
+@router.get("/{session_id}", response_model=Session, response_model_by_alias=True)
+def get_session(session_id: str, repo: Repo = Depends(get_repo)) -> Session:
+    row = repo.get_session(session_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="session 不存在")
+    return Session(
+        id=row.id,
+        streamer_id=row.streamer_id,
+        title=row.title,
+        duration_sec=row.duration_sec,
+        comment_count=row.comment_count,
+        gift_count=row.gift_count,
+        highlight_count=row.highlight_count,
+    )

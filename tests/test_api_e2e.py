@@ -23,9 +23,11 @@ def test_full_http_lifecycle(api, create_session):
 
     # 2. 預塞逐字稿快取（正式環境這步是 ASR，這裡跳過 30-60 分鐘）
     settings = get_settings()
+    storage = client.app.state.storage
     transcript = AnnotatedTranscript.model_validate_json(FIXTURE.read_text(encoding="utf-8"))
     session = repo.get_session(sid)
-    save_transcript(settings.transcripts_dir, Path(session.video_path), transcript)
+    with storage.materialize(session.video_path) as video:
+        save_transcript(storage, video, transcript)
     # tiny.mp4 是 1s；正式環境影片與逐字稿一致，測試裡把長度對齊
     repo.set_session_duration(sid, transcript.segments[-1].end)
 
@@ -35,6 +37,7 @@ def test_full_http_lifecycle(api, create_session):
         "process": make_process_handler(
             repo,
             settings,
+            storage,
             llm=FakeLLM(
                 [
                     {

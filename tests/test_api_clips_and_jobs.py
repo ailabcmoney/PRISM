@@ -19,8 +19,10 @@ def _seed_and_process(api, create_session):
     session = repo.get_session(sid)
 
     settings = get_settings()
+    storage = client.app.state.storage
     transcript = AnnotatedTranscript.model_validate_json(FIXTURE.read_text(encoding="utf-8"))
-    save_transcript(settings.transcripts_dir, Path(session.video_path), transcript)
+    with storage.materialize(session.video_path) as video:
+        save_transcript(storage, video, transcript)
     # tiny.mp4 只有 1s，但注入的是 480s 的逐字稿。正式環境影片與逐字稿本就一致；
     # 測試裡把 session 長度對齊逐字稿，pipeline 的切點夾界才不會把段落夾成空。
     repo.set_session_duration(sid, transcript.segments[-1].end)
@@ -55,7 +57,7 @@ def _seed_and_process(api, create_session):
         ]
     )
     # 換掉 worker 的 handler 成注入 FakeLLM 的版本，手動 drain
-    worker.handlers = {"process": make_process_handler(repo, settings, llm=llm)}
+    worker.handlers = {"process": make_process_handler(repo, settings, storage, llm=llm)}
     job_id = client.post(f"/api/sessions/{sid}/process").json()["jobId"]
     assert worker.run_next() is True
     return client, repo, sid, job_id

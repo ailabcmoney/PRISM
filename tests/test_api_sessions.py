@@ -1,6 +1,3 @@
-from pathlib import Path
-
-
 def test_create_session_returns_id_and_persists(api, create_session):
     client, repo, _ = api
     resp = create_session(client)
@@ -10,7 +7,8 @@ def test_create_session_returns_id_and_persists(api, create_session):
     assert session is not None
     assert session.title == "測試直播"
     assert session.duration_sec > 0
-    assert Path(session.video_path).exists()
+    assert session.video_path == f"sessions/{sid}/source.mp4"  # 存的是 storage key
+    assert client.app.state.storage.exists(session.video_path)  # 檔案真的進 storage
 
 
 def test_create_session_derives_comment_count_from_log(api, create_session):
@@ -32,3 +30,19 @@ def test_create_session_without_log_is_ok(api, create_session):
     resp = create_session(client, with_log=False)
     assert resp.status_code == 201
     assert repo.get_session(resp.json()["sessionId"]).comment_count == 0
+
+
+def test_get_single_session(api, create_session):
+    client, repo, worker = api
+    sid = create_session(client, with_log=False).json()["sessionId"]
+    r = client.get(f"/api/sessions/{sid}")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["id"] == sid
+    assert "streamerId" in body and "durationSec" in body
+    assert "videoPath" not in body  # 內部路徑不外洩
+
+
+def test_get_unknown_session_is_404(api):
+    client, *_ = api
+    assert client.get("/api/sessions/nope").status_code == 404

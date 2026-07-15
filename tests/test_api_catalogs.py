@@ -8,7 +8,7 @@ def test_catalogs_counts(client):
     body = client.get("/api/catalogs").json()
     assert len(body["textTemplates"]) == 100
     assert len(body["filters"]) == 58
-    assert len(body["stickers"]) == 12
+    assert len(body["stickers"]) == 0  # 12 個 emoji 已捨棄（團隊決定）
     assert len(body["vfx"]) == 7
 
 
@@ -18,8 +18,6 @@ def test_catalog_json_is_camel_case(client):
     assert {"id", "name", "family", "colorTag", "thumbnailUrl"} <= set(body["textTemplates"][0])
     assert {"id", "family", "name", "vf", "cssFilter", "tint",
             "thumbnailUrl", "needsOverlay"} <= set(body["filters"][0])
-    assert {"id", "name", "category", "imageUrl",
-            "thumbnailUrl", "source"} <= set(body["stickers"][0])
     assert {"id", "name", "category", "thumbnailUrl", "needsOverlay"} <= set(body["vfx"][0])
 
 
@@ -37,18 +35,23 @@ def test_no_landscape_canvas_leaks_to_the_frontend(client):
         assert "1920:1080" not in f["vf"]
 
 
+def test_stickers_catalog_is_empty(client):
+    """12 個 emoji 貼圖已捨棄（團隊決定）；貼圖分頁保留但目錄為空。"""
+    assert client.get("/api/catalogs").json()["stickers"] == []
+
+
 def test_static_assets_are_served(client):
-    """縮圖與貼圖必須真的載得到，否則前端還是灰方塊。"""
-    resp = client.get("/assets/stickers/1F602.png")
+    """縮圖必須真的載得到，否則前端還是灰方塊。"""
+    resp = client.get("/assets/thumbs/filters/color-01-vivid.jpg")
     assert resp.status_code == 200
-    assert resp.headers["content-type"] == "image/png"
+    assert resp.headers["content-type"] == "image/jpeg"
 
 
 def test_every_single_thumbnail_resolves(client):
     """catalog 宣稱的每一個 thumbnailUrl 都必須真的抓得到檔案。
 
     「宣稱有圖但 404」是最糟的失敗方式 —— API 看起來是好的，前端卻整片破圖。
-    177 個縮圖（100 花字 + 58 濾鏡 + 12 貼圖 + 7 特效）一個都不能少。
+    165 個縮圖（100 花字 + 58 濾鏡 + 7 特效；貼圖已捨棄）一個都不能少。
     """
     body = client.get("/api/catalogs").json()
     broken = []
@@ -58,10 +61,3 @@ def test_every_single_thumbnail_resolves(client):
             if client.get(url).status_code != 200:
                 broken.append(f"{kind}/{asset['id']} → {url}")
     assert not broken, f"{len(broken)} 個縮圖 404：\n" + "\n".join(broken[:10])
-
-
-def test_sticker_images_resolve(client):
-    """貼圖的 imageUrl 是實際要疊到影片上的素材，不只是縮圖。"""
-    body = client.get("/api/catalogs").json()
-    for s in body["stickers"]:
-        assert client.get(s["imageUrl"]).status_code == 200, f"貼圖 404：{s['imageUrl']}"

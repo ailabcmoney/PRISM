@@ -1,0 +1,134 @@
+"""Clip 的 text 軌 → .ass 字幕。
+
+搬 Anri subtitle_builder 的三個技術：時間戳格式、控制碼轉義、inline 換色。
+兩處不同（設計 §5.2）：
+- 定位改用 \\pos()，吃前端 TextItem 的 x/y（Anri 是固定 bottom-center）。
+- spans 用字元索引直接切（前端給的是 {start, length}，比 Anri 的詞級比對更精確）。
+
+花字模板（templateId != null）本階段降級為純文字 + warning（3b 再接 HyperFrames）。
+"""
+from __future__ import annotations
+
+import unicodedata
+from pathlib import Path
+
+from backend.domain.clip import TextItem
+
+PLAY_W, PLAY_H = 1080, 1920
+FONT = "jf-openhuninn-2.1"
+
+SAFE_MARGIN_FRAC = 0.06
+SUB_FONT_PX, TITLE_FONT_PX = 60, 84
+
+
+def _budget(font_px: int) -> float:
+    """一行容得下的顯示寬度預算（單位：全形字數）。"""
+    return PLAY_W * (1 - 2 * SAFE_MARGIN_FRAC) / font_px
+
+
+def _wrap_breaks(text: str, budget: float) -> set[int]:
+    """回傳要插 \\N 的字元索引（在該索引前換行）。全形字寬 1.0、半形 0.55。"""
+    breaks: set[int] = set()
+    w = 0.0
+    for i, ch in enumerate(text):
+        cw = 1.0 if unicodedata.east_asian_width(ch) in ("W", "F", "A") else 0.55
+        if w + cw > budget and i > 0:
+            breaks.add(i)
+            w = 0.0
+        w += cw
+    return breaks
+
+_HEADER = """[Script Info]
+ScriptType: v4.00+
+PlayResX: {w}
+PlayResY: {h}
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,{font},60,&H00FFFFFF,&H00FFFFFF,&H00141414,&H7F000000,1,0,0,0,100,100,0,0,1,3,1,5,0,0,0,1
+Style: Title,{font},84,&H00FFFFFF,&H00FFFFFF,&H00141414,&H7F000000,1,0,0,0,100,100,0,0,1,4,2,5,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+
+
+def hex_to_ass_color(hex_rgb: str) -> str:
+    """#RRGGBB → ASS &HBBGGRR（ASS 是 BGR 序）。"""
+    h = hex_rgb.lstrip("#")
+    rr, gg, bb = h[0:2], h[2:4], h[4:6]
+    return f"&H{bb}{gg}{rr}"
+
+
+def _ts(sec: float) -> str:
+    cs = round(sec * 100)
+    h, cs = divmod(cs, 360000)
+    m, cs = divmod(cs, 6000)
+    s, cs = divmod(cs, 100)
+    return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
+
+
+def _esc(text: str) -> str:
+    """半形 \\ { } 是 libass 控制碼 → 全形化；換行 → 空格。ASR 文字不可注入控制序列。"""
+    return (text.replace("\\", "＼").replace("{", "｛").replace("}", "｝").replace("\n", " "))
+
+
+def _render_runs(text: str, spans: list, breaks: set[int]) -> str:
+    """逐字掃描：遇顏色變化或斷點就 flush；斷點插 \\N。上色段包 {\\c..\\b1}…{\\r}。"""
+    color_at: dict[int, str] = {}
+    for sp in spans:
+        for i in range(sp.start, min(sp.start + sp.length, len(text))):
+            color_at[i] = hex_to_ass_color(sp.color)
+
+    out: list[str] = []
+    buf: list[str] = []
+    cur: str | None = None
+
+    def flush() -> None:
+        if not buf:
+            return
+        seg = _esc("".join(buf))
+        out.append(f"{{\\c{cur}\\b1}}{seg}{{\\r}}" if cur else seg)
+        buf.clear()
+
+    for i, ch in enumerate(text):
+        if i in breaks and buf:
+            flush()
+            out.append("\\N")  # \N 不經 _esc
+        c = color_at.get(i)
+        if c != cur:
+            flush()
+            cur = c
+        buf.append(ch)
+    flush()
+    return "".join(out)
+
+
+def build_ass_text(items: list[TextItem], out_path: Path) -> tuple[Path | None, list[str]]:
+    warnings: list[str] = []
+    events: list[str] = []
+    for item in items:
+        if item.end <= item.start:
+            continue
+        style = "Sub"
+        if item.style.template_id is not None:
+            style = "Title"
+            warnings.append(
+                f"文字「{item.text[:8]}」指定了花字模板 {item.style.template_id}，"
+                f"本階段以純文字呈現（花字留待後續）"
+            )
+        x = round(PLAY_W * item.x / 100)
+        y = round(PLAY_H * item.y / 100)
+        font_px = SUB_FONT_PX if style == "Sub" else TITLE_FONT_PX
+        breaks = _wrap_breaks(item.text, _budget(font_px))
+        body = f"{{\\pos({x},{y})\\fad(80,80)}}" + _render_runs(item.text, item.spans, breaks)
+        events.append(f"Dialogue: 0,{_ts(item.start)},{_ts(item.end)},{style},,0,0,0,,{body}")
+
+    if not events:
+        return None, warnings
+    out_path.write_text(
+        _HEADER.format(w=PLAY_W, h=PLAY_H, font=FONT) + "\n".join(events) + "\n",
+        encoding="utf-8",
+    )
+    return out_path, warnings
