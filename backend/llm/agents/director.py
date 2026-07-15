@@ -13,9 +13,10 @@ from __future__ import annotations
 from backend.asr.models import AnnotatedTranscript
 from backend.llm.agents.assets import asset_menu
 from backend.llm.agents.base import Agent
+from backend.planning.angles import Angle, clamp_transcript
 from backend.planning.models import ClipPlan, ClipSegment, GateVerdict
 from backend.planning.validate import CONTEXT_PAD, REVISE_PAD, parse_style_plan, singing_bounds
-from backend.signals.models import CandidateWindow
+from backend.signals.models import CandidateWindow, SignalEvidence
 
 SYSTEM = """你是短影音導演。你會收到：直播逐字稿（含候選精華區間前後的上下文）、候選區間與訊號證據、可用素材清單（貼圖、特效）。
 你的任務是產出一份「導演腳本」，規則：
@@ -60,6 +61,25 @@ REGEN_SYSTEM = """你是短影音導演，正在為一支已剪好的精華片�
 回傳 JSON，只含被指定的那個 key：
 {"title": "..."} 或 {"hashtags": ["..."]} 或 {"highlight_words": ["..."]}
 或 {"overlay_cues": [{"t": 秒, "kind": "sticker"或"effect", "asset": "素材id", "duration": 秒}]}"""
+
+ANGLE_DIRECTOR_SYSTEM = """你是短影音導演。你會收到：一場直播的完整逐字稿（帶時間戳）、聊天室熱點區間、可用素材清單（貼圖、特效）、以及【本次切角】——這支片要呈現的看法與選段準則。
+你的任務是產出一份「導演腳本」，規則：
+1. segments 2~4 段：跨全場挑「最貼本次切角」的高光段落，串成一支 60~90 秒的濃縮精華。每段對齊語句邊界（開頭不可從話講到一半開始，結尾把話收完），段與段串起來必須敘事連貫，每一段都要推進敘事——內容重複的段落只保留講得最好的那段。只挑真的貼切角的段落，湊不出 60 秒就給短一點，完全湊不出就 usable=false。
+2. 單段至少 8 秒，總長以 60~90 秒為目標（上限 120 秒）。
+3. style 已由切角決定，回傳時照抄切角的 style。
+4. highlight_words：從逐字稿挑 3~8 個重點詞（爆點詞、笑點詞、情緒詞），字幕遇到會以花字強調。必須是逐字稿實際出現的詞。
+5. overlay_cues：跟著爆點/高能/轉折鋪 2~5 個貼圖/特效 cue，t 為相對成品開頭的秒數、必須落在成品總長內；asset 只能從素材清單選 id。情緒峰值放貼圖、「不可思議/奇蹟」時刻放 bloom(提亮光暈)、高能/爆笑時刻放 shake(震動)、命中/轉折瞬間放 flash(白色閃光)。每個 cue 都要對到畫面上真的發生的事，不要硬塞。
+6. clip_type 二選一：retention（照粉絲口味、可用內梗）或 acquisition（陌生人零前提可懂）。依賴直播脈絡就選 retention。
+7. title 要貼切角的角度、有吸引力（繁體中文，短影音風格，14 字以內），hashtags 3–5 個。
+8. fancy_cues：跟著爆點鋪「漂浮花字」cue——60 秒以上的片給 5~8 個，每個都要對到一句真的金句/爆點。t 為相對成品開頭的秒數（必須落在成品總長內）；text 是 2~6 字短爆點詞；family 依情緒語意十選一：baofxiao(爆笑)/baochong(數字暴衝)/jingxia(驚嚇)/jinju(金句)/ktv(歌詞)/retie(熱血)/chaofeng(嘲諷)/ganga(尷尬)/biaoti(標題感)/xuannian(懸念)。
+回傳 JSON：
+{"usable": true/false,
+ "segments": [{"start": 秒, "end": 秒}],
+ "clip_type": "retention"或"acquisition", "style": "funny/touching/music/theme/hype",
+ "title": "...", "hashtags": ["..."], "reason": "剪輯與素材配置的理由",
+ "highlight_words": ["..."],
+ "overlay_cues": [{"t": 秒, "kind": "sticker"或"effect", "asset": "素材id", "duration": 秒}],
+ "fancy_cues": [{"t": 秒, "text": "...", "family": "家族id"}]}"""
 
 REGEN_FIELDS = ("title", "hashtags", "highlight_words", "overlay_cues")
 
@@ -123,6 +143,33 @@ class Director(Agent):
             if plan is not None:
                 plans.append(plan)
         return plans
+
+    def plan_angle(
+        self,
+        transcript: AnnotatedTranscript,
+        duration_sec: float,
+        assets: set[str],
+        angle: Angle,
+        hotspots: list[str] | None = None,
+    ) -> ClipPlan | None:
+        """帶切角跨全場出片：與 plan（單一候選視窗 ±60s）不同，餵整份逐字稿讓它任選位置。"""
+        full = clamp_transcript(transcript.excerpt(0.0, duration_sec))
+        user = (
+            f"【本次切角】{angle.name}：{angle.brief}\n"
+            f"聊天室熱點：\n{chr(10).join(hotspots or []) or '（無）'}\n\n"
+            f"可用素材清單：\n{asset_menu()}\n\n"
+            f"逐字稿（全場）：\n{full}"
+        )
+        result = self.ask(user, system=ANGLE_DIRECTOR_SYSTEM)
+        # 涵蓋全片的合成視窗：singing_bounds 對非 singing evidence 回 None，唱歌夾界自動略過
+        synth = CandidateWindow(
+            start=0.0, end=duration_sec, score=0.0,
+            evidence=[SignalEvidence(signal="angle", detail=angle.name)],
+        )
+        plan = parse_style_plan(result, transcript, duration_sec, angle.id, synth, assets)
+        if plan is None:
+            return None
+        return plan.model_copy(update={"style": angle.style})  # LLM 可能不聽話，強制收斂
 
     def revise(
         self,
