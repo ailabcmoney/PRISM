@@ -196,3 +196,15 @@ def test_upsert_streamer_meta_sets_and_upload_does_not_clobber(repo):
     s = repo.list_streamers()[0]
     assert s.name == "村莊妮改名"
     assert s.contract == "簽約" and s.rookie is True and s.skills == ["雜談", "唱歌"]
+
+
+def test_angle_job_roundtrips_payload(repo):
+    repo.upsert_streamer("3654414", "村莊妮")
+    repo.create_session(_session_row())
+    payload = {"id": "angle-abc123", "name": "名場面", "brief": "b", "style": "hype",
+               "template_id": "highlight-burn"}
+    repo.create_angle_job("aj1", "sess1", payload)
+
+    job = repo.claim_next_job()
+    assert job.kind == "angle"
+    assert job.payload == payload
