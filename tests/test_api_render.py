@@ -39,6 +39,13 @@ def test_render_job_produces_video(api, create_session):
     assert resp.headers["content-type"] == "video/mp4"
 
 
+def test_render_job_also_makes_poster(api, create_session):
+    client, repo, worker, sid, clip_id = _seed_clip(api, create_session)
+    client.post(f"/api/clips/{clip_id}/render")
+    worker.run_next()  # 真的跑一次 ffmpeg render + 抽幀
+    assert client.app.state.storage.exists(f"posters/{clip_id}.jpg")
+
+
 def test_render_unknown_clip_is_404(api, create_session):
     client, *_ = api
     assert client.post("/api/clips/nope/render").status_code == 404
