@@ -59,3 +59,11 @@ def test_decimal_point_does_not_break():
 
 def test_empty_input():
     assert split_by_punctuation([]) == []
+
+
+def test_defaults_are_medium_and_beam5():
+    from backend.asr.whisper import FasterWhisperASR
+
+    asr = FasterWhisperASR()
+    assert asr.model_size == "medium"
+    assert asr.beam_size == 5

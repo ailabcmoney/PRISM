@@ -80,10 +80,11 @@ def split_by_punctuation(words: list[Word]) -> list[TranscriptSegment]:
 
 
 class FasterWhisperASR:
-    """本機 CPU 轉錄。small / int8 / greedy —— 速度與品質的平衡點（Anri 實跑選的）。"""
+    """本機 CPU 轉錄。medium / int8 / beam=5 —— 準度優先（demo 品質）。有快取只付一次首轉。"""
 
-    def __init__(self, model_size: str = "small") -> None:
+    def __init__(self, model_size: str = "medium", beam_size: int = 5) -> None:
         self.model_size = model_size
+        self.beam_size = beam_size
 
     def transcribe(
         self, video: Path, on_progress: Callable[[float, float], None] | None = None
@@ -94,7 +95,7 @@ class FasterWhisperASR:
         segments, info = model.transcribe(
             str(video),
             language="zh",
-            beam_size=1,  # greedy，比 beam 5 快 2-3 倍
+            beam_size=self.beam_size,
             vad_filter=True,  # 跳過靜音
             word_timestamps=True,
             initial_prompt="以下是台灣直播主的繁體中文直播內容。",  # 誘導繁體
