@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from backend.api.routes import catalogs, clips, jobs, sessions, streamers
+from backend.api.routes import ai_templates, catalogs, clips, jobs, sessions, streamers
 from backend.config import get_settings
 from backend.jobs.process import make_process_handler
 from backend.jobs.render import make_render_handler
@@ -50,6 +50,7 @@ def create_app() -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    app.include_router(ai_templates.router)
     app.include_router(catalogs.router)
     app.include_router(streamers.router)
     app.include_router(sessions.router)
