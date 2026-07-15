@@ -158,6 +158,7 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
             selection={e.selection}
             onSelect={onSelectPreview}
             dispatch={e.dispatch}
+            onSetPlayhead={e.setPlayhead}
             saveClip={e.saveClip}
             addAssetItem={e.addAssetItem}
           />

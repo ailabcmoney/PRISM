@@ -15,6 +15,7 @@ type Props = {
   selection: Selection[];
   onSelect: (sel: Selection[], additive: boolean) => void;
   dispatch: (a: EditorAction) => void;
+  onSetPlayhead: (sec: number) => void;
   saveClip: () => Promise<boolean>;
   addAssetItem: (
     kind: TrackKind,
@@ -34,6 +35,7 @@ export function Preview({
   selection,
   onSelect,
   dispatch,
+  onSetPlayhead,
   saveClip,
   addAssetItem,
 }: Props) {
@@ -76,6 +78,7 @@ export function Preview({
           src={renderedUrl}
           controls
           autoPlay
+          onTimeUpdate={(e) => onSetPlayhead(e.currentTarget.currentTime)}
           ref={(v) => {
             if (v && v.currentTime === 0 && playhead > 0) v.currentTime = playhead;
           }}
