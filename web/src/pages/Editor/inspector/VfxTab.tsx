@@ -1,5 +1,5 @@
-import { useState, type DragEvent } from "react";
-import { VFX_ASSETS } from "../../../mock";
+import { useMemo, useState, type DragEvent } from "react";
+import { useCatalogs } from "../../../data/catalogs";
 import { SearchInput } from "../../../components/SearchInput";
 import { AssetThumb } from "../../../components/AssetThumb";
 import { findItem } from "../state/derive";
@@ -8,8 +8,6 @@ import type { TabProps } from "./InspectorPanel";
 import { primarySelection } from "./InspectorPanel";
 import styles from "./InspectorPanel.module.css";
 
-const CATEGORIES = ["全部", ...Array.from(new Set(VFX_ASSETS.map((a) => a.category)))];
-
 function handleDragStart(ev: DragEvent, id: string) {
   ev.dataTransfer.setData(ASSET_MIME, JSON.stringify({ kind: "vfx", id }));
   ev.dataTransfer.effectAllowed = "copy";
@@ -17,14 +15,20 @@ function handleDragStart(ev: DragEvent, id: string) {
 
 /** 特效分頁: screen-effect catalog (drag onto a vfx track), plus the selected effect block's intensity. */
 export function VfxTab({ clip, selection, dispatch }: TabProps) {
+  const { vfx: vfxAssets } = useCatalogs();
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [category, setCategory] = useState("全部");
+
+  const categories = useMemo(
+    () => ["全部", ...Array.from(new Set(vfxAssets.map((a) => a.category)))],
+    [vfxAssets],
+  );
 
   const sel = primarySelection(selection);
   const item = sel ? findItem(clip, sel) : undefined;
   const vfx = item && item.kind === "vfx" ? item : undefined;
 
-  const assets = VFX_ASSETS.filter(
+  const assets = vfxAssets.filter(
     (a) => (category === "全部" || a.category === category) && (!search || a.name.includes(search)),
   );
 
@@ -55,7 +59,7 @@ export function VfxTab({ clip, selection, dispatch }: TabProps) {
         <div className={styles.sectionTitle}>特效素材</div>
         <SearchInput value={search} onChange={setSearch} placeholder="搜尋特效" />
         <div className={styles.chips}>
-          {CATEGORIES.map((c) => (
+          {categories.map((c) => (
             <button
               key={c}
               type="button"

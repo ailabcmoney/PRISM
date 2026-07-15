@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode, DragEvent as ReactDragEvent, PointerEven
 import type { Clip, Selection, StickerItem, TextItem, TextSpan, TextStyle, Track, VfxItem } from "../../types";
 import { activeFilter, itemsAt } from "./state/derive";
 import type { EditorAction } from "./state/editorReducer";
-import { findFilter, findSticker, findTemplate, findVfx } from "../../mock";
+import { useCatalogs } from "../../data/catalogs";
 import { AssetThumb } from "../../components/AssetThumb";
 import { VideoPlaceholder } from "../../components/VideoPlaceholder";
 import { ASSET_MIME, type AssetDrag } from "./timeline/TrackLane";
@@ -96,6 +96,7 @@ export function PreviewStage({
   const canvasRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<Dragging | null>(null);
   const [assetDragOver, setAssetDragOver] = useState(false);
+  const { findFilter, findSticker, findTemplate, findVfx } = useCatalogs();
   // Real width of the `.fit` container; the `.canvas` (fixed at DESIGN_W x DESIGN_H) is scaled
   // by canvasW / DESIGN_W so every overlay's design-space px scales uniformly with it.
   const [canvasW, setCanvasW] = useState(DESIGN_W);
