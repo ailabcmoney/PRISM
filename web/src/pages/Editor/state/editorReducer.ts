@@ -38,6 +38,7 @@ export type EditorAction =
   | { type: "addSpan"; sel: Selection; span: TextSpan }
   | { type: "clearSpans"; sel: Selection }
   | { type: "applyStyleToTrack"; trackId: string; style: TextStyle }
+  | { type: "applyPositionToTrack"; trackId: string; x: number; y: number }
   // sticker / vfx / filter
   | { type: "setStickerPosition"; sel: Selection; x: number; y: number }
   | { type: "setStickerScale"; sel: Selection; scale: number }
@@ -368,6 +369,16 @@ export function editorReducer(clip: Clip, action: EditorAction): Clip {
           tr.id !== action.trackId
             ? tr
             : { ...tr, items: tr.items.map((i) => (isText(i) ? { ...i, style: { ...action.style } } : i)) },
+        ),
+      };
+
+    case "applyPositionToTrack":
+      return {
+        ...clip,
+        tracks: clip.tracks.map((tr) =>
+          tr.id !== action.trackId
+            ? tr
+            : { ...tr, items: tr.items.map((i) => (isText(i) ? { ...i, x: action.x, y: action.y } : i)) },
         ),
       };
 

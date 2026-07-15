@@ -81,21 +81,23 @@ export function LeftPanel({ clips, clipId, onSelectClip }: Props) {
                 );
               })}
             </div>
+            {/* TODO(api): POST /api/clips/{id}/generate-more — placeholder, no backend yet */}
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className={styles.ghostBtn}
+                disabled={pending === "more"}
+                onClick={() => runPlaceholder("more", "後端尚未提供生成片段的 API")}
+              >
+                {pending === "more" ? "等待後端…" : "生成更多片段"}
+              </button>
+              {unavailable && pending !== "recut" && <div className={styles.hint}>{unavailable}</div>}
+            </div>
           </div>
         )}
 
         {tab === "ai" && (
           <div className={styles.actions}>
-            {/* TODO(api): POST /api/clips/{id}/generate-more — placeholder, no backend yet */}
-            <button
-              type="button"
-              className={styles.ghostBtn}
-              disabled={pending === "more"}
-              onClick={() => runPlaceholder("more", "後端尚未提供生成片段的 API")}
-            >
-              {pending === "more" ? "等待後端…" : "生成更多片段"}
-            </button>
-
             <div className={styles.head}>AI 模版</div>
             <div className={styles.templates}>
               {AI_TEMPLATES.map((t) => (
@@ -121,7 +123,7 @@ export function LeftPanel({ clips, clipId, onSelectClip }: Props) {
               {pending === "recut" ? "等待後端…" : "AI 重新編輯"}
             </button>
 
-            {unavailable && <div className={styles.hint}>{unavailable}</div>}
+            {unavailable && pending !== "more" && <div className={styles.hint}>{unavailable}</div>}
           </div>
         )}
       </div>
