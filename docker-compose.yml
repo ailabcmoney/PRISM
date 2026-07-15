@@ -8,6 +8,10 @@ services:
     volumes:
       - prism-data:/data
       - hf-cache:/root/.cache/huggingface
+      # assets (fx templates, catalogs, stickers, fonts) are vendored out-of-git
+      # from the hackathon source dirs, so they are provisioned onto the instance
+      # at /opt/prism-assets and bind-mounted here rather than baked into the image.
+      - /opt/prism-assets:/app/assets
     restart: unless-stopped
 
 volumes:
