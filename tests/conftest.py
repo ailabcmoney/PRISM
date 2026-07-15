@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import pytest
@@ -5,6 +6,12 @@ from fastapi.testclient import TestClient
 
 from backend.api.app import create_app
 from backend.config import get_settings
+
+# testcontainers on Colima (macOS): Ryuk (the reaper container) can't bind-mount the Colima
+# docker socket ("operation not supported"). Our fixtures stop containers via their `with`
+# blocks, so Ryuk is only a crash-safety net — disable it so the suite runs on Colima and
+# stays a harmless no-op on CI's standard Docker. setdefault lets an operator override it.
+os.environ.setdefault("TESTCONTAINERS_RYUK_DISABLED", "true")
 
 _FIX = Path(__file__).parent / "fixtures"
 

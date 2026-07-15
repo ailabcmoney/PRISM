@@ -23,6 +23,11 @@ Postgres instance is a separate Terraform resource, decoupled from the compute i
 - Python floor `>=3.12,<3.13`; do not raise it.
 - DB access is **Postgres-only** — no SQLite fallback. Tests run against an ephemeral
   Postgres via testcontainers, which **requires Docker to be running locally / in CI**.
+- **Colima workaround (added during execution):** on macOS + Colima, testcontainers' Ryuk
+  reaper cannot bind-mount the Colima docker socket. `tests/conftest.py` sets
+  `os.environ.setdefault("TESTCONTAINERS_RYUK_DISABLED", "true")` at import time; fixtures
+  stop their containers via `with` blocks, so Ryuk is unnecessary and this is a no-op on
+  CI's standard Docker.
 - `Repo.__init__` takes a `psycopg_pool.ConnectionPool`, not a path. Public method names,
   parameters, and return types are unchanged from the SQLite version.
 - Schema types: JSON columns (`streamers.skills`, `clips.data`, `jobs.warnings`) → `jsonb`;
