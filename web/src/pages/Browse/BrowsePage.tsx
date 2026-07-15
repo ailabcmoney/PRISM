@@ -21,14 +21,8 @@ export function BrowsePage() {
   return (
     <div className={styles.page}>
       <header className={styles.topbar}>
-        <div className={styles.logo}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M3 9.5 20 6l1 4-17 3.5z" />
-            <path d="M3 9.5 21 10v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
-          </svg>
-        </div>
         <div>
-          <div className={styles.title}>高光剪輯台</div>
+          <div className={styles.title}>後台管理</div>
           <div className={styles.subtitle}>選擇主播 · 直播場次 · 備選影片</div>
         </div>
       </header>
