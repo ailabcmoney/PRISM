@@ -139,3 +139,24 @@ textarea 已移除。兩者擇一或並存，需與後端確認。
 （顏色、粗體、斜體、刪除線、描邊、底色），不再只有顏色。`TextStyle` 也新增了
 `bold` / `italic` / `strikethrough` / `background`。第 5 項的「重點字」需求據此擴充：後端不只要
 表達「某幾個字換色」，而是「某幾個字換一組樣式」。
+
+## 10. 移除 `gift_count`（死欄位）
+
+**前端現況**：前端已移除鑽石 stat 與 `Session.giftCount`（web-redesign-03 Task 1）。
+`gift_count` 在 `backend/store/models.py` 已註明「恆 0：無禮物資料」，為永久 0 的死欄位。
+
+**需要後端處理**：移除 `gift_count` —— `backend/store/models.py` 的 `Session`、
+`backend/store/db.py` `sessions` 表欄位、`backend/store/repo.py` 讀寫、
+`contracts/openapi/prism-backend-v1.json` 的 `Session` schema，並提供對應 DB migration。
+
+## 11. `GET /api/sessions/{id}/clips` 補 `tags`、`reason`
+
+**前端現況**：前端 `Clip` 型別有 `tags?: string[]`、`reason?: string`，ClipList 有顯示。
+openapi 的 `Clip` schema 已補上這兩個 optional 欄位（web-redesign-03 Task 3），但後端目前不回傳。
+
+**需要後端處理**：`GET /api/sessions/{id}/clips` 回傳的 clip 物件補上 AI 產生的 `tags`
+（字串陣列）與 `reason`（選片理由字串）。
+
+> 附記（既有已知缺口，非本次範圍）：前端已呼叫但後端未實作的 endpoint ——
+> `/api/ai`、`/api/streamers/{id}/packages`、`/api/sessions/{id}/comments`、
+> `/api/sessions/{id}/transcript`。

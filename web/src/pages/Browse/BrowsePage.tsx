@@ -27,9 +27,17 @@ export function BrowsePage() {
   return (
     <div className={styles.page}>
       <header className={styles.topbar}>
-        <div>
-          <div className={styles.title}>後台管理</div>
-          <div className={styles.subtitle}>選擇主播 · 直播場次 · 備選影片</div>
+        <div className={styles.brand}>
+          <span className={styles.brandIcon} aria-hidden>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 4 4 19h16z" />
+              <path d="M3 13h5" />
+              <path d="M13.6 13.4l6.8-1.8" />
+              <path d="M13.9 14.3h6.6" />
+              <path d="M13.6 15.2l6.8 1.8" />
+            </svg>
+          </span>
+          <span className={styles.title}>PRISM・影音管理</span>
         </div>
         <button
           type="button"

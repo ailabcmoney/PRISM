@@ -23,8 +23,9 @@
   box-shadow: 0 4px 14px -4px #ff5a5f88;
 }
 
+.brand { display: flex; align-items: center; gap: 9px; }
+.brandIcon { display: inline-flex; color: var(--accent); flex: none; }
 .title { font-size: 14px; font-weight: 900; letter-spacing: .5px; line-height: 1.1; }
-.subtitle { font-size: 11px; color: var(--text-3); line-height: 1.2; }
 
 .cols { flex: 1; display: flex; min-height: 0; }
 .colStreamers { width: 288px; flex: none; border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
