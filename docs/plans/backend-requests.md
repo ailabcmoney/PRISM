@@ -96,3 +96,46 @@ prompt 重新產生剪輯」這一層，這是全新契約。
 
 需要跟後端談：是否擴充 `set_fx_transform`（新增字元範圍/顏色陣列欄位），或是文字這塊乾脆定義
 新的欄位/函式取代這兩個舊函式。
+
+---
+
+# 剪輯台 v3 — 追加需求
+
+> 對應設計文件：`docs/plans/2026-07-15-editor-v3-design.md`。以下為 v3 這輪新增或修訂的契約。
+
+## 6. 生成更多片段：`POST /api/clips/{id}/generate-more`
+
+**前端現況**：左欄（`LeftPanel.tsx`）「生成更多片段」按鈕，按下等 3 秒後顯示「後端尚未提供」，
+無實際請求。
+
+**需要後端提供**：依當前 session／clip 再產出數支候選剪輯，加進左欄「備選片段」清單。回傳可為
+`Clip[]` 或可輪詢的 job id。與第 1 項的 recut 差異：generate-more 是「多產幾支」，不覆寫現有片。
+
+## 7. AI 模版重新編輯：`POST /api/clips/{id}/recut { templateId }`
+
+**前端現況**：左欄「AI 模版」縮圖庫（`web/src/mock/aiTemplates.ts`，6 種編輯風格：快節奏／抒情慢剪／
+迷因梗／開箱介紹／熱血高能／簡約乾淨）＋「AI 重新編輯」按鈕（選模版後才可按）。目前為佔位。
+注意：v2 的第 1 項原本設計成 `{ prompt }`（自然語言），v3 改為 `{ templateId }`（選預設風格），
+textarea 已移除。兩者擇一或並存，需與後端確認。
+
+**需要後端提供**：AI 模版目錄 API（`{id, name, desc}`，可比照第 2 項加縮圖），以及依 templateId
+重新剪輯的 endpoint。
+
+## 8. 輸出頁：渲染管線與發布
+
+**前端現況**：輸出頁（`web/src/pages/Export/ExportPage.tsx`，route `/export/:sessionId/:clipId`）：
+9:16 成品預覽疊「渲染中…」佔位、發布平台多選（IG/FB/Threads/YouTube）、AI 文案（標題＋內文，
+假文可編輯）、發布鈕 disabled。全部佔位。
+
+**需要後端提供**：
+- 渲染管線：把當前 EDL 輸出成 9:16 成品影片（回傳影片 URL 或 job id 供輪詢進度）。
+- AI 文案生成：依 clip 內容產標題／內文／hashtags。
+- 各平台發布 API。
+
+## 9. 文字 span 由「只有顏色」改為「完整樣式覆寫」（修訂第 5 項）
+
+**前端現況**：v3 把 `TextSpan` 從 `{ start, length, color }` 改為
+`{ start, length, style: Partial<TextStyle> }` —— 選取的字元範圍可套任何字元級樣式
+（顏色、粗體、斜體、刪除線、描邊、底色），不再只有顏色。`TextStyle` 也新增了
+`bold` / `italic` / `strikethrough` / `background`。第 5 項的「重點字」需求據此擴充：後端不只要
+表達「某幾個字換色」，而是「某幾個字換一組樣式」。
