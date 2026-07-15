@@ -218,6 +218,8 @@ def plan_to_clip(
         id=clip_id,
         session_id=session_id,
         title=plan.title,
+        tags=plan.hashtags,
+        reason=plan.reason,
         cover_at=min(1.0, total / 2),
         segments=segments,
         tracks=[
