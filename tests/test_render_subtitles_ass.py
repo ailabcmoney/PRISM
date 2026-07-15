@@ -46,3 +46,25 @@ def test_fancy_template_degrades_to_plain_with_warning(tmp_path):
 def test_no_items_returns_none(tmp_path):
     path, warns = build_ass_text([], tmp_path / "s.ass")
     assert path is None
+
+
+def test_long_subtitle_wraps_within_width(tmp_path):
+    # 30 個全形字、Sub 字級 60 → 每行約 15 字 → 斷成兩行
+    path, _ = build_ass_text([_sub("a", 0.0, 2.0, "扯" * 30)], tmp_path / "s.ass")
+    body = path.read_text(encoding="utf-8")
+    assert "\\N" in body
+    assert "扯" * 16 not in body  # 沒有任何一行超過 ~15 個全形字
+
+
+def test_spans_survive_wrapping(tmp_path):
+    text = "超" * 20 + "扯" * 10  # 30 字
+    item = _sub("a", 0.0, 2.0, text, spans=[TextSpan(start=0, length=2, color="#ffd93d")])
+    path, _ = build_ass_text([item], tmp_path / "s.ass")
+    body = path.read_text(encoding="utf-8")
+    assert "\\N" in body
+    assert "&H3dd9ff" in body and "{\\r}" in body  # 上色沒被斷行破壞
+
+
+def test_short_subtitle_does_not_wrap(tmp_path):
+    path, _ = build_ass_text([_sub("a", 0.0, 2.0, "哈囉超扯")], tmp_path / "s.ass")
+    assert "\\N" not in path.read_text(encoding="utf-8")

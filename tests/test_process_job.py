@@ -119,3 +119,33 @@ def test_process_job_reruns_cleanly(ctx):
         repo.create_job(f"j{i}", "sess1", "process")
         handler(repo.claim_next_job())
     assert len(repo.get_clips("sess1")) == 1  # 不是 2（process 重跑先 clear_clips）
+
+
+def test_process_wires_sticker_placement(ctx):
+    """placement 有接進 process job：貼圖會被送進 place_stickers。
+    假 video → 抽幀失敗 → 降級保留原位 + warning（同時驗接線與降級）。"""
+    settings, repo, transcript = ctx
+    director = _director_reply(transcript)
+    director["overlay_cues"] = [
+        {"t": 0.1, "kind": "sticker", "asset": "laugh_tears", "duration": 0.5}
+    ]
+    llm = FakeLLM([
+        *_analyst_and_scout(transcript),
+        director,
+        {"passed": True, "issues": [], "notes": ""},
+    ])
+    handler = make_process_handler(
+        repo, settings, llm=llm, asr=_ExplodingASR(),
+        place_llm=lambda jpg, desc: "右下",
+    )
+    repo.create_job("j1", "sess1", "process")
+
+    warnings = handler(repo.claim_next_job())
+
+    # 假 video 抽幀失敗 → placement 降級（證明 place_stickers 有被呼叫到這支貼圖）
+    assert any("抽幀失敗" in w for w in warnings)
+    # 出片不受影響、貼圖降級保留原位 (50, 40)
+    clips = repo.get_clips("sess1")
+    assert len(clips) == 1
+    stickers = [it for tr in clips[0]["tracks"] if tr["kind"] == "sticker" for it in tr["items"]]
+    assert stickers and (stickers[0]["x"], stickers[0]["y"]) == (50.0, 40.0)

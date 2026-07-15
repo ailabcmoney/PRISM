@@ -14,6 +14,7 @@ gateway 後面有 16 個模型可選。
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 from pathlib import Path
@@ -43,6 +44,21 @@ class GatewayLLM:
             messages=[
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
+            ],
+            response_format={"type": "json_object"},
+        )
+        return json.loads(resp.choices[0].message.content or "{}")
+
+    def complete_json_vision(self, system: str, user: str, image: bytes) -> dict:
+        b64 = base64.b64encode(image).decode()
+        resp = self.client.chat.completions.create(
+            model=self.model,
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": [
+                    {"type": "text", "text": user},
+                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
+                ]},
             ],
             response_format={"type": "json_object"},
         )

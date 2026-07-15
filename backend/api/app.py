@@ -9,6 +9,7 @@ from backend.config import get_settings
 from backend.jobs.process import make_process_handler
 from backend.jobs.render import make_render_handler
 from backend.jobs.worker import JobWorker
+from backend.planning.placement import make_gateway_placer
 from backend.store.db import init_schema
 from backend.store.repo import Repo
 
@@ -19,7 +20,7 @@ async def _lifespan(app: FastAPI):
     init_schema(settings.db_path)
     repo = Repo(settings.db_path)
     worker = JobWorker(repo, {
-        "process": make_process_handler(repo, settings),
+        "process": make_process_handler(repo, settings, place_llm=make_gateway_placer()),
         "render": make_render_handler(repo, settings),
     })
     app.state.repo = repo

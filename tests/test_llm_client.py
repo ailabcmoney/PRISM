@@ -30,3 +30,22 @@ def test_real_gateway_returns_json():
 
     out = GatewayLLM().complete_json("你只回 JSON。", '回傳 {"ok": true}')
     assert out.get("ok") is True
+
+
+@pytest.mark.gateway
+def test_gateway_vision_reads_image(tmp_path):
+    """真打 gateway 的 vision。用 -m gateway 才會跑。"""
+    import subprocess
+
+    from backend.llm.client import GatewayLLM
+
+    jpg = tmp_path / "x.jpg"
+    subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=red:s=64x64:d=1",
+         "-frames:v", "1", str(jpg)],
+        check=True,
+    )
+    out = GatewayLLM().complete_json_vision(
+        "你只回 JSON。", '這張圖主要是什麼顏色？回 {"color":"..."}', jpg.read_bytes()
+    )
+    assert isinstance(out, dict) and out
