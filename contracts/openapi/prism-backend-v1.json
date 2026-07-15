@@ -143,6 +143,49 @@
         "title": "Clip",
         "type": "object"
       },
+      "CommentEvent": {
+        "properties": {
+          "t": {
+            "title": "T",
+            "type": "number"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "chat",
+              "gift"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "user": {
+            "title": "User",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "t",
+          "type",
+          "user",
+          "text"
+        ],
+        "title": "CommentEvent",
+        "type": "object"
+      },
       "FilterAsset": {
         "properties": {
           "cssFilter": {
@@ -1477,6 +1520,52 @@
           }
         },
         "summary": "Get Clips",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/comments": {
+      "get": {
+        "operationId": "get_comments_api_sessions__session_id__comments_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CommentEvent"
+                  },
+                  "title": "Response Get Comments Api Sessions  Session Id  Comments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Comments",
         "tags": [
           "sessions"
         ]

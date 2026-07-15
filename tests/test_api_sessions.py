@@ -76,3 +76,25 @@ def test_transcript_endpoint_empty_before_process(api, create_session):
 def test_transcript_endpoint_unknown_session_is_404(api):
     client, *_ = api
     assert client.get("/api/sessions/nope/transcript").status_code == 404
+
+
+def test_comments_endpoint_returns_chat_events(api, create_session):
+    client, *_ = api
+    sid = create_session(client, with_log=True).json()["sessionId"]
+    r = client.get(f"/api/sessions/{sid}/comments")
+    assert r.status_code == 200
+    body = r.json()
+    assert len(body) == 3                              # tiny_log.csv 3 則
+    assert all(c["type"] == "chat" for c in body)      # Lang Live CSV 只有 chat
+    assert all({"t", "type", "user", "text"} <= set(c) for c in body)
+
+
+def test_comments_endpoint_empty_without_log(api, create_session):
+    client, *_ = api
+    sid = create_session(client, with_log=False).json()["sessionId"]
+    assert client.get(f"/api/sessions/{sid}/comments").json() == []
+
+
+def test_comments_endpoint_unknown_session_is_404(api):
+    client, *_ = api
+    assert client.get("/api/sessions/nope/comments").status_code == 404
