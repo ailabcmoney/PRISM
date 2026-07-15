@@ -8,6 +8,16 @@ code goes live. Run manually from a workstation with AWS + SSH access.
 The `main` deploy workflow does `terraform apply` → ship code → `docker compose up` in one
 run. If you merge first, the app restarts on an empty Postgres/S3. So migrate first.
 
+## Prerequisite: deploy-role IAM
+
+The GitHub Actions deploy role (`infra/bootstrap`) is scoped per-bucket. Before the app-layer
+`terraform apply` can create `prism-data-<account>`, the bootstrap policy must grant it — add
+`arn:aws:s3:::prism-data-${account_id}` (and `/*`) to the `S3` statement in
+`infra/bootstrap/main.tf`, then apply the **bootstrap** layer with an account that can manage
+IAM (not the deploy role itself). Symptom if skipped: the deploy fails with
+`AccessDenied … s3:CreateBucket on prism-data-<account>`, leaving the DB created but the bucket
+missing.
+
 ## Steps
 
 1. **Provision the new stores (no app change yet):**
