@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Session, Streamer } from "../../types";
-import { clipsOf, sessionsOf } from "../../mock";
+import { useSessions, useClips } from "../../data/useBrowse";
 import { StreamerList } from "./StreamerList";
 import { SessionList } from "./SessionList";
 import { ClipList } from "./ClipList";
@@ -15,8 +15,8 @@ export function BrowsePage() {
     setSession(null);
   }
 
-  const sessions = streamer ? sessionsOf(streamer.id) : [];
-  const clips = session ? clipsOf(session.id) : [];
+  const sessions = useSessions(streamer?.id ?? null).data;
+  const clips = useClips(session?.id ?? null).data;
 
   return (
     <div className={styles.page}>

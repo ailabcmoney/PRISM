@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Streamer } from "../../types";
-import { MOCK_STREAMERS } from "../../mock";
+import { useStreamers } from "../../data/useBrowse";
 import { Avatar } from "../../components/Avatar";
 import styles from "./StreamerList.module.css";
 
@@ -8,7 +8,8 @@ type Props = { selectedId: string | null; onSelect: (s: Streamer) => void };
 
 export function StreamerList({ selectedId, onSelect }: Props) {
   const [q, setQ] = useState("");
-  const list = MOCK_STREAMERS.filter(
+  const streamers = useStreamers().data;
+  const list = streamers.filter(
     (s) => s.name.includes(q) || s.id.includes(q) || s.skills.some((k) => k.includes(q)),
   );
 
