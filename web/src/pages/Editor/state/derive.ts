@@ -41,3 +41,18 @@ export const trackOf = (clip: Clip, itemId: string) =>
 export function findItem(clip: Clip, sel: Selection): TrackItem | undefined {
   return clip.tracks.find((tr) => tr.id === sel.trackId)?.items.find((i) => i.id === sel.itemId);
 }
+
+/** The gap a given item may occupy on its track without overlapping neighbours.
+ * lo = end of the nearest earlier block (or 0); hi = start of the nearest later block (or Infinity). */
+export function neighborBounds(track: Track, itemId: string): { lo: number; hi: number } {
+  const others = track.items.filter((i) => i.id !== itemId).sort((a, b) => a.start - b.start);
+  const self = track.items.find((i) => i.id === itemId);
+  if (!self) return { lo: 0, hi: Infinity };
+  let lo = 0;
+  let hi = Infinity;
+  for (const o of others) {
+    if (o.end <= self.start) lo = Math.max(lo, o.end);
+    if (o.start >= self.end) { hi = o.start; break; }
+  }
+  return { lo, hi };
+}
