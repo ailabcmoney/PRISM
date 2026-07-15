@@ -78,8 +78,10 @@ def _render_runs(text: str, spans: list, breaks: set[int]) -> str:
     """逐字掃描：遇顏色變化或斷點就 flush；斷點插 \\N。上色段包 {\\c..\\b1}…{\\r}。"""
     color_at: dict[int, str] = {}
     for sp in spans:
+        if not sp.style.color:  # span 樣式沒指定顏色 → 不上色
+            continue
         for i in range(sp.start, min(sp.start + sp.length, len(text))):
-            color_at[i] = hex_to_ass_color(sp.color)
+            color_at[i] = hex_to_ass_color(sp.style.color)
 
     out: list[str] = []
     buf: list[str] = []

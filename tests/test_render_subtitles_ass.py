@@ -1,4 +1,4 @@
-from backend.domain.clip import TextItem, TextSpan, TextStyle
+from backend.domain.clip import TextItem, TextSpan, TextSpanStyle, TextStyle
 from backend.render.subtitles_ass import build_ass_text, hex_to_ass_color
 
 
@@ -22,7 +22,7 @@ def test_build_ass_positions_with_pos(tmp_path):
 
 
 def test_spans_become_inline_color(tmp_path):
-    item = _sub("a", 0.0, 2.0, "這句超扯的", spans=[TextSpan(start=2, length=2, color="#ffd93d")])
+    item = _sub("a", 0.0, 2.0, "這句超扯的", spans=[TextSpan(start=2, length=2, style=TextSpanStyle(color="#ffd93d"))])
     path, _ = build_ass_text([item], tmp_path / "s.ass")
     body = path.read_text(encoding="utf-8")
     assert "&H3dd9ff" in body       # 「超扯」被上色
@@ -58,7 +58,7 @@ def test_long_subtitle_wraps_within_width(tmp_path):
 
 def test_spans_survive_wrapping(tmp_path):
     text = "超" * 20 + "扯" * 10  # 30 字
-    item = _sub("a", 0.0, 2.0, text, spans=[TextSpan(start=0, length=2, color="#ffd93d")])
+    item = _sub("a", 0.0, 2.0, text, spans=[TextSpan(start=0, length=2, style=TextSpanStyle(color="#ffd93d"))])
     path, _ = build_ass_text([item], tmp_path / "s.ass")
     body = path.read_text(encoding="utf-8")
     assert "\\N" in body

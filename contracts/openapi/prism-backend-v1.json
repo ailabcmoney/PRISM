@@ -537,12 +537,8 @@
       },
       "TextSpan": {
         "additionalProperties": false,
-        "description": "重點字：對文字內容的字元範圍套色。",
+        "description": "重點字：對文字內容的字元範圍套一組樣式覆寫。",
         "properties": {
-          "color": {
-            "title": "Color",
-            "type": "string"
-          },
           "length": {
             "exclusiveMinimum": 0.0,
             "title": "Length",
@@ -552,14 +548,173 @@
             "minimum": 0.0,
             "title": "Start",
             "type": "integer"
+          },
+          "style": {
+            "$ref": "#/components/schemas/TextSpanStyle"
           }
         },
         "required": [
           "start",
           "length",
-          "color"
+          "style"
         ],
         "title": "TextSpan",
+        "type": "object"
+      },
+      "TextSpanStyle": {
+        "additionalProperties": false,
+        "description": "重點字的字元級樣式覆寫，對齊前端 TextSpan.style（Partial<TextStyle>）。\n\n全部選填 —— None = 該欄不覆寫，沿用 item 層的 style。前端只保證覆寫字元級欄位\n（color / bold / italic / strikethrough / strokeWidth / strokeColor / background），\n但型別是 Partial<TextStyle>，故這裡把所有 TextStyle 欄位都收下、不 forbid 掉。",
+        "properties": {
+          "align": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Align"
+          },
+          "background": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background"
+          },
+          "bold": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bold"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "fontFamily": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fontfamily"
+          },
+          "fontSize": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fontsize"
+          },
+          "italic": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Italic"
+          },
+          "scale": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scale"
+          },
+          "shadow": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shadow"
+          },
+          "strikethrough": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strikethrough"
+          },
+          "strokeColor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strokecolor"
+          },
+          "strokeWidth": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strokewidth"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid"
+          }
+        },
+        "title": "TextSpanStyle",
         "type": "object"
       },
       "TextStyle": {
@@ -574,6 +729,22 @@
             ],
             "title": "Align",
             "type": "string"
+          },
+          "background": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background"
+          },
+          "bold": {
+            "default": false,
+            "title": "Bold",
+            "type": "boolean"
           },
           "color": {
             "default": "#ffffff",
@@ -590,6 +761,11 @@
             "title": "Fontsize",
             "type": "integer"
           },
+          "italic": {
+            "default": false,
+            "title": "Italic",
+            "type": "boolean"
+          },
           "scale": {
             "default": 100.0,
             "maximum": 150.0,
@@ -600,6 +776,11 @@
           "shadow": {
             "default": false,
             "title": "Shadow",
+            "type": "boolean"
+          },
+          "strikethrough": {
+            "default": false,
+            "title": "Strikethrough",
             "type": "boolean"
           },
           "strokeColor": {

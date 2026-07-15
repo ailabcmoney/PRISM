@@ -13,7 +13,7 @@
 from __future__ import annotations
 
 from backend.asr.models import AnnotatedTranscript
-from backend.domain.clip import TextItem, TextSpan, TextStyle, VideoSegment
+from backend.domain.clip import TextItem, TextSpan, TextSpanStyle, TextStyle, VideoSegment
 from backend.domain.timeline import build_spans, source_to_program
 
 SUBTITLE_Y = 85.0  # 畫面下方（0..100，中心點）
@@ -35,7 +35,9 @@ def find_spans(text: str, words: list[str]) -> list[TextSpan]:
         while (idx := text.find(word, start)) != -1:
             end = idx + len(word)
             if not any(taken[idx:end]):
-                spans.append(TextSpan(start=idx, length=len(word), color=HIGHLIGHT_COLOR))
+                spans.append(
+                    TextSpan(start=idx, length=len(word), style=TextSpanStyle(color=HIGHLIGHT_COLOR))
+                )
                 for i in range(idx, end):
                     taken[i] = True
             start = idx + 1
