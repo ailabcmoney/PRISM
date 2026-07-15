@@ -156,3 +156,66 @@ def test_process_wires_sticker_placement(ctx):
     assert len(clips) == 1
     stickers = [it for tr in clips[0]["tracks"] if tr["kind"] == "sticker" for it in tr["items"]]
     assert stickers and (stickers[0]["x"], stickers[0]["y"]) == (50.0, 40.0)
+
+
+def test_process_saves_session_scoped_transcript(ctx):
+    settings, storage, repo, transcript = ctx
+    llm = FakeLLM(
+        [
+            *_analyst_and_scout(transcript),
+            _director_reply(transcript),
+            {"passed": True, "issues": [], "notes": ""},
+        ]
+    )
+    handler = make_process_handler(repo, settings, storage, llm=llm, asr=_ExplodingASR())
+    repo.create_job("j1", "sess1", "process")
+    handler(repo.claim_next_job())
+    assert storage.exists("sessions/sess1/transcript.json")
+
+
+def _process_replies(transcript):
+    return [
+        *_analyst_and_scout(transcript),
+        _director_reply(transcript),
+        {"passed": True, "issues": [], "notes": ""},
+    ]
+
+
+def test_process_renders_a_preview_per_clip(ctx, monkeypatch):
+    settings, storage, repo, transcript = ctx
+    rendered: list[str] = []
+
+    def fake_compile(clip, source, out, workdir):
+        out.write_bytes(b"rendered")
+        rendered.append(clip.id)
+        return type("R", (), {"warnings": []})()
+
+    monkeypatch.setattr("backend.jobs.process.compile_clip", fake_compile)
+    handler = make_process_handler(
+        repo, settings, storage, llm=FakeLLM(_process_replies(transcript)), asr=_ExplodingASR()
+    )
+    repo.create_job("j1", "sess1", "process")
+    handler(repo.claim_next_job())
+
+    cid = repo.get_clips("sess1")[0]["id"]
+    assert cid in rendered
+    assert storage.exists(f"renders/{cid}.mp4")
+
+
+def test_process_preview_render_degrades_on_failure(ctx, monkeypatch):
+    settings, storage, repo, transcript = ctx
+
+    def boom(clip, source, out, workdir):
+        raise RuntimeError("ffmpeg 掛了")
+
+    monkeypatch.setattr("backend.jobs.process.compile_clip", boom)
+    handler = make_process_handler(
+        repo, settings, storage, llm=FakeLLM(_process_replies(transcript)), asr=_ExplodingASR()
+    )
+    repo.create_job("j1", "sess1", "process")
+    warnings = handler(repo.claim_next_job())
+
+    assert any("預覽 render 失敗" in w for w in warnings)
+    clips = repo.get_clips("sess1")
+    assert len(clips) == 1                                   # 出片不受影響
+    assert not storage.exists(f"renders/{clips[0]['id']}.mp4")

@@ -156,6 +156,8 @@ class Clip(_Model):
     session_id: str
     title: str
     cover_at: float | None = None
+    tags: list[str] = Field(default_factory=list)
+    reason: str = ""
     segments: list[VideoSegment] = Field(default_factory=list)
     tracks: list[Track] = Field(default_factory=list)
 

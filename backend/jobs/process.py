@@ -13,8 +13,9 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 from pathlib import Path
+import tempfile
 
-from backend.asr.cache import load_cached_transcript, save_transcript
+from backend.asr.cache import load_cached_transcript, save_session_transcript, save_transcript
 from backend.asr.whisper import ASRProvider, FasterWhisperASR
 from backend.config import Settings
 from backend.jobs.worker import JobHandler
@@ -22,9 +23,25 @@ from backend.llm.client import LLMProvider
 from backend.pipeline import analyse
 from backend.planning.fancy_placement import place_fancy_texts
 from backend.planning.placement import PlaceLLM, place_stickers
+from backend.render.compiler import compile_clip
 from backend.store.blobs import Storage
 from backend.store.models import Job
 from backend.store.repo import Repo
+
+
+def _render_previews(clips, source: Path, storage: Storage) -> list[str]:
+    """對每支候選 inline render → renders/{id}.mp4。影片只下載一次；單支失敗降級成 warning。"""
+    warnings: list[str] = []
+    for clip in clips:
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                out = Path(td) / f"{clip.id}.mp4"
+                result = compile_clip(clip, source, out, Path(td) / f"work-{clip.id}")
+                storage.put(f"renders/{clip.id}.mp4", out)
+                warnings += result.warnings
+        except Exception as exc:  # noqa: BLE001 — 單支 render 失敗不擋其餘與整個 job
+            warnings.append(f"{clip.id} 預覽 render 失敗：{type(exc).__name__}: {exc}")
+    return warnings
 
 
 def make_process_handler(
@@ -57,6 +74,9 @@ def make_process_handler(
                     transcript = provider.transcribe(video)
                     save_transcript(storage, video, transcript)
 
+                # 1.5 存一份 session-scoped 逐字稿，給 transcript 端點反查。
+                save_session_transcript(storage, session.id, transcript)
+
                 # 2. 分析（沿用 Phase 2a 的 pipeline；逐字稿已備好，注入避免重轉）
                 repo.set_job_progress(job.id, 0.5, "分析選段與導演")
                 clips = analyse(
@@ -76,6 +96,10 @@ def make_process_handler(
                     for clip in clips:
                         place_warnings += place_stickers(clip, video, place_llm)
                         place_warnings += place_fancy_texts(clip, video, place_llm)
+
+                # 2.6 預先 render 每支候選：影片還 materialize 著，只下載一次。
+                repo.set_job_progress(job.id, 0.85, "預覽 render")
+                place_warnings += _render_previews(clips, Path(video), storage)
 
         # 3. 落 DB（重跑先清舊）
         repo.set_job_progress(job.id, 0.9, "寫入結果")

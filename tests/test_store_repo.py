@@ -146,3 +146,14 @@ def test_set_session_counts(repo):
     repo.create_session(_session_row())
     repo.set_session_counts("sess1", highlight_count=3)
     assert repo.get_session("sess1").highlight_count == 3
+
+
+def test_upsert_streamer_meta_sets_and_upload_does_not_clobber(repo):
+    repo.upsert_streamer_meta("3654414", "簽約", True, ["雜談", "唱歌"], name="村莊妮")
+    s = repo.list_streamers()[0]
+    assert s.contract == "簽約" and s.rookie is True and s.skills == ["雜談", "唱歌"]
+    # 之後上片（只帶 id+name）不該把 metadata 洗回預設
+    repo.upsert_streamer("3654414", "村莊妮改名")
+    s = repo.list_streamers()[0]
+    assert s.name == "村莊妮改名"
+    assert s.contract == "簽約" and s.rookie is True and s.skills == ["雜談", "唱歌"]
