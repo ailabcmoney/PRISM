@@ -306,3 +306,33 @@ def generate_angle(
     job_id = uuid.uuid4().hex
     repo.create_angle_job(job_id, session_id, a.model_dump())
     return {"jobId": job_id}
+
+
+@router.get("/{session_id}/angles/active")
+def active_angles(
+    session_id: str,
+    repo: Repo = Depends(get_repo),
+) -> dict:
+    """還在排隊/生成中的 angle job——payload 裡就是切角 metadata，前端重整頁面後恢復進度卡。"""
+    if repo.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="session 不存在")
+    names = {t.id: t.name for t in load_ai_templates()}
+    jobs = []
+    for job in repo.active_angle_jobs(session_id):
+        a = job.payload or {}
+        template_id = a.get("template_id", "")
+        jobs.append({
+            "jobId": job.id,
+            "status": job.status,
+            "progress": job.progress,
+            "detail": job.detail,
+            "angle": {
+                "id": a.get("id", ""),
+                "name": a.get("name", ""),
+                "brief": a.get("brief", ""),
+                "style": a.get("style", ""),
+                "templateId": template_id,
+                "templateName": names.get(template_id, ""),
+            },
+        })
+    return {"jobs": jobs}

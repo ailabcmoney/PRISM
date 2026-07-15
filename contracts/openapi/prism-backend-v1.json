@@ -1781,6 +1781,51 @@
         ]
       }
     },
+    "/api/sessions/{session_id}/angles/active": {
+      "get": {
+        "description": "還在排隊/生成中的 angle job——payload 裡就是切角 metadata，前端重整頁面後恢復進度卡。",
+        "operationId": "active_angles_api_sessions__session_id__angles_active_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Active Angles Api Sessions  Session Id  Angles Active Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Active Angles",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
     "/api/sessions/{session_id}/angles/generate": {
       "post": {
         "description": "第二段：把選定的切角丟進 angle job（append 新片，不清舊片）。",
