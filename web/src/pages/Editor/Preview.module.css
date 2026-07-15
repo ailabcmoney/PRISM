@@ -17,4 +17,8 @@
 }
 .expandBtn:hover { border-color: var(--accent-45); color: var(--text); }
 
-.renderedVideo { height: 100%; max-height: 62vh; aspect-ratio: 9 / 16; max-width: 100%; width: auto; object-fit: contain; background: #000; border-radius: 12px; }
+/* Same box rules as PreviewStage's .frame so the finished-render video matches the canvas
+   preview size in every editor (container-relative height, 9:16), instead of a viewport-relative
+   size that overflows the wide pro-editor center and shrinks in the narrow simple-editor column. */
+.renderedFrame { height: 100%; max-height: 100%; aspect-ratio: 9 / 16; border-radius: 18px; overflow: hidden; background: #000; }
+.renderedVideo { width: 100%; height: 100%; object-fit: contain; display: block; }

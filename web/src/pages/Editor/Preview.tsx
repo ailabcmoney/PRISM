@@ -79,16 +79,23 @@ export function Preview({
   return (
     <>
       {renderedUrl && !expanded ? (
-        <video
-          className={styles.renderedVideo}
-          src={renderedUrl}
-          controls
-          autoPlay
-          onTimeUpdate={(e) => onSetPlayhead(e.currentTarget.currentTime)}
-          ref={(v) => {
-            if (v && v.currentTime === 0 && playhead > 0) v.currentTime = playhead;
-          }}
-        />
+        // Wrap the finished-render video in a frame sized exactly like PreviewStage's canvas
+        // (container-relative, 9:16) so it occupies the same box in both editors instead of a
+        // viewport-relative size that overflows the wide pro-editor center and shrinks in the
+        // narrow simple-editor column.
+        <div className={styles.renderedFrame}>
+          <video
+            className={styles.renderedVideo}
+            src={renderedUrl}
+            controls
+            autoPlay
+            onTimeUpdate={(e) => onSetPlayhead(e.currentTarget.currentTime)}
+            onEnded={() => setRenderedUrl(null)}
+            ref={(v) => {
+              if (v && v.currentTime === 0 && playhead > 0) v.currentTime = playhead;
+            }}
+          />
+        </div>
       ) : (
         <PreviewStage
           clip={clip}
