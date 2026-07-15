@@ -6,10 +6,33 @@ import pytest
 from backend.domain.clip import (
     Clip, FilterItem, StickerItem, TextItem, TextStyle, TextSpan, TextSpanStyle, Track, VfxItem, VideoSegment,
 )
-from backend.render.compiler import compile_clip
+from backend.render.compiler import _text_items, compile_clip
 from backend.render.probe import probe_dimensions, probe_duration
 
 TINY = Path(__file__).parent / "fixtures" / "tiny.mp4"
+
+
+def test_text_items_gathers_all_text_tracks():
+    """多軌結構把字幕/標題/花字拆成三條 text 軌，_text_items 必須全收——
+    只回第一條的話標題(tr-headline)與花字(tr-fancy)永遠不 render。
+    回歸：PR#19 拆三軌後 _text_items 沒跟著改，標題與花字整批不出現。"""
+    clip = Clip(
+        id="c", session_id="s", title="t",
+        segments=[VideoSegment(id="v", src_start=0.0, src_end=1.0)],
+        tracks=[
+            Track(id="tr-caption", kind="text", items=[
+                TextItem(id="sub", kind="text", start=0.0, end=0.5, text="字幕",
+                         x=50.0, y=85.0, style=TextStyle(template_id=None), spans=[])]),
+            Track(id="tr-headline", kind="text", items=[
+                TextItem(id="title", kind="text", start=0.0, end=0.5, text="標題", x=50.0,
+                         y=15.0, style=TextStyle(template_id="biaoti-01-namecard"), spans=[])]),
+            Track(id="tr-fancy", kind="text", items=[
+                TextItem(id="fan0", kind="text", start=0.2, end=0.6, text="花字", x=50.0,
+                         y=50.0, style=TextStyle(template_id="baofxiao-01-slam"), spans=[])]),
+            Track(id="tr-filter", kind="filter", items=[]),
+        ],
+    )
+    assert [it.id for it in _text_items(clip)] == ["sub", "title", "fan0"]
 
 
 def _rich_clip():

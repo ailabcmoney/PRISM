@@ -21,10 +21,13 @@ from backend.render.subtitles_ass import build_ass_text
 
 
 def _text_items(clip: Clip):
+    """所有文字軌的 items（字幕 tr-caption + 標題 tr-headline + 花字 tr-fancy）。
+    多軌結構下不能只回第一條 text 軌，否則標題與花字（在後面的軌）永遠不 render。"""
+    items = []
     for t in clip.tracks:
         if t.kind == "text":
-            return t.items
-    return []
+            items.extend(t.items)
+    return items
 
 
 def _sticker_inputs(clip: Clip, warnings: list[str]) -> list[StickerInput]:
