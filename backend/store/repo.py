@@ -153,10 +153,17 @@ class Repo:
         )
 
     def list_sessions(self, streamer_id: str) -> list[Session]:
+        """這位主播的場：主要主持（sessions.streamer_id）＋共演（session_streamers）。
+        UNION 自動去重，所以同時是主持又列在卡司裡也只算一次。"""
         with self.pool.connection() as conn:
             rows = conn.execute(
-                "SELECT * FROM sessions WHERE streamer_id=%s ORDER BY created_at DESC",
-                (streamer_id,),
+                "SELECT * FROM sessions WHERE streamer_id=%s"
+                " UNION"
+                " SELECT s.* FROM sessions s"
+                " JOIN session_streamers ss ON ss.session_id = s.id"
+                " WHERE ss.streamer_id=%s"
+                " ORDER BY created_at DESC",
+                (streamer_id, streamer_id),
             ).fetchall()
         return [
             Session(
