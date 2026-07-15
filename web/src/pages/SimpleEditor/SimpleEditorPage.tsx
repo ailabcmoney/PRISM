@@ -3,6 +3,8 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import type { Selection } from "../../types";
 import { useEditorState } from "../Editor/state/useEditorState";
 import { Preview } from "../Editor/Preview";
+import { SimpleTranscript } from "./SimpleTranscript";
+import { SimpleInspector } from "./SimpleInspector";
 import styles from "./SimpleEditorPage.module.css";
 
 export function SimpleEditorPage() {
@@ -14,8 +16,8 @@ function SimpleEditorView({ sessionId, clipId }: { sessionId: string; clipId: st
   const e = useEditorState(sessionId, clipId);
   const navigate = useNavigate();
 
-  // Selecting a block on the stage just updates the shared selection for now — the right-side
-  // panels are placeholders until Task 2 wires them to the inspector.
+  // Selecting a block on the stage updates the shared selection, which drives both the
+  // transcript row highlight and the inspector's contextual controls below.
   const onSelectPreview = useCallback(
     (sel: Selection[], additive: boolean) => e.select(sel, additive),
     [e.select],
@@ -62,8 +64,12 @@ function SimpleEditorView({ sessionId, clipId }: { sessionId: string; clipId: st
 
         <section className={styles.editCol}>
           <div className={styles.adjust}>
-            <div className={styles.transcript}>逐字稿（Task 2）</div>
-            <div className={styles.inspector}>點下方軌道的塊來調整（Task 2）</div>
+            <div className={styles.transcript}>
+              <SimpleTranscript clip={e.clip} selection={e.selection} onSelect={e.select} dispatch={e.dispatch} />
+            </div>
+            <div className={styles.inspector}>
+              <SimpleInspector clip={e.clip} selection={e.selection} dispatch={e.dispatch} />
+            </div>
           </div>
           <div className={styles.timeline}>時間軸（Task 3）</div>
         </section>
