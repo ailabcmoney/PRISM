@@ -69,7 +69,7 @@ export function VfxTab({ clip, selection, dispatch }: TabProps) {
         <div className={styles.grid}>
           {assets.map((a) => (
             <div key={a.id} draggable onDragStart={(e) => handleDragStart(e, a.id)}>
-              <AssetThumb label={a.name} />
+              <AssetThumb label={a.name} selected={vfx?.effectId === a.id} />
             </div>
           ))}
         </div>
