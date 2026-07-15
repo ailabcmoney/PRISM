@@ -121,6 +121,8 @@ def test_process_job_reruns_cleanly(ctx):
     assert len(repo.get_clips("sess1")) == 1  # 不是 2（process 重跑先 clear_clips）
 
 
+@pytest.mark.skip(reason="12 emoji 貼圖已捨棄，Director 白名單不再含貼圖、產不出貼圖 cue；"
+                         "placement 邏輯仍由 tests/test_placement.py 直接覆蓋。日後補新貼圖再啟用。")
 def test_process_wires_sticker_placement(ctx):
     """placement 有接進 process job：貼圖會被送進 place_stickers。
     假 video → 抽幀失敗 → 降級保留原位 + warning（同時驗接線與降級）。"""

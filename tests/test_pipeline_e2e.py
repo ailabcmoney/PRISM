@@ -67,7 +67,7 @@ def test_pipeline_produces_a_valid_multitrack_clip(transcript):
                 "reason": "測試",
                 "highlight_words": [lo.text[:2]],
                 "overlay_cues": [
-                    {"t": 1.0, "kind": "sticker", "asset": "laugh_tears", "duration": 2.0}
+                    {"t": 1.0, "kind": "effect", "asset": "vfx-shake", "duration": 2.0}
                 ],
             },
             {"passed": True, "issues": [], "notes": "ok"},  # Reviewer
@@ -93,7 +93,7 @@ def test_pipeline_produces_a_valid_multitrack_clip(transcript):
     assert [t.kind for t in clip.tracks] == ["text", "sticker", "vfx", "filter"]
     assert clip.tracks[0].items[0].text == "測試標題"  # 標題
     assert len(clip.tracks[0].items) > 1  # 標題 + 字幕
-    assert clip.tracks[1].items[0].asset_id == "laugh_tears"  # 貼圖
+    assert clip.tracks[2].items[0].effect_id == "vfx-shake"  # 特效 overlay cue
 
 
 def test_rejected_plan_produces_no_clip(transcript):

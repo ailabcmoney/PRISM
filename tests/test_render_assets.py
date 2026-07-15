@@ -21,9 +21,9 @@ def test_unknown_vfx_returns_none():
     assert resolve_vfx("vfx-nope", 100.0) is None
 
 
-def test_sticker_path_resolves_to_a_real_png():
-    p = resolve_sticker_path("laugh_tears")
-    assert p is not None and p.exists() and p.suffix == ".png"
+def test_dropped_sticker_no_longer_resolves():
+    # 12 emoji 貼圖已捨棄 → catalog 查不到、resolve 回 None（render 時降級略過）
+    assert resolve_sticker_path("laugh_tears") is None
 
 
 def test_unknown_sticker_returns_none():
