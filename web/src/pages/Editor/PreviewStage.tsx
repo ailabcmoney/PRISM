@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from "react";
 import type { Clip, Selection, StickerItem, TextItem, TextSpan, TextStyle, Track, VfxItem } from "../../types";
 import { activeFilter, itemsAt } from "./state/derive";
@@ -29,7 +29,15 @@ type Dragging = { trackId: string; itemId: string; kind: "text" | "sticker" };
 
 const clampPct = (v: number) => Math.min(100, Math.max(0, v));
 
-/** Character-level CSS for a text run: base item style, optionally overridden by a span patch. */
+/** Fixed design canvas the whole preview is composed on (9:16); overlays and the filtered
+ * surface are laid out in this coordinate space, then the canvas is scaled as a unit to fit
+ * whatever real container it's rendered into (inline stage, fullscreen modal, export page). */
+const DESIGN_W = 405;
+const DESIGN_H = 720;
+
+/** Character-level CSS for a text run: base item style, optionally overridden by a span patch.
+ * Background is handled at the text-block level (one continuous box for the whole item), not
+ * per run, so runs never carry background/padding/borderRadius here. */
 function runCss(base: TextStyle, patch?: Partial<TextStyle>): CSSProperties {
   const s = { ...base, ...(patch ?? {}) };
   const deco = [s.strikethrough ? "line-through" : ""].filter(Boolean).join(" ");
@@ -39,10 +47,8 @@ function runCss(base: TextStyle, patch?: Partial<TextStyle>): CSSProperties {
     fontStyle: s.italic ? "italic" : "normal",
     textDecoration: deco || undefined,
     WebkitTextStroke: s.strokeWidth > 0 ? `${s.strokeWidth}px ${s.strokeColor}` : undefined,
-    background: s.background ?? undefined,
-    // A visible box only when there is a background color.
-    padding: s.background ? "0 .15em" : undefined,
-    borderRadius: s.background ? "3px" : undefined,
+    // Draw the stroke behind the fill so CJK glyph strokes aren't eaten by the outline.
+    paintOrder: "stroke",
   };
 }
 
@@ -89,8 +95,27 @@ export function PreviewStage({
   onDropAsset,
 }: Props) {
   const frameRef = useRef<HTMLDivElement>(null);
+  const fitRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<Dragging | null>(null);
   const [assetDragOver, setAssetDragOver] = useState(false);
+  // Real width of the `.fit` container; the `.canvas` (fixed at DESIGN_W x DESIGN_H) is scaled
+  // by canvasW / DESIGN_W so every overlay's design-space px scales uniformly with it.
+  const [canvasW, setCanvasW] = useState(DESIGN_W);
+
+  useLayoutEffect(() => {
+    const el = fitRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w) setCanvasW(w);
+    });
+    ro.observe(el);
+    setCanvasW(el.clientWidth || DESIGN_W);
+    return () => ro.disconnect();
+  }, []);
+
+  const scale = canvasW / DESIGN_W;
 
   const filterItem = activeFilter(clip, playhead);
   const filter = filterItem ? findFilter(filterItem.filterId) : undefined;
@@ -123,7 +148,9 @@ export function PreviewStage({
 
   function onDragMove(ev: ReactPointerEvent<HTMLDivElement>) {
     if (!interactive || !dragging || !dispatch) return;
-    const rect = frameRef.current?.getBoundingClientRect();
+    // Use the scaled `.canvas` box (not `.fit`/`.frame`) so x/y percentages stay correct
+    // regardless of the real container size — they're always relative to the canvas itself.
+    const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return;
     const x = clampPct(((ev.clientX - rect.left) / rect.width) * 100);
     const y = clampPct(((ev.clientY - rect.top) / rect.height) * 100);
@@ -168,7 +195,7 @@ export function PreviewStage({
     } catch {
       return;
     }
-    const rect = frameRef.current?.getBoundingClientRect();
+    const rect = canvasRef.current?.getBoundingClientRect();
     const x = rect ? clampPct(((ev.clientX - rect.left) / rect.width) * 100) : 50;
     const y = rect ? clampPct(((ev.clientY - rect.top) / rect.height) * 100) : 50;
     onDropAsset(payload, x, y);
@@ -182,109 +209,123 @@ export function PreviewStage({
       onDragLeave={onAssetDragLeave}
       onDrop={onAssetDrop}
     >
-      <VideoPlaceholder
-        ratio="fill"
-        showPlay={false}
-        className={styles.surface}
-        filter={filter?.cssFilter}
-        tint={filter?.tint}
-      />
+      <div className={styles.fit} ref={fitRef}>
+        <div
+          className={styles.canvas}
+          ref={canvasRef}
+          style={{ width: DESIGN_W, height: DESIGN_H, transform: `scale(${scale})` }}
+        >
+          <VideoPlaceholder
+            ratio="fill"
+            showPlay={false}
+            className={styles.surface}
+            filter={filter?.cssFilter}
+            tint={filter?.tint}
+          />
 
-      <div className={styles.overlays}>
-        <div className={styles.vignette} />
+          <div className={styles.overlays}>
+            <div className={styles.vignette} />
 
-        {(onExpand || showCover) && (
-          <div className={styles.topRight}>
-            {onExpand && (
-              <button type="button" className={styles.expandBtn} title="放大預覽" onClick={onExpand}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M9 4H4v5" />
-                  <path d="M15 4h5v5" />
-                  <path d="M9 20H4v-5" />
-                  <path d="M15 20h5v-5" />
-                </svg>
-              </button>
-            )}
-            {showCover && <div className={styles.coverTag}>封面</div>}
-          </div>
-        )}
-
-        {textHits.map(({ track, item }) => {
-          const staticItem = !interactive || track.locked;
-          const selected = isSelected(track.id, item.id);
-          const isDraggingThis = interactive && dragging?.trackId === track.id && dragging?.itemId === item.id;
-          const template = item.style.templateId ? findTemplate(item.style.templateId) : undefined;
-          // Templated text gets a slightly bolder stroke on top of whatever the user picked,
-          // as a lightweight visual marker that a fancy-word template is applied. Folded into
-          // the base style handed to renderSpans, since stroke is now a run-level (runCss) field.
-          const strokeWidth = item.style.strokeWidth + (item.style.templateId ? 1.5 : 0);
-          const baseStyle: TextStyle = { ...item.style, strokeWidth };
-          return (
-            <div
-              key={item.id}
-              className={[
-                styles.textBlock,
-                staticItem ? styles.locked : "",
-                isDraggingThis ? styles.dragging : "",
-                selected ? styles.selected : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              style={{
-                left: `${item.x}%`,
-                top: `${item.y}%`,
-                transform: `translate(-50%, -50%) scale(${item.style.scale / 100})`,
-                fontFamily: item.style.fontFamily,
-                fontSize: item.style.fontSize,
-                textAlign: item.style.align,
-                fontWeight: item.style.bold ? 700 : 400,
-                fontStyle: item.style.italic ? "italic" : "normal",
-                textShadow: item.style.shadow ? "0 2px 10px rgba(0,0,0,.7)" : undefined,
-              }}
-              title={template ? `套用模板：${template.name}` : undefined}
-              onPointerDown={(ev) => startDrag(ev, track, item.id, "text")}
-              onPointerMove={onDragMove}
-              onPointerUp={onDragEnd}
-            >
-              {renderSpans(item.text, item.spans, baseStyle)}
-            </div>
-          );
-        })}
-
-        {stickerHits.map(({ track, item }) => {
-          const staticItem = !interactive || track.locked;
-          const isDraggingThis = interactive && dragging?.trackId === track.id && dragging?.itemId === item.id;
-          const size = 64 * (item.scale / 100);
-          const selected = isSelected(track.id, item.id);
-          return (
-            <div
-              key={item.id}
-              className={[
-                styles.stickerWrap,
-                staticItem ? styles.locked : "",
-                isDraggingThis ? styles.dragging : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${size}px` }}
-              onPointerDown={(ev) => startDrag(ev, track, item.id, "sticker")}
-              onPointerMove={onDragMove}
-              onPointerUp={onDragEnd}
-            >
-              <AssetThumb label={findSticker(item.assetId)?.name ?? item.assetId} selected={selected} />
-            </div>
-          );
-        })}
-
-        {vfxHits.length > 0 && (
-          <div className={styles.vfxStack}>
-            {vfxHits.map(({ item }) => (
-              <div key={item.id} className={styles.vfxTag}>
-                {findVfx(item.effectId)?.name ?? item.effectId} · {item.intensity}
+            {(onExpand || showCover) && (
+              <div className={styles.topRight}>
+                {onExpand && (
+                  <button type="button" className={styles.expandBtn} title="放大預覽" onClick={onExpand}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M9 4H4v5" />
+                      <path d="M15 4h5v5" />
+                      <path d="M9 20H4v-5" />
+                      <path d="M15 20h5v-5" />
+                    </svg>
+                  </button>
+                )}
+                {showCover && <div className={styles.coverTag}>封面</div>}
               </div>
-            ))}
+            )}
+
+            {textHits.map(({ track, item }) => {
+              const staticItem = !interactive || track.locked;
+              const selected = isSelected(track.id, item.id);
+              const isDraggingThis = interactive && dragging?.trackId === track.id && dragging?.itemId === item.id;
+              const template = item.style.templateId ? findTemplate(item.style.templateId) : undefined;
+              // Templated text gets a slightly bolder stroke on top of whatever the user picked,
+              // as a lightweight visual marker that a fancy-word template is applied. Folded into
+              // the base style handed to renderSpans, since stroke is now a run-level (runCss) field.
+              const strokeWidth = item.style.strokeWidth + (item.style.templateId ? 1.5 : 0);
+              const baseStyle: TextStyle = { ...item.style, strokeWidth };
+              return (
+                <div
+                  key={item.id}
+                  className={[
+                    styles.textBlock,
+                    staticItem ? styles.locked : "",
+                    isDraggingThis ? styles.dragging : "",
+                    selected ? styles.selected : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  style={{
+                    left: `${item.x}%`,
+                    top: `${item.y}%`,
+                    transform: `translate(-50%, -50%) scale(${item.style.scale / 100})`,
+                    fontFamily: item.style.fontFamily,
+                    fontSize: item.style.fontSize,
+                    textAlign: item.style.align,
+                    fontWeight: item.style.bold ? 700 : 400,
+                    fontStyle: item.style.italic ? "italic" : "normal",
+                    textShadow: item.style.shadow ? "0 2px 10px rgba(0,0,0,.7)" : undefined,
+                    // One continuous background box for the whole text block, rather than a
+                    // per-run box — otherwise "black box behind white text" reads as one small
+                    // square per run instead of a single caption bar.
+                    background: item.style.background ?? undefined,
+                    padding: item.style.background ? "2px 8px" : undefined,
+                    borderRadius: item.style.background ? "6px" : undefined,
+                  }}
+                  title={template ? `套用模板：${template.name}` : undefined}
+                  onPointerDown={(ev) => startDrag(ev, track, item.id, "text")}
+                  onPointerMove={onDragMove}
+                  onPointerUp={onDragEnd}
+                >
+                  {renderSpans(item.text, item.spans, baseStyle)}
+                </div>
+              );
+            })}
+
+            {stickerHits.map(({ track, item }) => {
+              const staticItem = !interactive || track.locked;
+              const isDraggingThis = interactive && dragging?.trackId === track.id && dragging?.itemId === item.id;
+              const size = 64 * (item.scale / 100);
+              const selected = isSelected(track.id, item.id);
+              return (
+                <div
+                  key={item.id}
+                  className={[
+                    styles.stickerWrap,
+                    staticItem ? styles.locked : "",
+                    isDraggingThis ? styles.dragging : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${size}px` }}
+                  onPointerDown={(ev) => startDrag(ev, track, item.id, "sticker")}
+                  onPointerMove={onDragMove}
+                  onPointerUp={onDragEnd}
+                >
+                  <AssetThumb label={findSticker(item.assetId)?.name ?? item.assetId} selected={selected} />
+                </div>
+              );
+            })}
+
+            {vfxHits.length > 0 && (
+              <div className={styles.vfxStack}>
+                {vfxHits.map(({ item }) => (
+                  <div key={item.id} className={styles.vfxTag}>
+                    {findVfx(item.effectId)?.name ?? item.effectId} · {item.intensity}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
