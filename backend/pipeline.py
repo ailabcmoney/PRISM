@@ -147,7 +147,8 @@ def analyse(
             continue
         clips.append(
             plan_to_clip(
-                plan, transcript, clip_id=f"{session_id}-clip{i}", session_id=session_id
+                plan, transcript, clip_id=f"{session_id}-clip{i}", session_id=session_id,
+                events=events, duration_sec=duration_sec,
             )
         )
     return clips

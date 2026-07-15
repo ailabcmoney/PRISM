@@ -143,3 +143,15 @@ def test_long_title_is_truncated_for_the_overlay():
     assert len(title_item.text) <= TITLE_MAX_CHARS
     assert title_item.text.endswith("…")
     assert clip.title == plan.title  # clip.title（UI/檔名）保留完整
+
+
+def test_de_silence_splits_on_quiet_gap():
+    tr = AnnotatedTranscript(segments=[
+        TranscriptSegment(start=10.0, end=13.0, speaker="主播", text="前半"),
+        TranscriptSegment(start=16.0, end=18.0, speaker="主播", text="後半"),
+    ])
+    plan = PLAN.model_copy(update={"segments": [ClipSegment(start=10.0, end=18.0)]})
+    clip = plan_to_clip(plan, tr, clip_id="c", session_id="s", events=[], duration_sec=100.0)
+    assert len(clip.segments) == 2  # 中間 3 秒乾等被切掉
+    assert clip.segments[0].transition_out is None  # 去留白用硬切
+    assert clip.program_duration() < 8.0  # 成品比原區間短（留白沒了）
