@@ -230,6 +230,17 @@
       },
       "Job": {
         "properties": {
+          "clipId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clipid"
+          },
           "detail": {
             "default": "",
             "title": "Detail",
@@ -245,7 +256,10 @@
             "type": "string"
           },
           "kind": {
-            "const": "process",
+            "enum": [
+              "process",
+              "render"
+            ],
             "title": "Kind",
             "type": "string"
           },
@@ -963,6 +977,92 @@
           }
         },
         "summary": "Save Clip",
+        "tags": [
+          "clips"
+        ]
+      }
+    },
+    "/api/clips/{clip_id}/render": {
+      "post": {
+        "operationId": "start_render_api_clips__clip_id__render_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Start Render Api Clips  Clip Id  Render Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Render",
+        "tags": [
+          "clips"
+        ]
+      }
+    },
+    "/api/clips/{clip_id}/video": {
+      "get": {
+        "operationId": "get_video_api_clips__clip_id__video_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clip_id",
+            "required": true,
+            "schema": {
+              "title": "Clip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Video",
         "tags": [
           "clips"
         ]

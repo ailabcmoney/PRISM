@@ -223,6 +223,14 @@ class Repo:
             conn.close()
         return r["session_id"] if r else None
 
+    def get_clip(self, clip_id: str) -> dict | None:
+        conn = connect(self.db_path)
+        try:
+            r = conn.execute("SELECT data FROM clips WHERE id=?", (clip_id,)).fetchone()
+        finally:
+            conn.close()
+        return json.loads(r["data"]) if r else None
+
     def clear_clips(self, session_id: str) -> None:
         """重跑 process job 前清掉舊 clip，避免重複堆疊。"""
         conn = connect(self.db_path)
@@ -246,12 +254,27 @@ class Repo:
         finally:
             conn.close()
 
+    def create_render_job(self, id: str, session_id: str, clip_id: str) -> None:
+        now = _now()
+        conn = connect(self.db_path)
+        try:
+            conn.execute(
+                "INSERT INTO jobs (id, session_id, clip_id, kind, status, created_at, updated_at)"
+                " VALUES (?,?,?,'render','queued',?,?)",
+                (id, session_id, clip_id, now, now),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
     def _job(self, r) -> Job:
+        keys = r.keys()
         return Job(
             id=r["id"],
             session_id=r["session_id"],
             kind=r["kind"],
             status=r["status"],
+            clip_id=r["clip_id"] if "clip_id" in keys else None,
             progress=r["progress"],
             detail=r["detail"],
             error=r["error"],
