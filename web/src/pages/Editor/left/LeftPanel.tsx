@@ -34,8 +34,9 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "ai", label: "AI 模版" },
 ];
 
-/** 每張切角提案卡的生成狀態。done 的卡會從提案區移除（片子進了備選清單）；failed 留在原位顯示原因。 */
-type AngleState = { phase: "generating" | "done" | "failed"; note?: string };
+/** 每張切角提案卡的生成狀態。done 的卡會從提案區移除（片子進了備選清單）；failed 留在原位顯示原因。
+ * note/pct 來自 job 的 detail/progress——後端每個階段都會回報（導演選段→審片→render…）。 */
+type AngleState = { phase: "generating" | "done" | "failed"; note?: string; pct?: number };
 
 export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyClip, refreshClips }: Props) {
   const [tab, setTab] = useState<TabId>("clips");
@@ -87,7 +88,9 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
     try {
       const { jobId } = await generateAngle(sessionId, a);
       for (;;) {
-        const job = await getJSON<{ status: string; warnings: string[] }>(`/api/jobs/${jobId}`);
+        const job = await getJSON<{ status: string; warnings: string[]; progress: number; detail: string }>(
+          `/api/jobs/${jobId}`,
+        );
         if (!alive.current) return;
         if (job.status === "done") {
           const blocked = job.warnings.find((w) => w.includes("未產出新片"));
@@ -108,7 +111,11 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
         }
         setAngleStates((s) => ({
           ...s,
-          [a.id]: { phase: "generating", note: job.status === "queued" ? "排隊中…" : "生成中…（約 1~3 分鐘）" },
+          [a.id]: {
+            phase: "generating",
+            note: job.status === "queued" ? "排隊中…" : job.detail || "生成中…",
+            pct: Math.round((job.progress ?? 0) * 100),
+          },
         }));
         await sleep(POLL_MS);
       }
@@ -192,8 +199,15 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
                       <span className={styles.angleTpl}>
                         {st?.phase === "failed"
                           ? st.note
-                          : `${a.templateName} · ${st?.note ?? "生成中…（約 1~3 分鐘）"}`}
+                          : `${a.templateName} · ${st?.note ?? "生成中…"}${
+                              st?.phase === "generating" && st.pct ? ` ${st.pct}%` : ""
+                            }`}
                       </span>
+                      {st?.phase === "generating" && (
+                        <span className={styles.angleBar}>
+                          <span className={styles.angleBarFill} style={{ width: `${st.pct ?? 0}%` }} />
+                        </span>
+                      )}
                     </div>
                   );
                 })}

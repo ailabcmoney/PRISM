@@ -71,3 +71,30 @@ def test_recover_requeues_stuck_running_jobs(repo):
     assert repo.get_job("j1").status == "queued"
     assert worker.run_next() is True  # 復原後跑得起來
     assert repo.get_job("j1").status == "done"
+
+
+def test_multiple_workers_drain_queue_concurrently(repo):
+    """兩條 worker 必須「同時」各跑一支 job 才過得了 barrier——單 worker 會超時失敗。"""
+    import threading
+    import time
+
+    seen: list[str] = []
+    barrier = threading.Barrier(2, timeout=5)
+
+    def handler(job):
+        barrier.wait()
+        seen.append(job.id)
+        return []
+
+    repo.create_job("j1", "sess1", "process")
+    repo.create_job("j2", "sess1", "process")
+    worker = JobWorker(repo, {"process": handler}, workers=2)
+    worker.start()
+    try:
+        deadline = time.time() + 10
+        while time.time() < deadline and len(seen) < 2:
+            time.sleep(0.05)
+    finally:
+        worker.stop()
+    assert sorted(seen) == ["j1", "j2"]
+    assert repo.get_job("j1").status == "done" and repo.get_job("j2").status == "done"
