@@ -14,6 +14,7 @@ Anri 的輸出已經內建了跟我們一樣的兩個時間座標系：
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from functools import lru_cache
 
 from backend.asr.models import AnnotatedTranscript
@@ -29,8 +30,10 @@ from backend.domain.clip import (
     VideoSegment,
 )
 from backend.domain.timeline import program_duration
+from backend.ingest.events import AudienceEvent
 from backend.planning.models import ClipPlan
 from backend.planning.subtitles import derive_subtitle_items
+from backend.planning.tighten import tighten_ranges
 
 # style → 標題用的花字模板（一個 style 一個家族的代表支）
 STYLE_TO_TEMPLATE: dict[str, str] = {
@@ -127,25 +130,36 @@ def plan_to_clip(
     transcript: AnnotatedTranscript,
     clip_id: str,
     session_id: str,
+    *,
+    silences: Sequence[tuple[float, float]] = (),
+    events: Sequence[AudienceEvent] = (),
+    duration_sec: float = 0.0,
 ) -> Clip:
     evidence_detail = (
         plan.source_window.evidence[0].detail if plan.source_window.evidence else ""
     )
     label = _signal_label(plan)
 
-    segments = [
-        VideoSegment(
-            id=f"seg{i}",
-            src_start=s.start,
-            src_end=s.end,
-            transition_out=("淡入淡出" if i < len(plan.segments) - 1 else None),
-            score=plan.source_window.score,
-            signal_label=label,
-            trig_user="",
-            trig_text=evidence_detail,
-        )
-        for i, s in enumerate(plan.segments)
-    ]
+    # 去留白：挖掉真實靜音（silencedetect 給的），把粗略區間切成緊湊有聲片段。
+    # silences 為空（測試、或 ffmpeg 失敗）時，每段原封不動 → 與過去行為一致。
+    groups = tighten_ranges(plan.segments, silences, events, duration_sec)
+    segments: list[VideoSegment] = []
+    for gi, group in enumerate(groups):
+        is_last_group = gi == len(groups) - 1
+        for pi, (a, b) in enumerate(group):
+            fade = (pi == len(group) - 1) and not is_last_group  # 場景邊界才 fade
+            segments.append(
+                VideoSegment(
+                    id=f"seg{len(segments)}",
+                    src_start=a,
+                    src_end=b,
+                    transition_out=("淡入淡出" if fade else None),
+                    score=plan.source_window.score,
+                    signal_label=label,
+                    trig_user="",
+                    trig_text=evidence_detail,
+                )
+            )
     total = program_duration(segments)
 
     # ── text track：標題（花字）+ 逐句字幕（純文字 + 重點字）

@@ -29,6 +29,7 @@ from backend.llm.agents.director import Director
 from backend.llm.agents.reviewer import Reviewer
 from backend.llm.agents.song_scout import SongScout
 from backend.llm.client import GatewayLLM, LLMProvider
+from backend.planning.tighten import detect_silences
 from backend.planning.to_clip import plan_to_clip
 from backend.signals.merge import merge_windows
 from backend.signals.models import CandidateWindow, SingingAnalysis
@@ -140,6 +141,9 @@ def analyse(
     plans = Director(llm).plan(transcript, windows, duration_sec, asset_ids())
     reviewer = Reviewer(llm)
 
+    # 去留白要的真實靜音：整支影片跑一次 silencedetect（ffmpeg 失敗 → [] → 不去留白）
+    silences = detect_silences(video)
+
     clips: list[Clip] = []
     for i, plan in enumerate(plans):
         verdict = reviewer.review(plan, transcript)
@@ -147,7 +151,13 @@ def analyse(
             continue
         clips.append(
             plan_to_clip(
-                plan, transcript, clip_id=f"{session_id}-clip{i}", session_id=session_id
+                plan,
+                transcript,
+                clip_id=f"{session_id}-clip{i}",
+                session_id=session_id,
+                silences=silences,
+                events=events,
+                duration_sec=duration_sec,
             )
         )
     return clips
