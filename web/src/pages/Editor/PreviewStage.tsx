@@ -31,8 +31,10 @@ const clampPct = (v: number) => Math.min(100, Math.max(0, v));
 /** Fixed design canvas the whole preview is composed on (9:16); overlays and the filtered
  * surface are laid out in this coordinate space, then the canvas is scaled as a unit to fit
  * whatever real container it's rendered into (inline stage, fullscreen modal, export page). */
-const DESIGN_W = 405;
-const DESIGN_H = 720;
+// Match the backend production canvas (backend/render/filtergraph.py CANVAS_W/H = 1080x1920)
+// so subtitle/title fontSize values (authored in 1080 space) render at the correct relative size.
+const DESIGN_W = 1080;
+const DESIGN_H = 1920;
 
 /** Fancy-word template look per family, mirrored from the backend's family visual identity
  * (backend/catalog/templates.py FAMILY_COLOR_TAG comments: each family's fontcolor/border).
@@ -338,7 +340,7 @@ export function PreviewStage({
             {stickerHits.map(({ track, item }) => {
               const staticItem = !interactive || track.locked;
               const isDraggingThis = interactive && dragging?.trackId === track.id && dragging?.itemId === item.id;
-              const size = 64 * (item.scale / 100);
+              const size = 170 * (item.scale / 100);
               const selected = isSelected(track.id, item.id);
               return (
                 <div
