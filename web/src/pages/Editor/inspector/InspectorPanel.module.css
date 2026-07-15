@@ -213,3 +213,21 @@
   gap: 9px;
   padding-bottom: 4px;
 }
+
+/* --- style tab: quick/custom/fancy/position sub-nav and quick-style controls --- */
+
+.subnav { display: flex; gap: 4px; padding: 4px; margin-bottom: 8px; background: var(--card); border-radius: 9px; }
+.subTab { flex: 1; padding: 6px 0; border: none; border-radius: 7px; background: transparent; color: var(--text-3); font-size: 12px; cursor: pointer; }
+.subTab.on { background: var(--accent-18); color: var(--accent); }
+
+.stylePreview { min-height: 44px; display: grid; place-items: center; border-radius: 9px; background: var(--input-bg); border: 1px solid var(--border-control); font-size: 20px; padding: 8px; }
+
+.quickRow { display: flex; gap: 8px; }
+.quickBtn { width: 40px; height: 34px; border-radius: 8px; background: var(--input-bg); color: var(--text); border: 1px solid var(--border-control); font-size: 15px; cursor: pointer; }
+.quickBtn:hover { border-color: var(--accent-45); }
+
+.presetBtn { width: 44px; height: 34px; border-radius: 8px; border: 1px solid var(--border-control); font-size: 16px; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
+
+.colorRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.colorDot { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border-control); cursor: pointer; padding: 0; }
+.colorPicker { width: 34px; height: 26px; border: 1px solid var(--border-control); border-radius: 6px; background: none; padding: 0; cursor: pointer; }
