@@ -209,3 +209,9 @@ def test_fancy_degrades_to_empty_when_template_missing(monkeypatch):
         session_id="sess1",
     )
     assert _track(clip, "tr-fancy").items == []
+
+
+def test_clip_carries_plan_reason_and_hashtags_as_tags():
+    clip = _clip()
+    assert clip.reason == "完整事件弧"   # 來自 PLAN.reason
+    assert clip.tags == ["#扯"]          # 來自 PLAN.hashtags

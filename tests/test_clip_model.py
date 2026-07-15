@@ -16,7 +16,7 @@ from backend.domain.clip import (
 # 逐字抄自 web/src/types/index.ts。前端型別是契約基準 —— 後端欄位一旦漂移就接不上，
 # 這份對照表就是守衛。前端型別若有變動，這裡要同步更新（且必須是雙方談定的）。
 FRONTEND_FIELDS: dict[type, set[str]] = {
-    Clip: {"id", "sessionId", "title", "coverAt", "segments", "tracks"},
+    Clip: {"id", "sessionId", "title", "coverAt", "tags", "reason", "segments", "tracks"},
     VideoSegment: {
         "id", "srcStart", "srcEnd", "transitionOut",
         "score", "signalLabel", "trigUser", "trigText",

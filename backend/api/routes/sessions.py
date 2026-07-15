@@ -9,13 +9,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 import subprocess
 import tempfile
+from typing import Literal
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse, Response
+from pydantic import BaseModel
 
 from backend.api.deps import get_repo, get_storage, get_worker
+from backend.asr.cache import load_session_transcript
 from backend.ingest.chat_log import AutoDetectChatLogReader, ChatLogFormatError
+from backend.ingest.events import AudienceEventKind
 from backend.jobs.worker import JobWorker
 from backend.store.blobs import Storage
 from backend.store.models import Session
@@ -150,3 +154,65 @@ def get_session(session_id: str, repo: Repo = Depends(get_repo)) -> Session:
         gift_count=row.gift_count,
         highlight_count=row.highlight_count,
     )
+
+
+class Sentence(BaseModel):
+    start: float
+    end: float
+    text: str
+
+
+@router.get("/{session_id}/transcript", response_model=list[Sentence])
+def get_transcript(
+    session_id: str,
+    repo: Repo = Depends(get_repo),
+    storage: Storage = Depends(get_storage),
+) -> list[Sentence]:
+    if repo.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="session 不存在")
+    transcript = load_session_transcript(storage, session_id)
+    if transcript is None:  # 尚未跑過 process
+        return []
+    return [Sentence(start=s.start, end=s.end, text=s.text) for s in transcript.segments]
+
+
+class CommentEvent(BaseModel):
+    t: float
+    type: Literal["chat", "gift"]
+    user: str
+    text: str
+    value: float | None = None
+
+
+@router.get("/{session_id}/comments", response_model=list[CommentEvent])
+def get_comments(
+    session_id: str,
+    repo: Repo = Depends(get_repo),
+    storage: Storage = Depends(get_storage),
+) -> list[CommentEvent]:
+    session = repo.get_session(session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="session 不存在")
+    if session.log_path is None:
+        return []
+    with storage.materialize(session.log_path) as path:
+        try:
+            result = AutoDetectChatLogReader().read(
+                str(path), video_duration_ms=int(session.duration_sec * 1000)
+            )
+        except ChatLogFormatError:
+            return []  # log 壞掉不擋，回空（比照上片時的降級）
+    out: list[CommentEvent] = []
+    for e in result.events:
+        if e.kind == AudienceEventKind.CHAT:
+            out.append(
+                CommentEvent(t=e.at_ms / 1000, type="chat", user=e.author or "", text=e.text or "")
+            )
+        elif e.kind == AudienceEventKind.GIFT:
+            label = f"{e.gift_name or '禮物'} ×{e.gift_units}" if e.gift_units else (e.gift_name or "禮物")
+            out.append(
+                CommentEvent(
+                    t=e.at_ms / 1000, type="gift", user=e.author or "", text=label, value=e.gift_value
+                )
+            )
+    return out

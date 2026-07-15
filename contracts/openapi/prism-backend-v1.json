@@ -100,6 +100,11 @@
             "title": "Id",
             "type": "string"
           },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
           "segments": {
             "items": {
               "$ref": "#/components/schemas/VideoSegment"
@@ -110,6 +115,13 @@
           "sessionId": {
             "title": "Sessionid",
             "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
           },
           "title": {
             "title": "Title",
@@ -129,6 +141,49 @@
           "title"
         ],
         "title": "Clip",
+        "type": "object"
+      },
+      "CommentEvent": {
+        "properties": {
+          "t": {
+            "title": "T",
+            "type": "number"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "chat",
+              "gift"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "user": {
+            "title": "User",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "t",
+          "type",
+          "user",
+          "text"
+        ],
+        "title": "CommentEvent",
         "type": "object"
       },
       "FilterAsset": {
@@ -298,6 +353,29 @@
           "status"
         ],
         "title": "Job",
+        "type": "object"
+      },
+      "Sentence": {
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "number"
+          },
+          "start": {
+            "title": "Start",
+            "type": "number"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "text"
+        ],
+        "title": "Sentence",
         "type": "object"
       },
       "Session": {
@@ -472,6 +550,41 @@
           "name"
         ],
         "title": "Streamer",
+        "type": "object"
+      },
+      "StreamerMeta": {
+        "properties": {
+          "contract": {
+            "default": "非簽約",
+            "title": "Contract",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "rookie": {
+            "default": false,
+            "title": "Rookie",
+            "type": "boolean"
+          },
+          "skills": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "title": "StreamerMeta",
         "type": "object"
       },
       "TextItem": {
@@ -1447,6 +1560,52 @@
         ]
       }
     },
+    "/api/sessions/{session_id}/comments": {
+      "get": {
+        "operationId": "get_comments_api_sessions__session_id__comments_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CommentEvent"
+                  },
+                  "title": "Response Get Comments Api Sessions  Session Id  Comments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Comments",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
     "/api/sessions/{session_id}/process": {
       "post": {
         "operationId": "start_process_api_sessions__session_id__process_post",
@@ -1533,6 +1692,52 @@
         ]
       }
     },
+    "/api/sessions/{session_id}/transcript": {
+      "get": {
+        "operationId": "get_transcript_api_sessions__session_id__transcript_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Sentence"
+                  },
+                  "title": "Response Get Transcript Api Sessions  Session Id  Transcript Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Transcript",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
     "/api/streamers": {
       "get": {
         "operationId": "list_streamers_api_streamers_get",
@@ -1553,6 +1758,59 @@
           }
         },
         "summary": "List Streamers",
+        "tags": [
+          "streamers"
+        ]
+      }
+    },
+    "/api/streamers/{streamer_id}": {
+      "put": {
+        "description": "後台維護主播 metadata（internal，暫不 gate 認證，比照其餘端點）。",
+        "operationId": "put_streamer_api_streamers__streamer_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "streamer_id",
+            "required": true,
+            "schema": {
+              "title": "Streamer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamerMeta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Streamer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Streamer",
         "tags": [
           "streamers"
         ]

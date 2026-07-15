@@ -21,7 +21,6 @@ export function SessionList({ sessions, selectedId, onSelect }: Props) {
             <div className={styles.stats}>
               <span className={styles.stat}>⏱ <span className={styles.num}>{fmtClock(s.durationSec)}</span></span>
               <span className={styles.stat}>💬 <span className={styles.num}>{fmtCount(s.commentCount)}</span></span>
-              <span className={styles.stat}>💎 <span className={styles.num}>{fmtCount(s.giftCount)}</span></span>
             </div>
           </div>
         </button>

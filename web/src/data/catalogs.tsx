@@ -1,13 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { FilterAsset, StickerAsset, TextTemplate, VfxAsset } from "../types";
+import type { Catalogs, FilterAsset, StickerAsset, TextTemplate, VfxAsset } from "../types";
 import { getJSON } from "../lib/api";
-
-type Catalogs = {
-  textTemplates: TextTemplate[];
-  filters: FilterAsset[];
-  stickers: StickerAsset[];
-  vfx: VfxAsset[];
-};
 
 type CatalogsValue = Catalogs & {
   findTemplate: (id: string) => TextTemplate | undefined;

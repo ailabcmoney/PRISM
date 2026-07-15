@@ -14,3 +14,16 @@ def test_streamers_and_sessions_navigation(api, create_session):
 def test_unknown_streamer_is_404(api, create_session):
     client, _, _ = api
     assert client.get("/api/streamers/0000000/sessions").status_code == 404
+
+
+def test_put_streamer_upserts_metadata(api):
+    client, repo, _ = api
+    r = client.put(
+        "/api/streamers/3654414",
+        json={"name": "村莊妮", "contract": "簽約", "rookie": True, "skills": ["雜談"]},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["id"] == "3654414"
+    assert body["contract"] == "簽約" and body["rookie"] is True and body["skills"] == ["雜談"]
+    assert repo.list_streamers()[0].contract == "簽約"  # 真的落 DB

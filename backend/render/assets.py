@@ -33,7 +33,7 @@ def resolve_vfx(effect_id: str, intensity: float) -> str | None:
 
 @lru_cache
 def _sticker_index() -> dict[str, str]:
-    # StickerAsset.image_url 形如 "/assets/<file>"；轉成 assets_dir 下的實體路徑
+    # StickerAsset.image_url 形如 "/api/assets/<file>"；轉成 assets_dir 下的實體路徑
     return {s.id: s.image_url for s in load_stickers()}
 
 
@@ -42,6 +42,6 @@ def resolve_sticker_path(asset_id: str) -> Path | None:
     if url is None:
         return None
     settings = get_settings()
-    rel = url.removeprefix("/assets/")
+    rel = url.removeprefix("/api/assets/")
     path = settings.assets_dir / rel
     return path if path.exists() else None

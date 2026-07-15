@@ -43,7 +43,7 @@ def load_stickers() -> tuple[StickerAsset, ...]:
     for a in index["assets"]:
         if a["kind"] != "sticker":
             continue
-        url = f"/assets/{a['file']}"
+        url = f"/api/assets/{a['file']}"
         out.append(
             StickerAsset(
                 id=a["id"],

@@ -56,10 +56,12 @@ def create_app() -> FastAPI:
     app.include_router(clips.router)
     app.include_router(jobs.router)
 
-    # 縮圖與貼圖要能被前端直接載到，否則剪輯台還是灰方塊
+    # 縮圖與貼圖要能被前端直接載到，否則剪輯台還是灰方塊。掛在 /api/assets（不是 /assets）：
+    # prod 的 CloudFront 只把 /api/* 導到後端 LB，/assets/* 會落到 S3 靜態站（那裡只有 SPA
+    # build 的 JS/CSS）。掛在 /api/assets 下，縮圖就跟著現成的 /api/* 路由到後端。
     settings = get_settings()
     settings.assets_dir.mkdir(parents=True, exist_ok=True)
-    app.mount("/assets", StaticFiles(directory=settings.assets_dir), name="assets")
+    app.mount("/api/assets", StaticFiles(directory=settings.assets_dir), name="assets")
 
     return app
 
