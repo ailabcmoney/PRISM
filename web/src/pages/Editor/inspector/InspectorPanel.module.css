@@ -182,7 +182,7 @@
 }
 .applyBtn:hover { border-color: var(--accent-45); color: var(--accent); }
 
-/* --- text tab: rows + highlight (重點字) editor --- */
+/* --- text tab: transcript rows (typo-fix only) --- */
 
 .textRows { display: flex; flex-direction: column; }
 
@@ -204,41 +204,6 @@
   font-size: 10.5px;
   color: var(--text-4);
 }
-
-.highlight {
-  padding: 4px 15px 14px;
-  border-bottom: 1px solid var(--line-thin);
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  background: var(--accent-07);
-}
-
-.previewBox {
-  padding: 9px 10px;
-  background: var(--input-bg);
-  border: 1px solid var(--border-control);
-  border-radius: 8px;
-  font-size: 13px;
-  line-height: 1.5;
-  word-break: break-all;
-  color: var(--text-2);
-}
-
-.swatches { display: flex; gap: 7px; flex-wrap: wrap; }
-
-.swatch {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  cursor: pointer;
-  padding: 0;
-}
-.swatch:disabled { opacity: 0.35; cursor: not-allowed; }
-
-.rowBtns { display: flex; gap: 8px; }
-.rowBtns .applyBtn { margin-top: 0; }
 
 /* --- selected-item property readout (sticker / vfx / transition) --- */
 
