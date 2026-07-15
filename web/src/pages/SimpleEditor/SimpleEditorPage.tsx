@@ -63,11 +63,10 @@ function SimpleEditorView({ sessionId, clipId }: { sessionId: string; clipId: st
             clip={e.clip}
             total={e.total}
             playhead={e.playhead}
-            playing={e.playing}
-            onTogglePlay={e.togglePlay}
             selection={e.selection}
             onSelect={onSelectPreview}
             dispatch={e.dispatch}
+            saveClip={e.saveClip}
             addAssetItem={e.addAssetItem}
           />
         </section>

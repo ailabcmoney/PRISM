@@ -7,12 +7,14 @@ import styles from "./PreviewModal.module.css";
 type Props = {
   clip: Clip;
   playhead: number;
+  /** render 成品的 URL；給了就播成品（有聲音/轉場），否則退回唯讀 canvas 合成。 */
+  videoSrc?: string | null;
   onClose: () => void;
 };
 
 /** Fullscreen, read-only preview. Rendered into document.body via a portal so it escapes the
  * editor's stacking/overflow contexts (otherwise it gets clipped by a parent). */
-export function PreviewModal({ clip, playhead, onClose }: Props) {
+export function PreviewModal({ clip, playhead, videoSrc, onClose }: Props) {
   useEffect(() => {
     function onKeyDown(ev: KeyboardEvent) {
       if (ev.key === "Escape") onClose();
@@ -30,7 +32,11 @@ export function PreviewModal({ clip, playhead, onClose }: Props) {
       </button>
       {/* Stop propagation so clicking inside the stage doesn't fall through to the overlay's close handler. */}
       <div className={styles.stageWrap} onClick={(ev) => ev.stopPropagation()}>
-        <PreviewStage clip={clip} playhead={playhead} className={styles.stage} />
+        {videoSrc ? (
+          <video className={styles.stage} src={videoSrc} controls autoPlay />
+        ) : (
+          <PreviewStage clip={clip} playhead={playhead} className={styles.stage} />
+        )}
       </div>
     </div>,
     document.body,
