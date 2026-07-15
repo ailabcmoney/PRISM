@@ -28,6 +28,14 @@ _SCHEMA_STATEMENTS = [
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS session_streamers (
+        session_id TEXT NOT NULL REFERENCES sessions(id),
+        streamer_id TEXT NOT NULL REFERENCES streamers(id),
+        role TEXT NOT NULL DEFAULT 'host',
+        PRIMARY KEY (session_id, streamer_id)
+    )
+    """,
+    """
     CREATE TABLE IF NOT EXISTS clips (
         id TEXT PRIMARY KEY, session_id TEXT NOT NULL REFERENCES sessions(id),
         data JSONB NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
@@ -44,6 +52,7 @@ _SCHEMA_STATEMENTS = [
     """,
     "CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status)",
     "CREATE INDEX IF NOT EXISTS idx_sessions_streamer ON sessions(streamer_id)",
+    "CREATE INDEX IF NOT EXISTS idx_session_streamers_streamer ON session_streamers(streamer_id)",
     "CREATE INDEX IF NOT EXISTS idx_clips_session ON clips(session_id)",
 ]
 

@@ -33,7 +33,7 @@ def pool(postgres_url):
     p = make_pool(postgres_url)
     init_schema(p)
     with p.connection() as conn:
-        conn.execute("TRUNCATE streamers, sessions, clips, jobs CASCADE")
+        conn.execute("TRUNCATE streamers, sessions, session_streamers, clips, jobs CASCADE")
     yield p
     p.close()
 
