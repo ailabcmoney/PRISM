@@ -65,6 +65,26 @@ PRISM/
 └── web/       # 前端應用
 ```
 
+## 後端開發：連上共用資料庫
+
+正式環境的 metadata 存在私網的 Lightsail Managed Postgres、大檔（來源影片、逐字稿、
+render 產物）存在 S3。開發機透過 `prism-backend` instance 當跳板，用 SSH tunnel 連上
+**同一台正式資料庫**：
+
+```bash
+# 視窗 A：開 tunnel（localhost:5432 → 私網 Postgres），保持不關
+./scripts/dev/db-tunnel.sh
+
+# 視窗 B：把後端指向 tunnel 後啟動
+export PRISM_DATABASE_URL="$(./scripts/dev/db-tunnel.sh --print-url)"
+uv run uvicorn backend.api.app:app --reload
+```
+
+⚠️ 這連的是**正式 `prism` 資料庫**，開發測試的寫入會直接動到 prod 資料，請小心。
+
+Blob 儲存：設 `PRISM_BLOB_BUCKET` 走 S3，留空則落在本機 `PRISM_DATA_DIR`（離線開發用）。
+完整環境變數見 [`.env.example`](./.env.example)。
+
 ## 前端開發
 
 ```bash
