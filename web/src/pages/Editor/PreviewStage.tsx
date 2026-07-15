@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import type { ReactNode, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from "react";
-import type { Clip, Selection, StickerItem, TextItem, TextSpan, Track, VfxItem } from "../../types";
+import type { CSSProperties, ReactNode, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from "react";
+import type { Clip, Selection, StickerItem, TextItem, TextSpan, TextStyle, Track, VfxItem } from "../../types";
 import { activeFilter, itemsAt } from "./state/derive";
 import type { EditorAction } from "./state/editorReducer";
 import { findFilter, findSticker, findTemplate, findVfx } from "../../mock";
@@ -29,29 +29,41 @@ type Dragging = { trackId: string; itemId: string; kind: "text" | "sticker" };
 
 const clampPct = (v: number) => Math.min(100, Math.max(0, v));
 
-/**
- * Split `text` into colored <span>s per `spans` (character index ranges) — the 重點字
- * (highlight) feature. Spans may arrive unsorted or reference ranges past the string end
- * (stale edits after the text itself changed), so every bound is clamped defensively.
- */
-function renderSpans(text: string, spans: TextSpan[]): ReactNode {
-  const sorted = [...spans].sort((a, b) => a.start - b.start);
+/** Character-level CSS for a text run: base item style, optionally overridden by a span patch. */
+function runCss(base: TextStyle, patch?: Partial<TextStyle>): CSSProperties {
+  const s = { ...base, ...(patch ?? {}) };
+  const deco = [s.strikethrough ? "line-through" : ""].filter(Boolean).join(" ");
+  return {
+    color: s.color,
+    fontWeight: s.bold ? 700 : 400,
+    fontStyle: s.italic ? "italic" : "normal",
+    textDecoration: deco || undefined,
+    WebkitTextStroke: s.strokeWidth > 0 ? `${s.strokeWidth}px ${s.strokeColor}` : undefined,
+    background: s.background ?? undefined,
+    // A visible box only when there is a background color.
+    padding: s.background ? "0 .15em" : undefined,
+    borderRadius: s.background ? "3px" : undefined,
+  };
+}
+
+/** Split `text` into runs per `spans` (character index ranges). Base runs use the item style;
+ * covered ranges layer the span's style patch on top. Defensive against unsorted / out-of-range /
+ * overlapping spans. */
+function renderSpans(text: string, spans: TextSpan[], base: TextStyle): ReactNode {
+  const sorted = [...spans]
+    .map((s) => ({ start: Math.max(0, Math.min(s.start, text.length)), length: Math.max(0, s.length), style: s.style }))
+    .sort((a, b) => a.start - b.start);
   const nodes: ReactNode[] = [];
   let cursor = 0;
   sorted.forEach((s, i) => {
-    const start = Math.max(cursor, Math.min(s.start, text.length));
-    const end = Math.max(start, Math.min(s.start + s.length, text.length));
-    if (start > cursor) nodes.push(<span key={`t${i}`}>{text.slice(cursor, start)}</span>);
-    if (end > start) {
-      nodes.push(
-        <span key={`s${i}`} style={{ color: s.style.color }}>
-          {text.slice(start, end)}
-        </span>,
-      );
-    }
+    const start = Math.max(cursor, s.start);
+    const end = Math.min(text.length, start + s.length);
+    if (start >= end) return;
+    if (start > cursor) nodes.push(<span key={`t${i}`} style={runCss(base)}>{text.slice(cursor, start)}</span>);
+    nodes.push(<span key={`s${i}`} style={runCss(base, s.style)}>{text.slice(start, end)}</span>);
     cursor = end;
   });
-  if (cursor < text.length) nodes.push(<span key="tail">{text.slice(cursor)}</span>);
+  if (cursor < text.length) nodes.push(<span key="tail" style={runCss(base)}>{text.slice(cursor)}</span>);
   return nodes;
 }
 
@@ -203,8 +215,10 @@ export function PreviewStage({
           const isDraggingThis = interactive && dragging?.trackId === track.id && dragging?.itemId === item.id;
           const template = item.style.templateId ? findTemplate(item.style.templateId) : undefined;
           // Templated text gets a slightly bolder stroke on top of whatever the user picked,
-          // as a lightweight visual marker that a fancy-word template is applied.
+          // as a lightweight visual marker that a fancy-word template is applied. Folded into
+          // the base style handed to renderSpans, since stroke is now a run-level (runCss) field.
           const strokeWidth = item.style.strokeWidth + (item.style.templateId ? 1.5 : 0);
+          const baseStyle: TextStyle = { ...item.style, strokeWidth };
           return (
             <div
               key={item.id}
@@ -222,9 +236,9 @@ export function PreviewStage({
                 transform: `translate(-50%, -50%) scale(${item.style.scale / 100})`,
                 fontFamily: item.style.fontFamily,
                 fontSize: item.style.fontSize,
-                color: item.style.color,
                 textAlign: item.style.align,
-                WebkitTextStroke: strokeWidth > 0 ? `${strokeWidth}px ${item.style.strokeColor}` : undefined,
+                fontWeight: item.style.bold ? 700 : 400,
+                fontStyle: item.style.italic ? "italic" : "normal",
                 textShadow: item.style.shadow ? "0 2px 10px rgba(0,0,0,.7)" : undefined,
               }}
               title={template ? `套用模板：${template.name}` : undefined}
@@ -232,7 +246,7 @@ export function PreviewStage({
               onPointerMove={onDragMove}
               onPointerUp={onDragEnd}
             >
-              {renderSpans(item.text, item.spans)}
+              {renderSpans(item.text, item.spans, baseStyle)}
             </div>
           );
         })}
