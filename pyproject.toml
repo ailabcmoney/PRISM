@@ -7,6 +7,8 @@ dependencies = [
   "fastapi>=0.128,<1",
   "faster-whisper>=1.2.1",
   "openai>=2.45.0",
+  "psycopg[binary,pool]>=3.2,<4",
+  "boto3>=1.35,<2",
   "pydantic>=2.12,<3",
   "pydantic-settings>=2.12,<3",
   "python-dotenv>=1.2.2",
@@ -17,7 +19,9 @@ dependencies = [
 [dependency-groups]
 dev = [
   "httpx>=0.28,<1",
+  "moto[s3]>=5.0,<6",
   "pytest>=8.4,<9",
+  "testcontainers[postgres]>=4.8,<5",
 ]
 
 [build-system]
@@ -29,6 +33,7 @@ include = ["backend*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # make top-level scripts/ importable in tests (migration script)
 markers = [
     "gateway: 會真的打 LLM gateway（需要網路與 key）",
     "hyperframes: 會真的開 Chrome render 花字（需 node/chrome、每支約 15s）",

@@ -1,17 +1,12 @@
-from pathlib import Path
-
 import pytest
 
 from backend.jobs.worker import JobWorker
-from backend.store.db import init_schema
 from backend.store.repo import Repo, SessionRow
 
 
 @pytest.fixture
-def repo(tmp_path: Path) -> Repo:
-    db = tmp_path / "t.db"
-    init_schema(db)
-    r = Repo(db)
+def repo(pool) -> Repo:
+    r = Repo(pool)
     r.upsert_streamer("3654414", "村莊妮")
     r.create_session(
         SessionRow(

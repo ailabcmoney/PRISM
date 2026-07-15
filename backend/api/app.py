@@ -10,26 +10,31 @@ from backend.jobs.process import make_process_handler
 from backend.jobs.render import make_render_handler
 from backend.jobs.worker import JobWorker
 from backend.planning.placement import make_gateway_placer
-from backend.store.db import init_schema
+from backend.store.blobs import make_storage
+from backend.store.db import init_schema, make_pool
 from backend.store.repo import Repo
 
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI):
     settings = get_settings()
-    init_schema(settings.db_path)
-    repo = Repo(settings.db_path)
+    pool = make_pool(settings.database_url)
+    init_schema(pool)
+    repo = Repo(pool)
+    storage = make_storage(settings)
     worker = JobWorker(repo, {
-        "process": make_process_handler(repo, settings, place_llm=make_gateway_placer()),
-        "render": make_render_handler(repo, settings),
+        "process": make_process_handler(repo, settings, storage, place_llm=make_gateway_placer()),
+        "render": make_render_handler(repo, settings, storage),
     })
     app.state.repo = repo
+    app.state.storage = storage
     app.state.worker = worker
     worker.start()  # 內含 recover()：把上次被砍在 running 的 job 重排
     try:
         yield
     finally:
         worker.stop()
+        pool.close()
 
 
 def create_app() -> FastAPI:

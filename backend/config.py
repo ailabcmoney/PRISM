@@ -17,10 +17,12 @@ class Settings(BaseSettings):
 
     assets_dir: Path = _REPO_ROOT / "assets"
     data_dir: Path = _REPO_ROOT / ".local" / "data"
-
-    @property
-    def db_path(self) -> Path:
-        return self.data_dir / "prism.db"
+    # PRISM_DATABASE_URL — Postgres DSN. Default targets a local/tunnelled Postgres;
+    # prod sets this to the Lightsail managed DB endpoint via the instance .env.
+    database_url: str = "postgresql://prism:prism@localhost:5432/prism"
+    # PRISM_BLOB_BUCKET — S3 bucket for durable blobs. Empty → LocalStorage (tests/offline).
+    blob_bucket: str = ""
+    blob_region: str = "us-east-1"
 
     @property
     def sessions_dir(self) -> Path:

@@ -28,3 +28,16 @@ output "logs_writer_secret" {
   value     = aws_iam_access_key.logs_writer.secret
   sensitive = true
 }
+output "db_endpoint" {
+  value = aws_lightsail_database.prism.master_endpoint_address
+}
+output "db_master_username" {
+  value = aws_lightsail_database.prism.master_username
+}
+output "db_password" {
+  value     = random_password.db.result
+  sensitive = true
+}
+output "app_data_bucket" {
+  value = aws_s3_bucket.data.bucket
+}

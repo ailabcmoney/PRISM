@@ -5,11 +5,11 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
 
-from backend.api.deps import get_repo
-from backend.config import Settings, get_settings
+from backend.api.deps import get_repo, get_storage
 from backend.domain.clip import Clip
+from backend.store.blobs import Storage
 from backend.store.repo import Repo
 
 router = APIRouter(prefix="/api/clips", tags=["clips"])
@@ -39,11 +39,14 @@ def start_render(clip_id: str, repo: Repo = Depends(get_repo)) -> dict[str, str]
 def get_video(
     clip_id: str,
     repo: Repo = Depends(get_repo),
-    settings: Settings = Depends(get_settings),
-) -> FileResponse:
+    storage: Storage = Depends(get_storage),
+) -> Response:
     if repo.clip_session(clip_id) is None:
         raise HTTPException(status_code=404, detail="clip 不存在")
-    path = settings.renders_dir / f"{clip_id}.mp4"
-    if not path.exists():
+    key = f"renders/{clip_id}.mp4"
+    if not storage.exists(key):
         raise HTTPException(status_code=404, detail="clip 尚未 render，先 POST /render")
-    return FileResponse(path, media_type="video/mp4")
+    url = storage.presigned_url(key)
+    if url is not None:
+        return RedirectResponse(url)
+    return FileResponse(storage.local_path(key), media_type="video/mp4")

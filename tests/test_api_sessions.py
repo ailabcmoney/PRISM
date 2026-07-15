@@ -1,6 +1,3 @@
-from pathlib import Path
-
-
 def test_create_session_returns_id_and_persists(api, create_session):
     client, repo, _ = api
     resp = create_session(client)
@@ -10,7 +7,8 @@ def test_create_session_returns_id_and_persists(api, create_session):
     assert session is not None
     assert session.title == "測試直播"
     assert session.duration_sec > 0
-    assert Path(session.video_path).exists()
+    assert session.video_path == f"sessions/{sid}/source.mp4"  # 存的是 storage key
+    assert client.app.state.storage.exists(session.video_path)  # 檔案真的進 storage
 
 
 def test_create_session_derives_comment_count_from_log(api, create_session):
