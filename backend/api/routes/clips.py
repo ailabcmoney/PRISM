@@ -7,12 +7,13 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse, RedirectResponse, Response
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from backend.api.deps import get_repo, get_storage
 from backend.asr.cache import load_session_transcript
 from backend.catalog.ai_templates import get_ai_template
 from backend.domain.clip import Clip
+from backend.llm.agents.copywriter import Copywriter
 from backend.llm.agents.stylist import Stylist
 from backend.planning.template_styler import apply_template, retitle
 from backend.render.cliphash import clip_hash, render_key
@@ -66,6 +67,66 @@ def restyle_clip(
     else:
         warnings.append("標題語氣重寫未成功，保留原標題")
     return {"clip": json.loads(styled.model_dump_json(by_alias=True)), "warnings": warnings}
+
+
+class CopyGenBody(BaseModel):
+    platforms: list[str] = []
+
+
+class CopySaveBody(BaseModel):
+    # 欄位不能叫 copy（shadow BaseModel.copy 會噴 UserWarning）→ 用 alias
+    model_config = ConfigDict(populate_by_name=True)
+    text: str = Field(alias="copy", max_length=2000)
+
+
+def _fallback_copy(clip: Clip) -> str:
+    """LLM 掛掉的保底文案：拿既有素材拼三行，demo 不開天窗。"""
+    tags = " ".join(t if t.startswith("#") else f"#{t}" for t in clip.tags[:5]) or "#直播精華"
+    body = clip.reason or "精華片段完整收錄，追蹤開通知不錯過！"
+    return f"{clip.title}\n{body}\n{tags}"
+
+
+@router.get("/{clip_id}/copy")
+def get_copy(clip_id: str, repo: Repo = Depends(get_repo)) -> dict:
+    if repo.clip_session(clip_id) is None:
+        raise HTTPException(status_code=404, detail="clip 不存在")
+    return {"copy": repo.get_clip_copy(clip_id)}
+
+
+@router.post("/{clip_id}/copy")
+def generate_copy(
+    clip_id: str,
+    body: CopyGenBody | None = None,
+    repo: Repo = Depends(get_repo),
+    storage: Storage = Depends(get_storage),
+) -> dict:
+    """生成貼文文案並覆寫存檔（首次與「重新生成」都走這條，同步、數秒內回）。"""
+    data = repo.get_clip(clip_id)
+    if data is None:
+        raise HTTPException(status_code=404, detail="clip 不存在")
+    clip = Clip.model_validate(data)
+    excerpt = ""
+    transcript = load_session_transcript(storage, clip.session_id)
+    if transcript is not None:  # 讀不到就 excerpt 留空照樣生成（title/tags 還在）
+        excerpt = "\n".join(transcript.excerpt(s.src_start, s.src_end) for s in clip.segments)
+    platforms = body.platforms if body else []
+    text = Copywriter().write(
+        clip.title, clip.tags, clip.reason, excerpt,
+        [s.trig_text for s in clip.segments], platforms,
+    )
+    if not text:
+        text = _fallback_copy(clip)
+    repo.set_clip_copy(clip_id, text)
+    return {"copy": text}
+
+
+@router.put("/{clip_id}/copy")
+def save_copy(clip_id: str, body: CopySaveBody, repo: Repo = Depends(get_repo)) -> dict:
+    if repo.clip_session(clip_id) is None:
+        raise HTTPException(status_code=404, detail="clip 不存在")
+    # 空白字串＝清空（存 NULL）→ 下次進 export 頁自動重新生成
+    repo.set_clip_copy(clip_id, body.text if body.text.strip() else None)
+    return {"status": "saved"}
 
 
 @router.post("/{clip_id}/render", status_code=202)
