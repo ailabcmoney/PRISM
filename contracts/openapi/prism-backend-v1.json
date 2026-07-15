@@ -21,13 +21,18 @@
           "tagline": {
             "title": "Tagline",
             "type": "string"
+          },
+          "thumb": {
+            "title": "Thumb",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "name",
           "tagline",
-          "angles"
+          "angles",
+          "thumb"
         ],
         "title": "AiTemplateOut",
         "type": "object"

@@ -33,7 +33,13 @@ export const clipPosterUrl = (clipId: string) => `/api/clips/${clipId}/poster`;
 
 export const avatarUrl = (streamerId: string) => `/api/streamers/${streamerId}/avatar`;
 
-export type AiTemplateMeta = { id: string; name: string; tagline: string; angles: string[] };
+export type AiTemplateMeta = {
+  id: string;
+  name: string;
+  tagline: string;
+  angles: string[];
+  thumb: string;
+};
 
 export type AngleSuggestion = {
   id: string;
