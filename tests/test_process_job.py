@@ -156,3 +156,18 @@ def test_process_wires_sticker_placement(ctx):
     assert len(clips) == 1
     stickers = [it for tr in clips[0]["tracks"] if tr["kind"] == "sticker" for it in tr["items"]]
     assert stickers and (stickers[0]["x"], stickers[0]["y"]) == (50.0, 40.0)
+
+
+def test_process_saves_session_scoped_transcript(ctx):
+    settings, storage, repo, transcript = ctx
+    llm = FakeLLM(
+        [
+            *_analyst_and_scout(transcript),
+            _director_reply(transcript),
+            {"passed": True, "issues": [], "notes": ""},
+        ]
+    )
+    handler = make_process_handler(repo, settings, storage, llm=llm, asr=_ExplodingASR())
+    repo.create_job("j1", "sess1", "process")
+    handler(repo.claim_next_job())
+    assert storage.exists("sessions/sess1/transcript.json")

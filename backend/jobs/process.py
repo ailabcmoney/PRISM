@@ -14,7 +14,7 @@ from __future__ import annotations
 from contextlib import nullcontext
 from pathlib import Path
 
-from backend.asr.cache import load_cached_transcript, save_transcript
+from backend.asr.cache import load_cached_transcript, save_session_transcript, save_transcript
 from backend.asr.whisper import ASRProvider, FasterWhisperASR
 from backend.config import Settings
 from backend.jobs.worker import JobHandler
@@ -56,6 +56,9 @@ def make_process_handler(
                     provider = asr or FasterWhisperASR()
                     transcript = provider.transcribe(video)
                     save_transcript(storage, video, transcript)
+
+                # 1.5 存一份 session-scoped 逐字稿，給 transcript 端點反查。
+                save_session_transcript(storage, session.id, transcript)
 
                 # 2. 分析（沿用 Phase 2a 的 pipeline；逐字稿已備好，注入避免重轉）
                 repo.set_job_progress(job.id, 0.5, "分析選段與導演")
