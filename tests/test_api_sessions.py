@@ -100,6 +100,78 @@ def test_comments_endpoint_unknown_session_is_404(api):
     assert client.get("/api/sessions/nope/comments").status_code == 404
 
 
+def test_source_redirects_to_cdn_path_on_s3(api, create_session, monkeypatch):
+    client, *_ = api
+    sid = create_session(client, with_log=False).json()["sessionId"]
+    # 模擬 S3 模式：presigned_url 有值 → 307 到同網域 CDN 路徑，不再轉 presigned URL
+    monkeypatch.setattr(
+        client.app.state.storage, "presigned_url", lambda key, expires=3600: f"https://s3/{key}"
+    )
+    r = client.get(f"/api/sessions/{sid}/source", follow_redirects=False)
+    assert r.status_code == 307
+    assert r.headers["location"] == f"/sessions/{sid}/source.mp4"
+
+
+def test_source_streams_video_on_local_storage(api, create_session):
+    client, *_ = api
+    sid = create_session(client, with_log=False).json()["sessionId"]
+    r = client.get(f"/api/sessions/{sid}/source")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "video/mp4"
+
+
+def test_transcript_cache_control_follows_readiness(api, create_session):
+    client, *_ = api
+    sid = create_session(client, with_log=False).json()["sessionId"]
+    # 未就緒的空回應絕不能被 CDN 快取住，否則處理完成後還會一直看到空的
+    assert client.get(f"/api/sessions/{sid}/transcript").headers["cache-control"] == "no-store"
+
+    from backend.asr.cache import save_session_transcript
+    from backend.asr.models import AnnotatedTranscript, TranscriptSegment
+
+    save_session_transcript(
+        client.app.state.storage,
+        sid,
+        AnnotatedTranscript(
+            segments=[TranscriptSegment(start=5.0, end=8.0, speaker="主播", text="大家晚安")]
+        ),
+    )
+    r = client.get(f"/api/sessions/{sid}/transcript")
+    assert r.headers["cache-control"] == "public, max-age=3600"
+
+
+def test_comments_cache_control_public_for_immutable_log(api, create_session):
+    client, *_ = api
+    with_log = create_session(client, with_log=True).json()["sessionId"]
+    no_log = create_session(client, with_log=False).json()["sessionId"]
+    # log 上傳後不可變（含「沒有 log」也是建檔時定案）→ 都可長快取
+    assert (
+        client.get(f"/api/sessions/{with_log}/comments").headers["cache-control"]
+        == "public, max-age=86400"
+    )
+    assert (
+        client.get(f"/api/sessions/{no_log}/comments").headers["cache-control"]
+        == "public, max-age=86400"
+    )
+
+
+def test_comments_degraded_parse_is_not_cached(api, create_session, monkeypatch):
+    client, *_ = api
+    sid = create_session(client, with_log=True).json()["sessionId"]
+
+    import backend.api.routes.sessions as sessions_mod
+    from backend.ingest.chat_log import ChatLogFormatError
+
+    class _Boom:
+        def read(self, *a, **k):
+            raise ChatLogFormatError("壞掉")
+
+    monkeypatch.setattr(sessions_mod, "AutoDetectChatLogReader", _Boom)
+    r = client.get(f"/api/sessions/{sid}/comments")
+    assert r.json() == []
+    assert r.headers["cache-control"] == "no-store"
+
+
 def test_session_poster_serves_jpeg(api, create_session, tmp_path):
     client, repo, _ = api
     sid = create_session(client, with_log=False).json()["sessionId"]

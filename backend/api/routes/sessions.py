@@ -130,9 +130,11 @@ def get_source(
     session = repo.get_session(session_id)
     if session is None:
         raise HTTPException(status_code=404, detail="session 不存在")
-    url = storage.presigned_url(session.video_path)
-    if url is not None:  # S3：轉址到 presigned URL（原生支援 Range，且卸掉 instance 流量）
-        return RedirectResponse(url)
+    if storage.presigned_url(session.video_path) is not None:
+        # S3：307 到同網域 CDN 路徑（CloudFront sessions/*/source.mp4 → cache_optimized）。
+        # 原檔上傳後不可變 → 免 invalidation；Range 由 CloudFront 分段快取。
+        # 也免掉 presigned URL 一小時過期、長片暫停後續播 403 的問題。
+        return RedirectResponse(f"/{session.video_path}")
     # LocalStorage：FileResponse 原生支援 Range（Starlette 會處理 206）
     return FileResponse(storage.local_path(session.video_path), media_type="video/mp4")
 
@@ -186,14 +188,18 @@ class Sentence(BaseModel):
 @router.get("/{session_id}/transcript", response_model=list[Sentence])
 def get_transcript(
     session_id: str,
+    response: Response,
     repo: Repo = Depends(get_repo),
     storage: Storage = Depends(get_storage),
 ) -> list[Sentence]:
     if repo.get_session(session_id) is None:
         raise HTTPException(status_code=404, detail="session 不存在")
     transcript = load_session_transcript(storage, session_id)
-    if transcript is None:  # 尚未跑過 process
+    if transcript is None:  # 尚未跑過 process——空回應不能被快取，就緒後要立刻看得到
+        response.headers["Cache-Control"] = "no-store"
         return []
+    # 處理完成後內容不再變（重跑 process 才會換）→ CDN/瀏覽器最多舊一小時
+    response.headers["Cache-Control"] = "public, max-age=3600"
     return [Sentence(start=s.start, end=s.end, text=s.text) for s in transcript.segments]
 
 
@@ -208,13 +214,17 @@ class CommentEvent(BaseModel):
 @router.get("/{session_id}/comments", response_model=list[CommentEvent])
 def get_comments(
     session_id: str,
+    response: Response,
     repo: Repo = Depends(get_repo),
     storage: Storage = Depends(get_storage),
 ) -> list[CommentEvent]:
     session = repo.get_session(session_id)
     if session is None:
         raise HTTPException(status_code=404, detail="session 不存在")
+    # log 上傳後不可變（log_path 建檔時定案）→ 可以放心讓 CDN 快取，
+    # 順便卸掉「每個請求重新下載＋parse 整份 log」的後端成本。
     if session.log_path is None:
+        response.headers["Cache-Control"] = "public, max-age=86400"
         return []
     with storage.materialize(session.log_path) as path:
         try:
@@ -222,6 +232,7 @@ def get_comments(
                 str(path), video_duration_ms=int(session.duration_sec * 1000)
             )
         except ChatLogFormatError:
+            response.headers["Cache-Control"] = "no-store"  # 降級空陣列不入快取
             return []  # log 壞掉不擋，回空（比照上片時的降級）
     out: list[CommentEvent] = []
     for e in result.events:
@@ -236,6 +247,7 @@ def get_comments(
                     t=e.at_ms / 1000, type="gift", user=e.author or "", text=label, value=e.gift_value
                 )
             )
+    response.headers["Cache-Control"] = "public, max-age=86400"
     return out
 
 
