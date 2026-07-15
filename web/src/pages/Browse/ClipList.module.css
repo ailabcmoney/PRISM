@@ -23,7 +23,7 @@
 }
 
 .preview { position: relative; display: block; width: 100%; padding: 0; border: none; background: none; cursor: pointer; }
-.download { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: rgba(0,0,0,.55); backdrop-filter: blur(3px); color: #fff; }
+.download { position: absolute; top: 8px; right: 8px; z-index: 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: rgba(0,0,0,.55); backdrop-filter: blur(3px); color: #fff; }
 .download:hover { background: var(--accent); }
 
 .body { padding: 11px 12px 13px; }

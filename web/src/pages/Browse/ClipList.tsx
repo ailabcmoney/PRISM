@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Clip } from "../../types";
-import { VideoPlaceholder } from "../../components/VideoPlaceholder";
+import { VideoPoster } from "../../components/VideoPoster";
+import { sourceUrl } from "../../lib/api";
 import { fmtClock } from "../../lib/format";
 import { ClipActionModal } from "./ClipActionModal";
 import styles from "./ClipList.module.css";
@@ -24,7 +25,11 @@ export function ClipList({ clips }: Props) {
     <div className={styles.grid}>
       {clips.map((c) => {
         const total = c.segments.reduce((a, s) => a + (s.srcEnd - s.srcStart), 0);
-        const topScore = Math.max(...c.segments.map((s) => s.score));
+        const topSeg = c.segments.reduce((best, s) => (s.score > best.score ? s : best), c.segments[0]);
+        const topScore = topSeg.score;
+        // Poster = the peak highlight moment (mid-point of the top-scoring segment) on the
+        // source recording, cropped to 9:16 — a real frame from the cut, not a blank tile.
+        const posterAt = (topSeg.srcStart + topSeg.srcEnd) / 2;
         const tags = c.tags ?? [];
         const reason = c.reason ?? "";
         const isOpen = expanded.has(c.id);
@@ -33,7 +38,7 @@ export function ClipList({ clips }: Props) {
         return (
           <div key={c.id} className={styles.card}>
             <button type="button" className={styles.preview} onClick={() => setActive(c)}>
-              <VideoPlaceholder ratio="9/16" />
+              <VideoPoster src={sourceUrl(c.sessionId)} at={posterAt} ratio="9/16" />
               {/* TODO(api): download the rendered clip once the file URL is available */}
               <span className={styles.download} role="button" title="下載" onClick={(e) => e.stopPropagation()}>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
