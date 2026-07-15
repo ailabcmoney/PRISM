@@ -34,6 +34,22 @@ const clampPct = (v: number) => Math.min(100, Math.max(0, v));
 const DESIGN_W = 405;
 const DESIGN_H = 720;
 
+/** Fancy-word template look per family, mirrored from the backend's family visual identity
+ * (backend/catalog/templates.py FAMILY_COLOR_TAG comments: each family's fontcolor/border).
+ * Applied to templated text so different templates render visibly differently. */
+const FAMILY_STYLE: Record<string, Partial<TextStyle>> = {
+  baofxiao: { color: "#ffe14d", strokeColor: "#000000", strokeWidth: 3 }, // 亮黃
+  baochong: { color: "#ffd76a", strokeColor: "#000000", strokeWidth: 3 }, // 金黃
+  biaoti: { color: "#ffffff", strokeColor: "#000000", strokeWidth: 3 }, // 白字黑邊
+  chaofeng: { color: "#7be8ff", strokeColor: "#00303f", strokeWidth: 3 }, // 青
+  ganga: { color: "#c3c9d6", strokeColor: "#000000", strokeWidth: 2 }, // 灰
+  jingxia: { color: "#ff5252", strokeColor: "#000000", strokeWidth: 3 }, // 紅
+  jinju: { color: "#f4e2b8", strokeColor: "#3a2f14", strokeWidth: 2 }, // 米白
+  ktv: { color: "#ffffff", strokeColor: "#ff2bd0", strokeWidth: 3 }, // 白+桃紅邊
+  retie: { color: "#ff7a2f", strokeColor: "#000000", strokeWidth: 3 }, // 橙
+  xuannian: { color: "#eaf2ff", strokeColor: "#1a2740", strokeWidth: 2 }, // 冷白
+};
+
 /** Character-level CSS for a text run: base item style, optionally overridden by a span patch.
  * Background is handled at the text-block level (one continuous box for the whole item), not
  * per run, so runs never carry background/padding/borderRadius here. */
@@ -276,11 +292,11 @@ export function PreviewStage({
               const selected = isSelected(track.id, item.id);
               const isDraggingThis = interactive && dragging?.trackId === track.id && dragging?.itemId === item.id;
               const template = item.style.templateId ? findTemplate(item.style.templateId) : undefined;
-              // Templated text gets a slightly bolder stroke on top of whatever the user picked,
-              // as a lightweight visual marker that a fancy-word template is applied. Folded into
-              // the base style handed to renderSpans, since stroke is now a run-level (runCss) field.
-              const strokeWidth = item.style.strokeWidth + (item.style.templateId ? 1.5 : 0);
-              const baseStyle: TextStyle = { ...item.style, strokeWidth };
+              // Apply the template family's look (color/stroke) on top of the item style so each
+              // fancy-word template renders visibly differently; falls back to no change if the
+              // family has no mapping.
+              const famStyle = template ? FAMILY_STYLE[template.family] : undefined;
+              const baseStyle: TextStyle = { ...item.style, ...(famStyle ?? {}) };
               return (
                 <div
                   key={item.id}
