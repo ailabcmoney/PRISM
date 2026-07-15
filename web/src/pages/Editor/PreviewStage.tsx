@@ -314,7 +314,7 @@ export function PreviewStage({
                     left: `${item.x}%`,
                     top: `${item.y}%`,
                     transform: `translate(-50%, -50%) scale(${item.style.scale / 100})`,
-                    fontFamily: item.style.fontFamily,
+                    fontFamily: `${item.style.fontFamily}, "Noto Sans TC", sans-serif`,
                     fontSize: item.style.fontSize,
                     textAlign: item.style.align,
                     fontWeight: item.style.bold ? 700 : 400,

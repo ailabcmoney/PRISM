@@ -3,6 +3,7 @@ import { Select } from "../../../components/Select";
 import styles from "./InspectorPanel.module.css";
 
 const FONT_OPTIONS = [
+  { value: "jf-openhuninn", label: "粉圓體" },
   { value: "Noto Sans TC", label: "Noto Sans TC" },
   { value: "Noto Serif TC", label: "Noto Serif TC" },
   { value: "Microsoft JhengHei", label: "微軟正黑體" },
