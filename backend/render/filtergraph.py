@@ -32,10 +32,8 @@ class FancyTitleInput:
 
 
 def _track(clip: Clip, kind: str):
-    for t in clip.tracks:
-        if t.kind == kind:
-            return t.items
-    return []
+    """同 kind 的所有軌串接（照 tracks 順序）。多條 filter 軌 = 濾鏡依序疊加。"""
+    return [item for t in clip.tracks if t.kind == kind for item in t.items]
 
 
 def _covers_full_clip(item, total: float) -> bool:

@@ -74,6 +74,9 @@ FANCY_DURATION = 1.8
 def _signal_label(plan: ClipPlan) -> str:
     """把訊號證據濃縮成前端時間軸上顯示的短標籤。"""
     signals = {e.signal for e in plan.source_window.evidence}
+    if "angle" in signals:
+        detail = next(e.detail for e in plan.source_window.evidence if e.signal == "angle")
+        return detail[:6] or "切角"
     if "singing" in signals:
         return "唱歌"
     if "content_llm" in signals:

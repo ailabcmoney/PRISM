@@ -58,7 +58,9 @@ export type EditorAction =
   | { type: "removeTrack"; trackId: string }
   | { type: "toggleTrackHidden"; trackId: string }
   | { type: "toggleTrackLocked"; trackId: string }
-  | { type: "reorderTrack"; trackId: string; toIndex: number };
+  | { type: "reorderTrack"; trackId: string; toIndex: number }
+  // whole-clip replacement（AI 重新編輯的回傳結果，一步進 undo 歷史）
+  | { type: "replaceClip"; clip: Clip };
 
 export const DEFAULT_TEXT_STYLE: TextStyle = {
   templateId: null,
@@ -191,6 +193,8 @@ function mapTrackItem<T extends TrackItem>(
 
 export function editorReducer(clip: Clip, action: EditorAction): Clip {
   switch (action.type) {
+    case "replaceClip":
+      return action.clip.id === clip.id ? action.clip : clip;
     case "moveItems": {
       const total = totalDur(clip);
       const targets = new Set(

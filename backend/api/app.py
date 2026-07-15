@@ -4,8 +4,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from backend.api.routes import catalogs, clips, jobs, sessions, streamers
+from backend.api.routes import ai_templates, catalogs, clips, jobs, sessions, streamers
 from backend.config import get_settings
+from backend.jobs.angle import make_angle_handler
 from backend.jobs.process import make_process_handler
 from backend.jobs.render import make_render_handler
 from backend.jobs.worker import JobWorker
@@ -22,9 +23,11 @@ async def _lifespan(app: FastAPI):
     init_schema(pool)
     repo = Repo(pool)
     storage = make_storage(settings)
+    placer = make_gateway_placer()
     worker = JobWorker(repo, {
-        "process": make_process_handler(repo, settings, storage, place_llm=make_gateway_placer()),
+        "process": make_process_handler(repo, settings, storage, place_llm=placer),
         "render": make_render_handler(repo, settings, storage),
+        "angle": make_angle_handler(repo, settings, storage, place_llm=placer),
     })
     app.state.repo = repo
     app.state.storage = storage
@@ -50,6 +53,7 @@ def create_app() -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    app.include_router(ai_templates.router)
     app.include_router(catalogs.router)
     app.include_router(streamers.router)
     app.include_router(sessions.router)

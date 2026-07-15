@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
 JobStatus = Literal["queued", "running", "done", "error"]
-JobKind = Literal["process", "render"]
+JobKind = Literal["process", "render", "angle"]
 
 
 class _Model(BaseModel):
@@ -41,3 +41,4 @@ class Job(_Model):
     detail: str = ""
     error: str = ""
     warnings: list[str] = []
+    payload: dict | None = None  # angle job 的 Angle JSON；其他 kind 為 None

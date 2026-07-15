@@ -263,6 +263,15 @@ class Repo:
                 (id, session_id, clip_id, now, now),
             )
 
+    def create_angle_job(self, id: str, session_id: str, payload: dict) -> None:
+        now = _now()
+        with self.pool.connection() as conn:
+            conn.execute(
+                "INSERT INTO jobs (id, session_id, kind, status, payload, created_at, updated_at)"
+                " VALUES (%s,%s,'angle','queued',%s,%s,%s)",
+                (id, session_id, Jsonb(payload), now, now),
+            )
+
     def _job(self, r) -> Job:
         return Job(
             id=r["id"],
@@ -274,6 +283,7 @@ class Repo:
             detail=r["detail"],
             error=r["error"],
             warnings=r["warnings"],
+            payload=r.get("payload"),
         )
 
     def get_job(self, id: str) -> Job | None:
