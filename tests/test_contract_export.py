@@ -52,6 +52,12 @@ def test_contract_has_the_2b_endpoints():
         assert path in schema["paths"], f"契約缺少 {path}"
 
 
+def test_contract_has_the_render_endpoints():
+    schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    assert "/api/clips/{clip_id}/render" in schema["paths"]
+    assert "/api/clips/{clip_id}/video" in schema["paths"]
+
+
 def test_contract_streamer_session_fields_are_camel_case():
     schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
     session = schema["components"]["schemas"]["Session"]["properties"]

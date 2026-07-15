@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS clips (
 );
 CREATE TABLE IF NOT EXISTS jobs (
     id TEXT PRIMARY KEY, session_id TEXT NOT NULL REFERENCES sessions(id),
-    kind TEXT NOT NULL, status TEXT NOT NULL,
+    kind TEXT NOT NULL, status TEXT NOT NULL, clip_id TEXT,
     progress REAL NOT NULL DEFAULT 0.0, detail TEXT NOT NULL DEFAULT '',
     error TEXT NOT NULL DEFAULT '', warnings TEXT NOT NULL DEFAULT '[]',
     created_at TEXT NOT NULL, updated_at TEXT NOT NULL
@@ -52,6 +52,11 @@ def init_schema(db_path: Path) -> None:
     conn = connect(db_path)
     try:
         conn.executescript(_SCHEMA)
+        # 輕量遷移：既有 db 的 jobs 表補上 clip_id（render job 需要）
+        try:
+            conn.execute("ALTER TABLE jobs ADD COLUMN clip_id TEXT")
+        except sqlite3.OperationalError:
+            pass  # 欄位已存在
         conn.commit()
     finally:
         conn.close()

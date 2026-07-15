@@ -31,6 +31,10 @@ class Settings(BaseSettings):
         return self.data_dir / "transcripts"
 
     @property
+    def renders_dir(self) -> Path:
+        return self.data_dir / "renders"
+
+    @property
     def fx_catalog_path(self) -> Path:
         return self.assets_dir / "fx_catalog.json"
 
