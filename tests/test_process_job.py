@@ -267,3 +267,23 @@ def test_process_poster_failure_does_not_block(ctx, monkeypatch):
 
     assert any("縮圖產生失敗" in w for w in warnings)  # 有記 warning
     assert len(repo.get_clips("sess1")) == 1           # 出片不受影響
+
+
+def test_process_preview_writes_hash_key(ctx, monkeypatch):
+    settings, storage, repo, transcript = ctx
+
+    def fake_compile(clip, source, out, workdir):
+        out.write_bytes(b"rendered")
+        return type("R", (), {"warnings": []})()
+
+    monkeypatch.setattr("backend.jobs.process.compile_clip", fake_compile)
+    monkeypatch.setattr("backend.jobs.process.make_poster", lambda *a, **k: None)
+    handler = make_process_handler(
+        repo, settings, storage, llm=FakeLLM(_process_replies(transcript)), asr=_ExplodingASR()
+    )
+    repo.create_job("j1", "sess1", "process")
+    handler(repo.claim_next_job())
+
+    from backend.render.cliphash import clip_hash, render_key
+    data = repo.get_clips("sess1")[0]
+    assert storage.exists(render_key(data["id"], clip_hash(data)))
