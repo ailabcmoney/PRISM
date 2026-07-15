@@ -54,7 +54,6 @@ export function Preview({
         selection={selection}
         onSelect={onSelect}
         dispatch={dispatch}
-        onExpand={() => setExpanded(true)}
         onDropAsset={handleDropAsset}
       />
 
@@ -72,6 +71,11 @@ export function Preview({
             style={{ width: `${total ? Math.min(100, (playhead / total) * 100) : 0}%` }}
           />
         </div>
+        <button type="button" className={styles.expandBtn} title="放大預覽" onClick={() => setExpanded(true)}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5" />
+          </svg>
+        </button>
       </div>
 
       {expanded && <PreviewModal clip={clip} playhead={playhead} onClose={() => setExpanded(false)} />}

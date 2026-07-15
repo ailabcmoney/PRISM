@@ -18,8 +18,6 @@ type Props = {
   selection?: Selection[];
   onSelect?: (sel: Selection[], additive: boolean) => void;
   dispatch?: (a: EditorAction) => void;
-  /** Renders the expand-to-fullscreen button in the top-right corner when provided. */
-  onExpand?: () => void;
   /** Asset-library drag (see timeline/TrackLane's ASSET_MIME) dropped onto the stage, with the
    * drop point as a percent of the frame's own box — same coordinate space as sticker x/y. */
   onDropAsset?: (payload: AssetDrag, xPct: number, yPct: number) => void;
@@ -91,7 +89,6 @@ export function PreviewStage({
   selection = [],
   onSelect,
   dispatch,
-  onExpand,
   onDropAsset,
 }: Props) {
   const frameRef = useRef<HTMLDivElement>(null);
@@ -226,19 +223,9 @@ export function PreviewStage({
           <div className={styles.overlays}>
             <div className={styles.vignette} />
 
-            {(onExpand || showCover) && (
+            {showCover && (
               <div className={styles.topRight}>
-                {onExpand && (
-                  <button type="button" className={styles.expandBtn} title="放大預覽" onClick={onExpand}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M9 4H4v5" />
-                      <path d="M15 4h5v5" />
-                      <path d="M9 20H4v-5" />
-                      <path d="M15 20h5v-5" />
-                    </svg>
-                  </button>
-                )}
-                {showCover && <div className={styles.coverTag}>封面</div>}
+                <div className={styles.coverTag}>封面</div>
               </div>
             )}
 

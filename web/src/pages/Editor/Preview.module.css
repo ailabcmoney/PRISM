@@ -10,3 +10,9 @@
 .tot { color: #4c5468; }
 .scrub { flex: 1; height: 5px; border-radius: 3px; background: #1c2030; position: relative; overflow: hidden; }
 .scrubFill { position: absolute; top: 0; left: 0; height: 100%; background: var(--accent); border-radius: 3px; }
+.expandBtn {
+  width: 36px; height: 36px; flex: none; display: grid; place-items: center;
+  border-radius: 9px; background: var(--card); color: var(--text-2);
+  border: 1px solid var(--border-control); cursor: pointer;
+}
+.expandBtn:hover { border-color: var(--accent-45); color: var(--text); }
