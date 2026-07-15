@@ -1,17 +1,30 @@
 import { useEffect, useRef, useState } from "react";
 import type { Clip } from "../../../types";
-import { AI_TEMPLATES } from "../../../mock";
+import {
+  getAiTemplates,
+  suggestAngles,
+  generateAngle,
+  restyleClip,
+  getJSON,
+  type AiTemplateMeta,
+  type AngleSuggestion,
+} from "../../../lib/api";
 import { AssetThumb } from "../../../components/AssetThumb";
 import { totalDur } from "../state/derive";
 import { fmtClock } from "../../../lib/format";
 import styles from "./LeftPanel.module.css";
 
-const WAIT_MS = 3000;
+const POLL_MS = 1500;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Props = {
+  sessionId: string;
   clips: Clip[];
   clipId: string;
+  clip: Clip;
   onSelectClip: (id: string) => void;
+  applyClip: (clip: Clip) => void;
+  refreshClips: () => Promise<void>;
 };
 
 type TabId = "clips" | "ai";
@@ -21,22 +34,98 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "ai", label: "AI 模版" },
 ];
 
-export function LeftPanel({ clips, clipId, onSelectClip }: Props) {
+/** 每張切角提案卡的生成狀態。failed 的卡留在原位顯示原因。 */
+type AngleState = { phase: "generating" | "failed"; note?: string };
+
+export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyClip, refreshClips }: Props) {
   const [tab, setTab] = useState<TabId>("clips");
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
+
+  // ── 切角提案（備選片段 tab）──
+  const [proposals, setProposals] = useState<AngleSuggestion[]>([]);
+  const [suggesting, setSuggesting] = useState(false);
+  const [angleStates, setAngleStates] = useState<Record<string, AngleState>>({});
+  const [clipsNote, setClipsNote] = useState("");
+  const seenNames = useRef<string[]>([]);
+
+  // ── AI 模版 tab ──
+  const [templates, setTemplates] = useState<AiTemplateMeta[]>([]);
   const [templateId, setTemplateId] = useState<string | null>(null);
-  const [pending, setPending] = useState<"" | "more" | "recut">("");
-  const [unavailable, setUnavailable] = useState("");
-  const timerRef = useRef<ReturnType<typeof setTimeout>>();
+  const [restyling, setRestyling] = useState(false);
+  const [aiNote, setAiNote] = useState("");
 
-  useEffect(() => () => clearTimeout(timerRef.current), []);
+  useEffect(() => {
+    getAiTemplates()
+      .then((t) => alive.current && setTemplates(t))
+      .catch(() => alive.current && setAiNote("模板清單載入失敗"));
+  }, []);
 
-  function runPlaceholder(which: "more" | "recut", msg: string) {
-    setPending(which);
-    setUnavailable("");
-    timerRef.current = setTimeout(() => {
-      setPending("");
-      setUnavailable(msg);
-    }, WAIT_MS);
+  async function onSuggest() {
+    setSuggesting(true);
+    setClipsNote("");
+    try {
+      const { angles } = await suggestAngles(sessionId, seenNames.current);
+      if (!alive.current) return;
+      seenNames.current = [...seenNames.current, ...angles.map((a) => a.name)];
+      setProposals(angles);
+      setAngleStates({});
+    } catch (e) {
+      console.error(e);
+      if (alive.current) setClipsNote("切角提案失敗（處理完成後才可提案），請重試");
+    } finally {
+      if (alive.current) setSuggesting(false);
+    }
+  }
+
+  async function onGenerate(a: AngleSuggestion) {
+    setAngleStates((s) => ({ ...s, [a.id]: { phase: "generating" } }));
+    try {
+      const { jobId } = await generateAngle(sessionId, a);
+      for (;;) {
+        const job = await getJSON<{ status: string; warnings: string[] }>(`/api/jobs/${jobId}`);
+        if (!alive.current) return;
+        if (job.status === "done") {
+          const blocked = job.warnings.find((w) => w.includes("未產出新片"));
+          if (blocked) {
+            setAngleStates((s) => ({ ...s, [a.id]: { phase: "failed", note: blocked } }));
+          } else {
+            await refreshClips();
+            if (!alive.current) return;
+            setProposals((p) => p.filter((x) => x.id !== a.id));
+            setClipsNote(`「${a.name}」已加入備選片段`);
+          }
+          return;
+        }
+        if (job.status === "error") {
+          setAngleStates((s) => ({ ...s, [a.id]: { phase: "failed", note: "生成失敗，請重試" } }));
+          return;
+        }
+        await sleep(POLL_MS);
+      }
+    } catch (e) {
+      console.error(e);
+      if (alive.current) {
+        setAngleStates((s) => ({ ...s, [a.id]: { phase: "failed", note: "生成失敗，請重試" } }));
+      }
+    }
+  }
+
+  async function onRestyle() {
+    if (!templateId) return;
+    setRestyling(true);
+    setAiNote("");
+    try {
+      const { clip: styled } = await restyleClip(clip.id, templateId, clip);
+      if (!alive.current) return;
+      applyClip(styled);
+      setAiNote("已套用，Cmd+Z 可復原");
+    } catch (e) {
+      console.error(e);
+      if (alive.current) setAiNote("套用失敗，請重試");
+    } finally {
+      if (alive.current) setRestyling(false);
+    }
   }
 
   return (
@@ -81,17 +170,41 @@ export function LeftPanel({ clips, clipId, onSelectClip }: Props) {
                 );
               })}
             </div>
-            {/* TODO(SP3): AI 依需求生成更多候選片段 — placeholder, no backend yet */}
+
+            {proposals.length > 0 && (
+              <div className={styles.items}>
+                <div className={styles.head}>切角提案</div>
+                {proposals.map((a) => {
+                  const st = angleStates[a.id];
+                  return (
+                    <button
+                      key={a.id}
+                      type="button"
+                      className={styles.angleCard}
+                      disabled={st?.phase === "generating"}
+                      title={`推薦模板：${a.templateName}`}
+                      onClick={() => onGenerate(a)}
+                    >
+                      <span className={styles.angleName}>{a.name}</span>
+                      <span className={styles.angleBrief}>{a.brief}</span>
+                      <span className={styles.angleTpl}>
+                        {st?.phase === "generating"
+                          ? "生成中…（約 1~3 分鐘）"
+                          : st?.phase === "failed"
+                            ? st.note
+                            : `模板：${a.templateName} · 點擊生成`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             <div className={styles.actions}>
-              <button
-                type="button"
-                className={styles.ghostBtn}
-                disabled={pending === "more"}
-                onClick={() => runPlaceholder("more", "後端尚未提供生成片段的 API")}
-              >
-                {pending === "more" ? "等待後端…" : "生成更多片段"}
+              <button type="button" className={styles.ghostBtn} disabled={suggesting} onClick={onSuggest}>
+                {suggesting ? "提案中…" : proposals.length ? "換一批切角" : "生成更多片段"}
               </button>
-              {unavailable && pending !== "recut" && <div className={styles.hint}>{unavailable}</div>}
+              {clipsNote && <div className={styles.hint}>{clipsNote}</div>}
             </div>
           </div>
         )}
@@ -100,12 +213,12 @@ export function LeftPanel({ clips, clipId, onSelectClip }: Props) {
           <div className={styles.actions}>
             <div className={styles.head}>AI 模版</div>
             <div className={styles.templates}>
-              {AI_TEMPLATES.map((t) => (
+              {templates.map((t) => (
                 <button
                   key={t.id}
                   type="button"
                   className={`${styles.tpl} ${templateId === t.id ? styles.tplOn : ""}`}
-                  title={t.desc}
+                  title={t.tagline}
                   onClick={() => setTemplateId(t.id)}
                 >
                   <AssetThumb label={t.name} selected={templateId === t.id} />
@@ -113,17 +226,16 @@ export function LeftPanel({ clips, clipId, onSelectClip }: Props) {
               ))}
             </div>
 
-            {/* TODO(SP3): AI 依風格範本重新生成剪輯 — placeholder, no backend yet */}
             <button
               type="button"
               className={styles.primaryBtn}
-              disabled={!templateId || pending === "recut"}
-              onClick={() => runPlaceholder("recut", "後端尚未提供重新編輯的 API")}
+              disabled={!templateId || restyling}
+              onClick={onRestyle}
             >
-              {pending === "recut" ? "等待後端…" : "AI 重新編輯"}
+              {restyling ? "套用中…" : "AI 重新編輯"}
             </button>
 
-            {unavailable && pending !== "more" && <div className={styles.hint}>{unavailable}</div>}
+            {aiNote && <div className={styles.hint}>{aiNote}</div>}
           </div>
         )}
       </div>

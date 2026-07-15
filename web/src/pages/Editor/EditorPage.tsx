@@ -137,7 +137,15 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
                   ‹ 收合
                 </button>
               )}
-              <LeftPanel clips={e.clips} clipId={e.clip.id} onSelectClip={e.selectClip} />
+              <LeftPanel
+                sessionId={sessionId}
+                clips={e.clips}
+                clipId={e.clip.id}
+                clip={e.clip}
+                onSelectClip={e.selectClip}
+                applyClip={e.applyClip}
+                refreshClips={e.refreshClips}
+              />
             </>
           )}
         </aside>
