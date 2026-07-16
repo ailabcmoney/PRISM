@@ -20,6 +20,10 @@ class TextTemplate(_Model):
     family: str
     color_tag: str  # 暖色 / 冷色 / 螢光 / 黑白
     thumbnail_url: str
+    font_color: str
+    stroke_color: str
+    stroke_width: int
+    shadow_color: str | None = None
 
 
 class FilterAsset(_Model):

@@ -120,10 +120,12 @@ def make_process_handler(
 
         # 3. 落 DB（重跑先清舊）
         repo.set_job_progress(job.id, 0.9, "寫入結果")
-        repo.clear_clips(session.id)
+        repo.clear_generated_clips(session.id)
         for clip in clips:
             repo.save_clip(clip.id, session.id, clip.model_dump_json(by_alias=True))
-        repo.set_session_counts(session.id, highlight_count=len(clips))
+        repo.set_session_counts(
+            session.id, highlight_count=len(repo.get_clips(session.id))
+        )
 
         if not clips:
             return ["這支直播沒有產出任何精華片段（可能候選過稀或全被審片閘門退件）"]

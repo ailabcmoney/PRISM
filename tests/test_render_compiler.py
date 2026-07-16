@@ -6,7 +6,8 @@ import pytest
 from backend.domain.clip import (
     Clip, FilterItem, StickerItem, TextItem, TextStyle, TextSpan, TextSpanStyle, Track, VfxItem, VideoSegment,
 )
-from backend.render.compiler import _text_items, compile_clip
+from backend.catalog.templates import load_templates
+from backend.render.compiler import _recolor_from_template, _text_items, compile_clip
 from backend.render.probe import probe_dimensions, probe_duration
 
 TINY = Path(__file__).parent / "fixtures" / "tiny.mp4"
@@ -109,6 +110,19 @@ def test_fancy_title_renders_as_overlay_not_ass(tmp_path):
     # ASS 檔要嘛不存在、要嘛不含標題（標題走花字）
     ass = tmp_path / "work" / "subs.ass"
     assert not ass.exists() or "大標題" not in ass.read_text(encoding="utf-8")
+
+
+def test_recolor_from_template_applies_catalog_colors():
+    """花字退回 ASS Title 時套模板配色：白字 → 模板真實色（fx render 這台跑不了，一律降級）。"""
+    tpl = next(t for t in load_templates() if t.id == "jingxia-01-zoompunch")
+    item = TextItem(id="t", kind="text", start=0.0, end=1.0, text="紅花字", x=50.0, y=50.0,
+                    style=TextStyle(template_id="jingxia-01-zoompunch"), spans=[])
+    assert item.style.color == "#ffffff"  # 套模板只設 template_id，color 仍是預設白
+    out = _recolor_from_template(item, {tpl.id: tpl})
+    assert out.style.color == tpl.font_color and tpl.font_color == "#ff2318"  # → 模板紅
+    assert out.style.stroke_color == tpl.stroke_color
+    assert out.style.stroke_width == tpl.stroke_width
+    assert _recolor_from_template(item, {}).style.color == "#ffffff"  # 找不到模板 → 原樣
 
 
 def test_fancy_render_failure_degrades_to_ass_title(tmp_path):

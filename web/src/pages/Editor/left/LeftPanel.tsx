@@ -50,6 +50,10 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
   const [angleStates, setAngleStates] = useState<Record<string, AngleState>>({});
   const [clipsNote, setClipsNote] = useState("");
   const seenNames = useRef<string[]>([]);
+  // Custom-script generation: reveals a textarea. TODO(api): POST this script to a backend
+  // clip-generation endpoint once it exists — no backend yet, so submitting is a UI placeholder.
+  const [showScript, setShowScript] = useState(false);
+  const [customScript, setCustomScript] = useState("");
 
   // ── AI 模版 tab ──
   const [templates, setTemplates] = useState<AiTemplateMeta[]>([]);
@@ -205,6 +209,7 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
         {tab === "clips" && (
           <div className={styles.list}>
             <div className={styles.head}>備選片段</div>
+            <div className={styles.scroll}>
             <div className={styles.items}>
               {clips.map((c) => {
                 const on = c.id === clipId;
@@ -255,14 +260,31 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
                 })}
               </div>
             )}
+            </div>
 
             <div className={styles.actions}>
+              <button
+                type="button"
+                className={styles.ghostBtn}
+                onClick={() => setShowScript((v) => !v)}
+              >
+                + 自訂生成腳本
+              </button>
+              {showScript && (
+                // TODO(api): submit customScript to a backend clip-generation endpoint once available.
+                <textarea
+                  className={styles.scriptInput}
+                  value={customScript}
+                  onChange={(e) => setCustomScript(e.target.value)}
+                  placeholder="輸入自訂生成腳本…"
+                />
+              )}
               {(() => {
                 const generating = Object.values(angleStates).some((s) => s.phase === "generating");
                 return (
                   <button
                     type="button"
-                    className={styles.ghostBtn}
+                    className={styles.primaryBtn}
                     disabled={suggesting || generating}
                     onClick={onSuggest}
                   >

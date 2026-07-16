@@ -40,15 +40,15 @@ def test_asset_menu_has_the_three_effects():
     assert "vfx-bloom" in menu
     assert "vfx-shake" in menu
     assert "vfx-flash" in menu
-    assert "laugh_tears" not in menu  # 12 emoji 貼圖已捨棄
+    assert "laugh_tears" in menu  # 24 Twemoji stickers are now on the AI menu
     assert "bgm" not in menu.lower()
 
 
 def test_asset_ids_is_the_whitelist():
     ids = asset_ids()
     assert {"vfx-bloom", "vfx-shake", "vfx-flash"} <= ids
-    assert "laugh_tears" not in ids  # 12 emoji 貼圖已捨棄
-    assert len(ids) == 3  # 只剩 3 特效（貼圖已捨棄）
+    assert "laugh_tears" in ids  # stickers are AI-placeable again
+    assert len(ids) == 27  # 24 stickers + 3 effects
 
 
 def test_ai_effects_exist_in_the_catalog():

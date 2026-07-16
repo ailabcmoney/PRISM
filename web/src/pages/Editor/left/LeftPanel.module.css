@@ -18,16 +18,23 @@
 .tabs { display: flex; gap: 4px; padding: 10px 12px 0; }
 .tab { flex: 1; padding: 8px 0; border: none; border-radius: 9px 9px 0 0; background: transparent; color: var(--text-3); font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .tab.on { background: var(--card); color: var(--accent); }
-.tabBody { flex: 1; min-height: 0; overflow-y: auto; }
+.tabBody { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
 
 /* --- candidate clip list --- */
 
+/* The list fills the tab body but never scrolls itself — only its inner .scroll does, so the
+   footer actions (生成更多片段 / 自訂生成腳本) stay pinned to the bottom. */
 .list {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .items {
@@ -82,7 +89,22 @@
 
 /* --- generate-more / AI template actions --- */
 
-.actions { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-top: 1px solid var(--line); }
+.actions { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-top: 1px solid var(--line); flex: none; }
+
+.scriptInput {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 76px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--input-bg);
+  border: 1px solid var(--border-control);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+}
+.scriptInput:focus { outline: none; border-color: var(--accent-55); }
 
 .ghostBtn {
   width: 100%;
