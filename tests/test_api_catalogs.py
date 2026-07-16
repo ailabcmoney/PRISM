@@ -8,7 +8,7 @@ def test_catalogs_counts(client):
     body = client.get("/api/catalogs").json()
     assert len(body["textTemplates"]) == 100
     assert len(body["filters"]) == 58
-    assert len(body["stickers"]) == 0  # 12 個 emoji 已捨棄（團隊決定）
+    assert len(body["stickers"]) == 24  # 24 Twemoji stickers wired in end-to-end
     assert len(body["vfx"]) == 7
 
 
@@ -35,9 +35,15 @@ def test_no_landscape_canvas_leaks_to_the_frontend(client):
         assert "1920:1080" not in f["vf"]
 
 
-def test_stickers_catalog_is_empty(client):
-    """12 個 emoji 貼圖已捨棄（團隊決定）；貼圖分頁保留但目錄為空。"""
-    assert client.get("/api/catalogs").json()["stickers"] == []
+def test_stickers_catalog_is_loaded(client):
+    """The 24 Twemoji stickers are wired in: correct ids and categories."""
+    stickers = client.get("/api/catalogs").json()["stickers"]
+    assert len(stickers) == 24
+    by_id = {s["id"]: s for s in stickers}
+    assert {"heart", "rocket", "gift", "point_right"} <= set(by_id)
+    assert by_id["heart"]["category"] == "情緒"
+    assert by_id["rocket"]["category"] == "打賞"
+    assert by_id["point_right"]["category"] == "指引"
 
 
 def test_static_assets_are_served(client):
@@ -51,7 +57,7 @@ def test_every_single_thumbnail_resolves(client):
     """catalog 宣稱的每一個 thumbnailUrl 都必須真的抓得到檔案。
 
     「宣稱有圖但 404」是最糟的失敗方式 —— API 看起來是好的，前端卻整片破圖。
-    165 個縮圖（100 花字 + 58 濾鏡 + 7 特效；貼圖已捨棄）一個都不能少。
+    189 個縮圖（100 花字 + 58 濾鏡 + 24 貼圖 + 7 特效）一個都不能少。
     """
     body = client.get("/api/catalogs").json()
     broken = []

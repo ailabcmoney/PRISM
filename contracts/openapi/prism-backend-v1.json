@@ -1100,6 +1100,10 @@
             "title": "Family",
             "type": "string"
           },
+          "fontColor": {
+            "title": "Fontcolor",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -1107,6 +1111,25 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "shadowColor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shadowcolor"
+          },
+          "strokeColor": {
+            "title": "Strokecolor",
+            "type": "string"
+          },
+          "strokeWidth": {
+            "title": "Strokewidth",
+            "type": "integer"
           },
           "thumbnailUrl": {
             "title": "Thumbnailurl",
@@ -1118,7 +1141,10 @@
           "name",
           "family",
           "colorTag",
-          "thumbnailUrl"
+          "thumbnailUrl",
+          "fontColor",
+          "strokeColor",
+          "strokeWidth"
         ],
         "title": "TextTemplate",
         "type": "object"

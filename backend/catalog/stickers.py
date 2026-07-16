@@ -31,6 +31,18 @@ STICKER_CATEGORY: dict[str, str] = {
     "fire": "氣氛",
     "sparkles": "氣氛",
     "muscle": "氣氛",
+    "heart_eyes": "情緒",
+    "thumbs_up": "情緒",
+    "gift": "打賞",
+    "gem": "打賞",
+    "crown": "打賞",
+    "money": "打賞",
+    "hundred": "氣氛",
+    "star": "氣氛",
+    "point_right": "指引",
+    "point_down": "指引",
+    "exclamation": "指引",
+    "question": "指引",
 }
 
 

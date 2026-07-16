@@ -1,0 +1,9 @@
+.overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0,0,0,.66); backdrop-filter: blur(3px); }
+.card { width: min(360px, 90vw); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 26px 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 30px 80px -20px #000; }
+.check { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-18); color: var(--accent); }
+.title { font-size: 18px; font-weight: 800; color: var(--text); }
+.subtitle { font-size: 12.5px; color: var(--text-3); }
+.platforms { display: flex; gap: 12px; color: var(--text); margin: 4px 0 6px; }
+.platformIcon { display: inline-flex; }
+.viewBtn { width: 100%; text-align: center; background: var(--accent); color: var(--accent-on); border-radius: 10px; padding: 11px; font-size: 14px; font-weight: 700; text-decoration: none; }
+.closeBtn { background: none; border: none; color: var(--text-3); font-size: 12.5px; cursor: pointer; padding: 4px; }

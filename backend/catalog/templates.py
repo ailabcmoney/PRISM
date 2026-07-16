@@ -29,6 +29,22 @@ FAMILY_COLOR_TAG: dict[str, str] = {
     "xuannian": "冷色",  # 0xEAF2FF 冷白
 }
 
+# Per-family renderable style for the frontend preview, calibrated from each family's real
+# fx CSS (assets/fx/<family>-01/index.html): main text color, ink stroke, and (some families)
+# a colored drop shadow. strokeWidth is tuned for the 1080-space preview font, not the raw fx px.
+FAMILY_STYLE: dict[str, dict] = {
+    "baofxiao": {"font_color": "#ffd400", "stroke_color": "#111111", "stroke_width": 6, "shadow_color": "#ff3b30"},
+    "baochong": {"font_color": "#ffd23f", "stroke_color": "#1a0d00", "stroke_width": 6, "shadow_color": "#ff2d1a"},
+    "biaoti": {"font_color": "#3fe6ff", "stroke_color": "#0c0a20", "stroke_width": 5, "shadow_color": "#ff3d8b"},
+    "chaofeng": {"font_color": "#ffe14d", "stroke_color": "#2b2620", "stroke_width": 3, "shadow_color": None},
+    "ganga": {"font_color": "#c7ced6", "stroke_color": "#232a33", "stroke_width": 3, "shadow_color": None},
+    "jingxia": {"font_color": "#ff2318", "stroke_color": "#0a0a0a", "stroke_width": 6, "shadow_color": None},
+    "jinju": {"font_color": "#ffc83d", "stroke_color": "#0a0a0a", "stroke_width": 2, "shadow_color": None},
+    "ktv": {"font_color": "#00e0ff", "stroke_color": "#071426", "stroke_width": 6, "shadow_color": None},
+    "retie": {"font_color": "#ffffff", "stroke_color": "#140a04", "stroke_width": 6, "shadow_color": "#ff2d0f"},
+    "xuannian": {"font_color": "#ffcf3f", "stroke_color": "#06090f", "stroke_width": 6, "shadow_color": None},
+}
+
 
 @lru_cache
 def load_templates() -> tuple[TextTemplate, ...]:
@@ -50,6 +66,10 @@ def load_templates() -> tuple[TextTemplate, ...]:
                 family=family,
                 color_tag=FAMILY_COLOR_TAG[family],
                 thumbnail_url=f"/api/assets/thumbs/templates/{item['id']}.gif",
+                font_color=FAMILY_STYLE[family]["font_color"],
+                stroke_color=FAMILY_STYLE[family]["stroke_color"],
+                stroke_width=FAMILY_STYLE[family]["stroke_width"],
+                shadow_color=FAMILY_STYLE[family]["shadow_color"],
             )
         )
     return tuple(out)

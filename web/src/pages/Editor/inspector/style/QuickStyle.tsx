@@ -94,15 +94,6 @@ export function QuickStyle({ trackId, item, dispatch }: Props) {
         </div>
       </div>
 
-      <div className={styles.section}>
-        <button
-          type="button"
-          className={styles.applyBtn}
-          onClick={() => dispatch({ type: "applyStyleToTrack", trackId, style: item.style, x: item.x, y: item.y })}
-        >
-          套用到整軌
-        </button>
-      </div>
     </>
   );
 }
