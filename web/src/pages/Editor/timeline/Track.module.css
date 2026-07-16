@@ -61,6 +61,9 @@
   z-index: 4;
 }
 .transition:hover { background: var(--accent-18); }
+/* Selected transition: the marker itself lights up (its own selection), instead of the
+   adjacent segment block reading as selected. */
+.transition.on { background: var(--accent); border-color: var(--accent); color: var(--accent-on); box-shadow: 0 0 0 2px var(--accent-40); }
 .transitionLabel { line-height: 1; }
 
 .handle {

@@ -1,4 +1,11 @@
 /* Design tokens from the highlight-editor handoff. Single source of truth for colors. */
+@font-face {
+  font-family: "jf-openhuninn";
+  src: url("https://cdn.jsdelivr.net/gh/justfont/open-huninn-font@v2.1/font/jf-openhuninn-2.1.ttf") format("truetype");
+  font-weight: normal;
+  font-display: swap;
+}
+
 :root {
   /* surfaces */
   --bg: #0b0d13;

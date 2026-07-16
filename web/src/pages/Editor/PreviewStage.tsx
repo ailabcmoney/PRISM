@@ -31,8 +31,26 @@ const clampPct = (v: number) => Math.min(100, Math.max(0, v));
 /** Fixed design canvas the whole preview is composed on (9:16); overlays and the filtered
  * surface are laid out in this coordinate space, then the canvas is scaled as a unit to fit
  * whatever real container it's rendered into (inline stage, fullscreen modal, export page). */
-const DESIGN_W = 405;
-const DESIGN_H = 720;
+// Match the backend production canvas (backend/render/filtergraph.py CANVAS_W/H = 1080x1920)
+// so subtitle/title fontSize values (authored in 1080 space) render at the correct relative size.
+const DESIGN_W = 1080;
+const DESIGN_H = 1920;
+
+/** Fancy-word template look per family, mirrored from the backend's family visual identity
+ * (backend/catalog/templates.py FAMILY_COLOR_TAG comments: each family's fontcolor/border).
+ * Applied to templated text so different templates render visibly differently. */
+const FAMILY_STYLE: Record<string, Partial<TextStyle>> = {
+  baofxiao: { color: "#ffe14d", strokeColor: "#000000", strokeWidth: 3 }, // bright yellow
+  baochong: { color: "#ffd76a", strokeColor: "#000000", strokeWidth: 3 }, // golden yellow
+  biaoti: { color: "#ffffff", strokeColor: "#000000", strokeWidth: 3 }, // white fill, black stroke
+  chaofeng: { color: "#7be8ff", strokeColor: "#00303f", strokeWidth: 3 }, // cyan
+  ganga: { color: "#c3c9d6", strokeColor: "#000000", strokeWidth: 2 }, // gray
+  jingxia: { color: "#ff5252", strokeColor: "#000000", strokeWidth: 3 }, // red
+  jinju: { color: "#f4e2b8", strokeColor: "#3a2f14", strokeWidth: 2 }, // cream
+  ktv: { color: "#ffffff", strokeColor: "#ff2bd0", strokeWidth: 3 }, // white + pink stroke
+  retie: { color: "#ff7a2f", strokeColor: "#000000", strokeWidth: 3 }, // orange
+  xuannian: { color: "#eaf2ff", strokeColor: "#1a2740", strokeWidth: 2 }, // cool white
+};
 
 /** Character-level CSS for a text run: base item style, optionally overridden by a span patch.
  * Background is handled at the text-block level (one continuous box for the whole item), not
@@ -276,11 +294,11 @@ export function PreviewStage({
               const selected = isSelected(track.id, item.id);
               const isDraggingThis = interactive && dragging?.trackId === track.id && dragging?.itemId === item.id;
               const template = item.style.templateId ? findTemplate(item.style.templateId) : undefined;
-              // Templated text gets a slightly bolder stroke on top of whatever the user picked,
-              // as a lightweight visual marker that a fancy-word template is applied. Folded into
-              // the base style handed to renderSpans, since stroke is now a run-level (runCss) field.
-              const strokeWidth = item.style.strokeWidth + (item.style.templateId ? 1.5 : 0);
-              const baseStyle: TextStyle = { ...item.style, strokeWidth };
+              // Apply the template family's look (color/stroke) on top of the item style so each
+              // fancy-word template renders visibly differently; falls back to no change if the
+              // family has no mapping.
+              const famStyle = template ? FAMILY_STYLE[template.family] : undefined;
+              const baseStyle: TextStyle = { ...item.style, ...(famStyle ?? {}) };
               return (
                 <div
                   key={item.id}
@@ -296,7 +314,7 @@ export function PreviewStage({
                     left: `${item.x}%`,
                     top: `${item.y}%`,
                     transform: `translate(-50%, -50%) scale(${item.style.scale / 100})`,
-                    fontFamily: item.style.fontFamily,
+                    fontFamily: `${item.style.fontFamily}, "Noto Sans TC", sans-serif`,
                     fontSize: item.style.fontSize,
                     textAlign: item.style.align,
                     fontWeight: item.style.bold ? 700 : 400,
@@ -322,7 +340,7 @@ export function PreviewStage({
             {stickerHits.map(({ track, item }) => {
               const staticItem = !interactive || track.locked;
               const isDraggingThis = interactive && dragging?.trackId === track.id && dragging?.itemId === item.id;
-              const size = 64 * (item.scale / 100);
+              const size = 170 * (item.scale / 100);
               const selected = isSelected(track.id, item.id);
               return (
                 <div

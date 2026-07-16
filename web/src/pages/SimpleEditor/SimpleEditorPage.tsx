@@ -66,6 +66,8 @@ function SimpleEditorView({ sessionId, clipId }: { sessionId: string; clipId: st
             selection={e.selection}
             onSelect={onSelectPreview}
             dispatch={e.dispatch}
+            onSetPlayhead={e.setPlayhead}
+            onPause={e.pause}
             saveClip={e.saveClip}
             addAssetItem={e.addAssetItem}
           />

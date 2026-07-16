@@ -224,6 +224,7 @@ export function useEditorState(sessionId: string, initialClipId: string) {
     refreshClips,
     setPlayhead,
     togglePlay: () => setPlaying((p) => !p),
+    pause: () => setPlaying(false),
     select,
     clearSelection: () => setSelection([]),
     dispatch,

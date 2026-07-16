@@ -69,12 +69,14 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
     [e.select, e.clip, e.setInspectorTab],
   );
 
-  // Clicking a transition marker selects the segment it belongs to and opens the 濾鏡 tab, where
-  // the transition dropdown lives.
+  // Clicking a transition marker selects the transition itself (its own selection, so the marker
+  // lights up rather than the adjacent segment block) and opens the 特效 tab, where the transition
+  // dropdown lives.
   const onSelectSegment = useCallback(
-    (segId: string) => {
-      e.select([{ trackId: "video", itemId: segId }], false);
-      e.setInspectorTab("filter");
+    (segId: string, atSec: number) => {
+      // Jump the playhead to the transition boundary so the preview shows where it applies.
+      e.select([{ trackId: "transition", itemId: segId }], false, atSec);
+      e.setInspectorTab("vfx");
     },
     [e.select, e.setInspectorTab],
   );
@@ -158,6 +160,8 @@ function EditorView({ sessionId, clipId }: { sessionId: string; clipId: string }
             selection={e.selection}
             onSelect={onSelectPreview}
             dispatch={e.dispatch}
+            onSetPlayhead={e.setPlayhead}
+            onPause={e.pause}
             saveClip={e.saveClip}
             addAssetItem={e.addAssetItem}
           />

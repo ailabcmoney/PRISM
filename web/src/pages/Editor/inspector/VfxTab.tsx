@@ -2,6 +2,8 @@ import { useMemo, useState, type DragEvent } from "react";
 import { useCatalogs } from "../../../data/catalogs";
 import { SearchInput } from "../../../components/SearchInput";
 import { AssetThumb } from "../../../components/AssetThumb";
+import { Select } from "../../../components/Select";
+import { TRANSITIONS } from "../../../data/uiConstants";
 import { findItem } from "../state/derive";
 import { ASSET_MIME } from "../timeline/TrackLane";
 import type { TabProps } from "./InspectorPanel";
@@ -27,6 +29,8 @@ export function VfxTab({ clip, selection, dispatch }: TabProps) {
   const sel = primarySelection(selection);
   const item = sel ? findItem(clip, sel) : undefined;
   const vfx = item && item.kind === "vfx" ? item : undefined;
+  // A selected transition marker (its own trackId) edits the source segment's transitionOut.
+  const transSeg = sel && sel.trackId === "transition" ? clip.segments.find((s) => s.id === sel.itemId) : undefined;
 
   const assets = vfxAssets.filter(
     (a) => (category === "全部" || a.category === category) && (!search || a.name.includes(search)),
@@ -34,6 +38,17 @@ export function VfxTab({ clip, selection, dispatch }: TabProps) {
 
   return (
     <>
+      {transSeg && (
+        <div className={styles.section}>
+          <div className={styles.sectionTitle}>轉場</div>
+          <Select
+            value={transSeg.transitionOut ?? TRANSITIONS[0]}
+            options={TRANSITIONS.map((t) => ({ value: t, label: t }))}
+            onChange={(v) => dispatch({ type: "setTransition", segId: transSeg.id, transition: v })}
+          />
+        </div>
+      )}
+
       {sel && vfx && (
         <div className={styles.section}>
           <div className={styles.sectionTitle}>選取的特效</div>
@@ -73,7 +88,7 @@ export function VfxTab({ clip, selection, dispatch }: TabProps) {
         <div className={styles.grid}>
           {assets.map((a) => (
             <div key={a.id} draggable onDragStart={(e) => handleDragStart(e, a.id)}>
-              <AssetThumb label={a.name} selected={vfx?.effectId === a.id} />
+              <AssetThumb label={a.name} thumbnailUrl={a.thumbnailUrl} selected={vfx?.effectId === a.id} />
             </div>
           ))}
         </div>

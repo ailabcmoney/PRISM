@@ -1,5 +1,5 @@
 import { useState, type DragEvent } from "react";
-import { FILTER_FAMILY_LABEL, TRANSITIONS } from "../../../data/uiConstants";
+import { FILTER_FAMILY_LABEL } from "../../../data/uiConstants";
 import { useCatalogs } from "../../../data/catalogs";
 import { Select } from "../../../components/Select";
 import { AssetThumb } from "../../../components/AssetThumb";
@@ -33,10 +33,6 @@ export function FilterTab({ clip, selection, dispatch }: TabProps) {
   const item = sel ? findItem(clip, sel) : undefined;
   const filterItem = item && item.kind === "filter" ? item : undefined;
 
-  const segIndex = sel && sel.trackId === "video" ? clip.segments.findIndex((s) => s.id === sel.itemId) : -1;
-  const showTransition = segIndex >= 0 && segIndex < clip.segments.length - 1;
-  const segment = showTransition ? clip.segments[segIndex] : undefined;
-
   const assets = filters.filter((a) => family === ALL_FAMILY || a.family === family);
 
   function pickFilter(id: string) {
@@ -45,17 +41,6 @@ export function FilterTab({ clip, selection, dispatch }: TabProps) {
 
   return (
     <>
-      {showTransition && segment && (
-        <div className={styles.section}>
-          <div className={styles.sectionTitle}>轉場</div>
-          <Select
-            value={segment.transitionOut ?? TRANSITIONS[0]}
-            options={TRANSITIONS.map((t) => ({ value: t, label: t }))}
-            onChange={(v) => dispatch({ type: "setTransition", segId: segment.id, transition: v })}
-          />
-        </div>
-      )}
-
       <div className={styles.section}>
         <div className={styles.sectionTitle}>濾鏡</div>
         <Select value={family} options={FAMILY_OPTIONS} onChange={setFamily} />

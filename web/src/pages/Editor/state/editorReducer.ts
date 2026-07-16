@@ -64,8 +64,8 @@ export type EditorAction =
 
 export const DEFAULT_TEXT_STYLE: TextStyle = {
   templateId: null,
-  fontFamily: "Noto Sans TC",
-  fontSize: 24,
+  fontFamily: "jf-openhuninn",
+  fontSize: 64,
   color: "#ffffff",
   strokeWidth: 0,
   strokeColor: "#000000",

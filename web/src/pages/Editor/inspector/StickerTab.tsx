@@ -103,7 +103,7 @@ export function StickerTab({ clip, selection, dispatch }: TabProps) {
         <div className={styles.grid}>
           {assets.map((a) => (
             <div key={a.id} draggable onDragStart={(e) => handleDragStart(e, a.id)}>
-              <AssetThumb label={a.name} selected={sticker?.assetId === a.id} />
+              <AssetThumb label={a.name} thumbnailUrl={a.thumbnailUrl} selected={sticker?.assetId === a.id} />
             </div>
           ))}
         </div>

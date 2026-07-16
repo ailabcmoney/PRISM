@@ -160,3 +160,18 @@ openapi 的 `Clip` schema 已補上這兩個 optional 欄位（web-redesign-03 T
 > 附記（既有已知缺口，非本次範圍）：前端已呼叫但後端未實作的 endpoint ——
 > `/api/ai`、`/api/streamers/{id}/packages`、`/api/sessions/{id}/comments`、
 > `/api/sessions/{id}/transcript`。
+
+## 12. 貼圖素材(前端保留空狀態)
+
+**前端現況**:catalogs 的 stickers 為空(`vendor_assets.py` 刻意捨棄 12 個 emoji),前端貼圖分頁正確顯示空狀態,本次不改。
+
+**需要後端/決策**:未來要提供貼圖,須為**可商用授權**來源(舊 12 個 OpenMoji 為 CC BY-SA 4.0 可選),由後端經 `scripts/vendor_assets.py` 補 `kind=="sticker"` 條目 + 上游 PNG。此為待決策項。
+
+## 13. 特效縮圖 / 花字 catalog / 字型清單 待確認
+
+**前端現況**:web-redesign-04 已修好前端接法(vfx thumbnailUrl 傳參、花字 family 樣式、jf-openhuninn 載入)。
+
+**需要後端確認**:
+- vfx 縮圖 JPG(`assets/thumbs/vfx/{id}.jpg`)是否已由 `scripts/build_thumbnails.py` 生成並經 `/api/assets` serve,否則前端接了仍 404 fallback。
+- `assets/fx_catalog.json` 的花字 `effects[].id` 是否穩定、`/api/catalogs` 不因缺檔 500。
+- 成品字幕字型權威清單(template_catalog / clip.py 預設 `jf-openhuninn`)是否即前端載入的 `jf-openhuninn`,確保預覽與 render 一致。

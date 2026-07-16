@@ -15,6 +15,8 @@ type Props = {
   selection: Selection[];
   onSelect: (sel: Selection[], additive: boolean) => void;
   dispatch: (a: EditorAction) => void;
+  onSetPlayhead: (sec: number) => void;
+  onPause: () => void;
   saveClip: () => Promise<boolean>;
   addAssetItem: (
     kind: TrackKind,
@@ -34,6 +36,8 @@ export function Preview({
   selection,
   onSelect,
   dispatch,
+  onSetPlayhead,
+  onPause,
   saveClip,
   addAssetItem,
 }: Props) {
@@ -58,28 +62,40 @@ export function Preview({
       return;
     }
     const url = await ensure(clip.id);
-    if (url) setRenderedUrl(url);
+    if (url) {
+      onPause();
+      setRenderedUrl(url);
+    }
   }
 
   async function onExpandClick() {
     const url = renderedUrl ?? (await ensure(clip.id));
     if (!url) return;
+    onPause();
     setRenderedUrl(url);
     setExpanded(true);
   }
 
   return (
     <>
-      {renderedUrl ? (
-        <video
-          className={styles.renderedVideo}
-          src={renderedUrl}
-          controls
-          autoPlay
-          ref={(v) => {
-            if (v && v.currentTime === 0 && playhead > 0) v.currentTime = playhead;
-          }}
-        />
+      {renderedUrl && !expanded ? (
+        // Wrap the finished-render video in a frame sized exactly like PreviewStage's canvas
+        // (container-relative, 9:16) so it occupies the same box in both editors instead of a
+        // viewport-relative size that overflows the wide pro-editor center and shrinks in the
+        // narrow simple-editor column.
+        <div className={styles.renderedFrame}>
+          <video
+            className={styles.renderedVideo}
+            src={renderedUrl}
+            controls
+            autoPlay
+            onTimeUpdate={(e) => onSetPlayhead(e.currentTarget.currentTime)}
+            onEnded={() => setRenderedUrl(null)}
+            ref={(v) => {
+              if (v && v.currentTime === 0 && playhead > 0) v.currentTime = playhead;
+            }}
+          />
+        </div>
       ) : (
         <PreviewStage
           clip={clip}

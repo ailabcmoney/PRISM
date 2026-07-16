@@ -19,7 +19,7 @@ type Props = {
   selection: Selection[];
   onSelect: (sel: Selection[], additive: boolean, jumpToSec?: number) => void;
   onSetPlayhead: (t: number) => void;
-  onSelectSegment: (segId: string) => void;
+  onSelectSegment: (segId: string, atSec: number) => void;
   dispatch: (a: EditorAction) => void;
   canUndo: boolean;
   canRedo: boolean;
