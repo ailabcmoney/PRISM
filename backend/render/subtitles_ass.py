@@ -74,11 +74,16 @@ def _esc(text: str) -> str:
     return (text.replace("\\", "＼").replace("{", "｛").replace("}", "｝").replace("\n", " "))
 
 
-def _render_runs(text: str, spans: list, breaks: set[int]) -> str:
-    """逐字掃描：遇顏色變化或斷點就 flush；斷點插 \\N。上色段包 {\\c..\\b1}…{\\r}。"""
+def _render_runs(text: str, spans: list, breaks: set[int], base_color: str) -> str:
+    """逐字掃描：遇顏色變化或斷點就 flush；斷點插 \\N。
+
+    每段都明確帶自己的 {\\c..}：沒被 span 蓋到的字用 base_color（整句的 item.style.color），
+    被蓋到的用 span 色。不再用 {\\r} reset —— reset 會退回 Style 的 PrimaryColour（白），
+    整句上色就會被吃掉，成品跟前端預覽不一致。
+    """
     color_at: dict[int, str] = {}
     for sp in spans:
-        if not sp.style.color:  # span 樣式沒指定顏色 → 不上色
+        if not sp.style.color:  # span 樣式沒指定顏色 → 用 base_color
             continue
         for i in range(sp.start, min(sp.start + sp.length, len(text))):
             color_at[i] = hex_to_ass_color(sp.style.color)
@@ -91,7 +96,7 @@ def _render_runs(text: str, spans: list, breaks: set[int]) -> str:
         if not buf:
             return
         seg = _esc("".join(buf))
-        out.append(f"{{\\c{cur}\\b1}}{seg}{{\\r}}" if cur else seg)
+        out.append(f"{{\\c{cur or base_color}}}{seg}")
         buf.clear()
 
     for i, ch in enumerate(text):
@@ -124,7 +129,14 @@ def build_ass_text(items: list[TextItem], out_path: Path) -> tuple[Path | None, 
         y = round(PLAY_H * item.y / 100)
         font_px = SUB_FONT_PX if style == "Sub" else TITLE_FONT_PX
         breaks = _wrap_breaks(item.text, _budget(font_px))
-        body = f"{{\\pos({x},{y})\\fad(80,80)}}" + _render_runs(item.text, item.spans, breaks)
+        # Honour the item's own fill colour (前端「顏色」控制項寫入 style.color) as the base;
+        # only override the outline when the item sets a stroke, otherwise keep the Style's
+        # default outline so unstyled subtitles stay readable over bright video.
+        base_color = hex_to_ass_color(item.style.color)
+        overrides = f"\\pos({x},{y})\\fad(80,80)"
+        if item.style.stroke_width > 0:
+            overrides += f"\\3c{hex_to_ass_color(item.style.stroke_color)}\\bord{item.style.stroke_width}"
+        body = f"{{{overrides}}}" + _render_runs(item.text, item.spans, breaks, base_color)
         events.append(f"Dialogue: 0,{_ts(item.start)},{_ts(item.end)},{style},,0,0,0,,{body}")
 
     if not events:

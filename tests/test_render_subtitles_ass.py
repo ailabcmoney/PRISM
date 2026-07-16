@@ -2,9 +2,9 @@ from backend.domain.clip import TextItem, TextSpan, TextSpanStyle, TextStyle
 from backend.render.subtitles_ass import build_ass_text, hex_to_ass_color
 
 
-def _sub(id, start, end, text, x=50.0, y=85.0, template=None, spans=None):
+def _sub(id, start, end, text, x=50.0, y=85.0, template=None, spans=None, style=None):
     return TextItem(id=id, kind="text", start=start, end=end, text=text, x=x, y=y,
-                    style=TextStyle(template_id=template),
+                    style=style or TextStyle(template_id=template),
                     spans=spans or [])
 
 
@@ -25,8 +25,25 @@ def test_spans_become_inline_color(tmp_path):
     item = _sub("a", 0.0, 2.0, "這句超扯的", spans=[TextSpan(start=2, length=2, style=TextSpanStyle(color="#ffd93d"))])
     path, _ = build_ass_text([item], tmp_path / "s.ass")
     body = path.read_text(encoding="utf-8")
-    assert "&H3dd9ff" in body       # 「超扯」被上色
-    assert "{\\r}" in body          # 上色後 reset
+    assert "\\c&H3dd9ff" in body     # 「超扯」被上色
+    assert "\\c&Hffffff" in body     # 其餘字回到 base（預設白）而非靠 {\r}
+
+
+def test_base_color_applies_to_whole_line(tmp_path):
+    # 整句用 item.style.color 設紅（前端「顏色」控制項）→ 成品每段都帶紅色 \c，不再渲成白字
+    item = _sub("a", 0.0, 2.0, "整句紅字", style=TextStyle(color="#ff0000"))
+    body = build_ass_text([item], tmp_path / "s.ass")[0].read_text(encoding="utf-8")
+    assert "\\c&H0000ff" in body     # #ff0000 → ASS BGR &H0000ff
+    assert "\\c&Hffffff" not in body  # 沒有殘留白字段
+
+
+def test_stroke_overrides_outline_only_when_set(tmp_path):
+    styled = _sub("a", 0.0, 2.0, "描邊", style=TextStyle(color="#ffffff", stroke_width=4, stroke_color="#ff0000"))
+    body = build_ass_text([styled], tmp_path / "s.ass")[0].read_text(encoding="utf-8")
+    assert "\\3c&H0000ff" in body and "\\bord4" in body
+    # 沒設 stroke（預設 stroke_width=0）→ 不覆蓋描邊，沿用 Style 既有 Outline
+    plain = _sub("b", 0.0, 2.0, "無描邊")
+    assert "\\bord" not in build_ass_text([plain], tmp_path / "p.ass")[0].read_text(encoding="utf-8")
 
 
 def test_control_chars_are_escaped(tmp_path):
@@ -62,7 +79,7 @@ def test_spans_survive_wrapping(tmp_path):
     path, _ = build_ass_text([item], tmp_path / "s.ass")
     body = path.read_text(encoding="utf-8")
     assert "\\N" in body
-    assert "&H3dd9ff" in body and "{\\r}" in body  # 上色沒被斷行破壞
+    assert "\\c&H3dd9ff" in body  # 上色沒被斷行破壞
 
 
 def test_short_subtitle_does_not_wrap(tmp_path):
