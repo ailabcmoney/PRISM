@@ -8,9 +8,9 @@ services:
     volumes:
       - prism-data:/data
       - hf-cache:/root/.cache/huggingface
-      # assets (fx templates, catalogs, stickers, fonts) are vendored out-of-git
-      # from the hackathon source dirs, so they are provisioned onto the instance
-      # at /opt/prism-assets and bind-mounted here rather than baked into the image.
+      # assets (fx templates, catalogs, stickers, fonts) live in git since PR #43
+      # and are rsynced to /opt/prism-assets by deploy.yml / deploy-assets.yml,
+      # bind-mounted here rather than baked into the image (45MB, changes often).
       - /opt/prism-assets:/app/assets
     restart: unless-stopped
     # Ship container stdout/stderr to CloudWatch Logs. The docker daemon reads
