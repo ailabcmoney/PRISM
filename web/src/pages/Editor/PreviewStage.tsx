@@ -36,22 +36,6 @@ const clampPct = (v: number) => Math.min(100, Math.max(0, v));
 const DESIGN_W = 1080;
 const DESIGN_H = 1920;
 
-/** Fancy-word template look per family, mirrored from the backend's family visual identity
- * (backend/catalog/templates.py FAMILY_COLOR_TAG comments: each family's fontcolor/border).
- * Applied to templated text so different templates render visibly differently. */
-const FAMILY_STYLE: Record<string, Partial<TextStyle>> = {
-  baofxiao: { color: "#ffe14d", strokeColor: "#000000", strokeWidth: 3 }, // bright yellow
-  baochong: { color: "#ffd76a", strokeColor: "#000000", strokeWidth: 3 }, // golden yellow
-  biaoti: { color: "#ffffff", strokeColor: "#000000", strokeWidth: 3 }, // white fill, black stroke
-  chaofeng: { color: "#7be8ff", strokeColor: "#00303f", strokeWidth: 3 }, // cyan
-  ganga: { color: "#c3c9d6", strokeColor: "#000000", strokeWidth: 2 }, // gray
-  jingxia: { color: "#ff5252", strokeColor: "#000000", strokeWidth: 3 }, // red
-  jinju: { color: "#f4e2b8", strokeColor: "#3a2f14", strokeWidth: 2 }, // cream
-  ktv: { color: "#ffffff", strokeColor: "#ff2bd0", strokeWidth: 3 }, // white + pink stroke
-  retie: { color: "#ff7a2f", strokeColor: "#000000", strokeWidth: 3 }, // orange
-  xuannian: { color: "#eaf2ff", strokeColor: "#1a2740", strokeWidth: 2 }, // cool white
-};
-
 /** Character-level CSS for a text run: base item style, optionally overridden by a span patch.
  * Background is handled at the text-block level (one continuous box for the whole item), not
  * per run, so runs never carry background/padding/borderRadius here. */
@@ -294,11 +278,17 @@ export function PreviewStage({
               const selected = isSelected(track.id, item.id);
               const isDraggingThis = interactive && dragging?.trackId === track.id && dragging?.itemId === item.id;
               const template = item.style.templateId ? findTemplate(item.style.templateId) : undefined;
-              // Apply the template family's look (color/stroke) on top of the item style so each
-              // fancy-word template renders visibly differently; falls back to no change if the
-              // family has no mapping.
-              const famStyle = template ? FAMILY_STYLE[template.family] : undefined;
-              const baseStyle: TextStyle = { ...item.style, ...(famStyle ?? {}) };
+              // Apply the template's real fx colors (color/stroke) on top of the item style so
+              // each fancy-word template renders visibly differently; falls back to the item's
+              // own style if no template is applied.
+              const baseStyle: TextStyle = template
+                ? {
+                    ...item.style,
+                    color: template.fontColor,
+                    strokeColor: template.strokeColor,
+                    strokeWidth: template.strokeWidth,
+                  }
+                : item.style;
               return (
                 <div
                   key={item.id}
@@ -319,7 +309,11 @@ export function PreviewStage({
                     textAlign: item.style.align,
                     fontWeight: item.style.bold ? 700 : 400,
                     fontStyle: item.style.italic ? "italic" : "normal",
-                    textShadow: item.style.shadow ? "0 2px 10px rgba(0,0,0,.7)" : undefined,
+                    textShadow: template?.shadowColor
+                      ? `3px 3px 0 ${template.shadowColor}`
+                      : item.style.shadow
+                        ? "0 2px 10px rgba(0,0,0,.7)"
+                        : undefined,
                     // One continuous background box for the whole text block, rather than a
                     // per-run box — otherwise "black box behind white text" reads as one small
                     // square per run instead of a single caption bar.

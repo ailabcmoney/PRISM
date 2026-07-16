@@ -125,6 +125,10 @@ export type TextTemplate = {
   family: string;
   colorTag: string;
   thumbnailUrl?: string;
+  fontColor: string;
+  strokeColor: string;
+  strokeWidth: number;
+  shadowColor: string | null;
 };
 
 /** GET /api/catalogs payload. */

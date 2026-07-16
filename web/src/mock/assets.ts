@@ -2,26 +2,42 @@ import type { FilterAsset, StickerAsset, TextTemplate, VfxAsset } from "../types
 
 // TODO(api): replace with GET /catalog (dcut) — effects/filters; thumbnails are not in the contract yet
 
+/** Per-family renderable style, mirrored from backend/catalog/templates.py FAMILY_STYLE (real
+ * fx CSS colors). This mock catalog is dead code with no importers outside mock/ today, but is
+ * kept in sync with the contract so it still type-checks and stays truthful if ever wired up. */
+const FAMILY_STYLE: Record<string, Pick<TextTemplate, "fontColor" | "strokeColor" | "strokeWidth" | "shadowColor">> = {
+  baofxiao: { fontColor: "#ffd400", strokeColor: "#111111", strokeWidth: 6, shadowColor: "#ff3b30" },
+  baochong: { fontColor: "#ffd23f", strokeColor: "#1a0d00", strokeWidth: 6, shadowColor: "#ff2d1a" },
+  biaoti: { fontColor: "#3fe6ff", strokeColor: "#0c0a20", strokeWidth: 5, shadowColor: "#ff3d8b" },
+  chaofeng: { fontColor: "#ffe14d", strokeColor: "#2b2620", strokeWidth: 3, shadowColor: null },
+  ganga: { fontColor: "#c7ced6", strokeColor: "#232a33", strokeWidth: 3, shadowColor: null },
+  jingxia: { fontColor: "#ff2318", strokeColor: "#0a0a0a", strokeWidth: 6, shadowColor: null },
+  jinju: { fontColor: "#ffc83d", strokeColor: "#0a0a0a", strokeWidth: 2, shadowColor: null },
+  ktv: { fontColor: "#00e0ff", strokeColor: "#071426", strokeWidth: 6, shadowColor: null },
+  retie: { fontColor: "#ffffff", strokeColor: "#140a04", strokeWidth: 6, shadowColor: "#ff2d0f" },
+  xuannian: { fontColor: "#ffcf3f", strokeColor: "#06090f", strokeWidth: 6, shadowColor: null },
+};
+
 /** Fancy-word templates. Was dcut's "特效字" catalog — now a text style, not a track item. */
 export const TEXT_TEMPLATES: TextTemplate[] = [
-  { id: "baofxiao-01-slam", name: "爆笑大字報·砸落", family: "baofxiao", colorTag: "暖色" },
-  { id: "baofxiao-02-bounce", name: "爆笑大字報·彈跳", family: "baofxiao", colorTag: "暖色" },
-  { id: "baochong-01-count", name: "暴衝計數·連擊數字", family: "baochong", colorTag: "螢光" },
-  { id: "baochong-03-rocket", name: "暴衝計數·火箭噴發", family: "baochong", colorTag: "螢光" },
-  { id: "jingxia-01-zoom", name: "驚嚇衝擊·爆縮", family: "jingxia", colorTag: "冷色" },
-  { id: "jingxia-05-glitch", name: "驚嚇衝擊·雜訊", family: "jingxia", colorTag: "冷色" },
-  { id: "jinju-02-fadeout", name: "金句抽暗·壓暗", family: "jinju", colorTag: "黑白" },
-  { id: "jinju-06-typewriter", name: "金句抽暗·打字機", family: "jinju", colorTag: "黑白" },
-  { id: "chaofeng-03-strike", name: "嘲諷吐槽·刪除線", family: "chaofeng", colorTag: "黑白" },
-  { id: "chaofeng-08-stamp", name: "嘲諷吐槽·蓋章", family: "chaofeng", colorTag: "暖色" },
-  { id: "ktv-01-wipe", name: "KTV逐字·掃色", family: "ktv", colorTag: "螢光" },
-  { id: "ktv-06-ktvball", name: "KTV逐字·卡拉球跳", family: "ktv", colorTag: "螢光" },
-  { id: "retie-02-flame", name: "熱血賽事·火焰", family: "retie", colorTag: "暖色" },
-  { id: "retie-05-speedline", name: "熱血賽事·速度線", family: "retie", colorTag: "冷色" },
-  { id: "biaoti-01-slide", name: "開場標題·滑入", family: "biaoti", colorTag: "冷色" },
-  { id: "biaoti-04-split", name: "開場標題·分割", family: "biaoti", colorTag: "黑白" },
-  { id: "ganga-02-crow", name: "尷尬冷場·烏鴉飛過", family: "ganga", colorTag: "黑白" },
-  { id: "xuannian-03-countdown", name: "懸念倒數·倒數", family: "xuannian", colorTag: "冷色" },
+  { id: "baofxiao-01-slam", name: "爆笑大字報·砸落", family: "baofxiao", colorTag: "暖色", ...FAMILY_STYLE.baofxiao },
+  { id: "baofxiao-02-bounce", name: "爆笑大字報·彈跳", family: "baofxiao", colorTag: "暖色", ...FAMILY_STYLE.baofxiao },
+  { id: "baochong-01-count", name: "暴衝計數·連擊數字", family: "baochong", colorTag: "螢光", ...FAMILY_STYLE.baochong },
+  { id: "baochong-03-rocket", name: "暴衝計數·火箭噴發", family: "baochong", colorTag: "螢光", ...FAMILY_STYLE.baochong },
+  { id: "jingxia-01-zoom", name: "驚嚇衝擊·爆縮", family: "jingxia", colorTag: "冷色", ...FAMILY_STYLE.jingxia },
+  { id: "jingxia-05-glitch", name: "驚嚇衝擊·雜訊", family: "jingxia", colorTag: "冷色", ...FAMILY_STYLE.jingxia },
+  { id: "jinju-02-fadeout", name: "金句抽暗·壓暗", family: "jinju", colorTag: "黑白", ...FAMILY_STYLE.jinju },
+  { id: "jinju-06-typewriter", name: "金句抽暗·打字機", family: "jinju", colorTag: "黑白", ...FAMILY_STYLE.jinju },
+  { id: "chaofeng-03-strike", name: "嘲諷吐槽·刪除線", family: "chaofeng", colorTag: "黑白", ...FAMILY_STYLE.chaofeng },
+  { id: "chaofeng-08-stamp", name: "嘲諷吐槽·蓋章", family: "chaofeng", colorTag: "暖色", ...FAMILY_STYLE.chaofeng },
+  { id: "ktv-01-wipe", name: "KTV逐字·掃色", family: "ktv", colorTag: "螢光", ...FAMILY_STYLE.ktv },
+  { id: "ktv-06-ktvball", name: "KTV逐字·卡拉球跳", family: "ktv", colorTag: "螢光", ...FAMILY_STYLE.ktv },
+  { id: "retie-02-flame", name: "熱血賽事·火焰", family: "retie", colorTag: "暖色", ...FAMILY_STYLE.retie },
+  { id: "retie-05-speedline", name: "熱血賽事·速度線", family: "retie", colorTag: "冷色", ...FAMILY_STYLE.retie },
+  { id: "biaoti-01-slide", name: "開場標題·滑入", family: "biaoti", colorTag: "冷色", ...FAMILY_STYLE.biaoti },
+  { id: "biaoti-04-split", name: "開場標題·分割", family: "biaoti", colorTag: "黑白", ...FAMILY_STYLE.biaoti },
+  { id: "ganga-02-crow", name: "尷尬冷場·烏鴉飛過", family: "ganga", colorTag: "黑白", ...FAMILY_STYLE.ganga },
+  { id: "xuannian-03-countdown", name: "懸念倒數·倒數", family: "xuannian", colorTag: "冷色", ...FAMILY_STYLE.xuannian },
 ];
 
 export const TEMPLATE_COLOR_TAGS = ["全部", "暖色", "冷色", "螢光", "黑白"];
