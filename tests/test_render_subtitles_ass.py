@@ -70,6 +70,21 @@ def test_shadow_toggle_off_disables_shadow(tmp_path):
     assert "\\shad0" not in build_ass_text([on], tmp_path / "on.ass")[0].read_text(encoding="utf-8")
 
 
+def test_background_draws_opaque_box(tmp_path):
+    item = _sub("a", 0.0, 2.0, "底色字", style=TextStyle(color="#ffffff", background="#000000"))
+    path = build_ass_text([item], tmp_path / "s.ass")[0]
+    body = path.read_text(encoding="utf-8")
+    assert "Style: Box," in body                     # BorderStyle=3 opaque-box style defined
+    assert ",Box,,0,0,0,," in body                   # the event uses it
+    assert "\\3c&H000000" in body and "\\bord" in body  # box colour + padding
+    assert "\\c&Hffffff" in body                      # text fill still on top
+
+
+def test_no_background_uses_plain_style(tmp_path):
+    body = build_ass_text([_sub("a", 0.0, 2.0, "無底色")], tmp_path / "s.ass")[0].read_text(encoding="utf-8")
+    assert ",Sub,," in body and ",Box,," not in body
+
+
 def test_control_chars_are_escaped(tmp_path):
     item = _sub("a", 0.0, 2.0, "大{括號}與\\反斜線")
     path, _ = build_ass_text([item], tmp_path / "s.ass")

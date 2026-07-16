@@ -47,6 +47,7 @@ WrapStyle: 0
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Sub,{font},60,&H00FFFFFF,&H00FFFFFF,&H00141414,&H7F000000,1,0,0,0,100,100,0,0,1,3,1,5,0,0,0,1
 Style: Title,{font},84,&H00FFFFFF,&H00FFFFFF,&H00141414,&H7F000000,1,0,0,0,100,100,0,0,1,4,2,5,0,0,0,1
+Style: Box,{font},60,&H00FFFFFF,&H00FFFFFF,&H00141414,&H7F000000,1,0,0,0,100,100,0,0,3,6,0,5,0,0,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -140,10 +141,20 @@ def build_ass_text(items: list[TextItem], out_path: Path) -> tuple[Path | None, 
             f"\\b{1 if item.style.bold else 0}\\i{1 if item.style.italic else 0}"
             f"\\s{1 if item.style.strikethrough else 0}"
         )
-        if not item.style.shadow:
-            overrides += "\\shad0"
-        if item.style.stroke_width > 0:
-            overrides += f"\\3c{hex_to_ass_color(item.style.stroke_color)}\\bord{item.style.stroke_width}"
+        if item.style.background is not None:
+            # Solid box behind the text (前端的 background 色塊)。ASS 的不透明框走 BorderStyle=3
+            # (Box style)：框色吃 OutlineColour，框的內縮吃 Outline 寬。這條路跟文字描邊互斥
+            # —— 有底框時描邊被框取代（有實心底色時描邊本來也幾乎看不到）。\4c 一併設，避免
+            # 個別 renderer 用 BackColour 上框色。padding 依字級縮放，貼近前端的 padding。
+            style = "Box"
+            box = hex_to_ass_color(item.style.background)
+            pad = max(4, round(font_px * 0.12))
+            overrides += f"\\3c{box}\\4c{box}\\bord{pad}\\shad0"
+        else:
+            if not item.style.shadow:
+                overrides += "\\shad0"
+            if item.style.stroke_width > 0:
+                overrides += f"\\3c{hex_to_ass_color(item.style.stroke_color)}\\bord{item.style.stroke_width}"
         body = f"{{{overrides}}}" + _render_runs(item.text, item.spans, breaks, base_color)
         events.append(f"Dialogue: 0,{_ts(item.start)},{_ts(item.end)},{style},,0,0,0,,{body}")
 
