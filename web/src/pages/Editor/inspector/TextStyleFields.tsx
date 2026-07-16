@@ -23,7 +23,8 @@ type Props = {
 };
 
 /**
- * The full text-style form (font, size, color, stroke, shadow, align, scale). Shared by 樣式's
+ * The full text-style form (font, size, color, stroke, shadow, bold/italic/strikethrough,
+ * background, align, scale). Shared by 樣式's
  * pre-add flow (local style state, before the text item exists) and its edit flow (patches the
  * selected item directly) — see StyleTab.tsx.
  */
@@ -86,6 +87,48 @@ export function TextStyleFields({ style, onChange }: Props) {
         <input type="checkbox" checked={style.shadow} onChange={(e) => onChange({ shadow: e.target.checked })} />
         <span>陰影</span>
       </label>
+
+      <label className={styles.checkboxField}>
+        <input type="checkbox" checked={style.bold} onChange={(e) => onChange({ bold: e.target.checked })} />
+        <span>粗體</span>
+      </label>
+
+      <label className={styles.checkboxField}>
+        <input type="checkbox" checked={style.italic} onChange={(e) => onChange({ italic: e.target.checked })} />
+        <span>斜體</span>
+      </label>
+
+      <label className={styles.checkboxField}>
+        <input
+          type="checkbox"
+          checked={style.strikethrough}
+          onChange={(e) => onChange({ strikethrough: e.target.checked })}
+        />
+        <span>刪除線</span>
+      </label>
+
+      <div className={styles.fieldRow}>
+        <label className={styles.checkboxField}>
+          <input
+            type="checkbox"
+            checked={style.background !== null}
+            // Toggling on restores the last colour (or defaults to black); off clears to null.
+            onChange={(e) => onChange({ background: e.target.checked ? (style.background ?? "#000000") : null })}
+          />
+          <span>背景</span>
+        </label>
+        {style.background !== null && (
+          <div className={styles.field}>
+            <span className={styles.fieldLabel}>背景色</span>
+            <input
+              className={styles.colorInput}
+              type="color"
+              value={style.background}
+              onChange={(e) => onChange({ background: e.target.value })}
+            />
+          </div>
+        )}
+      </div>
 
       <div className={styles.field}>
         <span className={styles.fieldLabel}>對齊</span>
