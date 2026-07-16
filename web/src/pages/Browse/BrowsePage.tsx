@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import type { Session, Streamer } from "../../types";
 import { useSessions, useClips } from "../../data/useBrowse";
 import { logout } from "../../auth/auth";
@@ -12,17 +12,29 @@ import styles from "./BrowsePage.module.css";
 
 export function BrowsePage() {
   const navigate = useNavigate();
-  const [streamer, setStreamer] = useState<Streamer | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  // Selection lives in the URL (?streamer=<id>&session=<id>) so it survives navigating to the
+  // editor/export pages and back (navigate(-1) returns to this exact URL) and a full refresh.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const streamerId = searchParams.get("streamer");
+  const sessionId = searchParams.get("session");
   const [viewer, setViewer] = useState<"transcript" | "comments" | "stream" | null>(null);
 
+  const sessions = useSessions(streamerId).data;
+  // Resolve the full session object from the fetched list; SourceDrawer / FullStreamModal need
+  // its title. Null while the list is still loading, or when the id no longer matches a session.
+  const session = sessions.find((s) => s.id === sessionId) ?? null;
+  const clips = useClips(session?.id ?? null).data;
+
   function selectStreamer(s: Streamer) {
-    setStreamer(s);
-    setSession(null);
+    // Picking a streamer drops any session carried over from another streamer.
+    setSearchParams({ streamer: s.id }, { replace: true });
   }
 
-  const sessions = useSessions(streamer?.id ?? null).data;
-  const clips = useClips(session?.id ?? null).data;
+  function selectSession(s: Session) {
+    const next: Record<string, string> = { session: s.id };
+    if (streamerId) next.streamer = streamerId;
+    setSearchParams(next, { replace: true });
+  }
 
   return (
     <div className={styles.page}>
@@ -55,15 +67,15 @@ export function BrowsePage() {
         <aside className={styles.colStreamers}>
           <div className={styles.colHead}>主播</div>
           <div className={styles.scroll}>
-            <StreamerList selectedId={streamer?.id ?? null} onSelect={selectStreamer} />
+            <StreamerList selectedId={streamerId} onSelect={selectStreamer} />
           </div>
         </aside>
 
         <aside className={styles.colSessions}>
           <div className={styles.colHead}>直播原檔</div>
           <div className={styles.scroll}>
-            {streamer ? (
-              <SessionList sessions={sessions} selectedId={session?.id ?? null} onSelect={setSession} />
+            {streamerId ? (
+              <SessionList sessions={sessions} selectedId={sessionId} onSelect={selectSession} />
             ) : (
               <p className={styles.empty}>先在左側選一位主播</p>
             )}
