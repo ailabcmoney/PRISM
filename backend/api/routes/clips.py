@@ -176,7 +176,7 @@ def get_poster(
     key = f"posters/{clip_id}.jpg"
     if not storage.exists(key):
         raise HTTPException(status_code=404, detail="尚無縮圖")
-    url = storage.presigned_url(key)
-    if url is not None:
-        return RedirectResponse(url)
+    if storage.presigned_url(key) is not None:
+        # S3：307 到同網域 CDN 路徑（/posters/* → 60s 短快取，會被同 key 覆寫）
+        return RedirectResponse(f"/{key}")
     return FileResponse(storage.local_path(key), media_type="image/jpeg")

@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 from backend.domain.clip import VideoSegment
+from backend.render.proc import nice_cmd
 
 V_ARGS = [
     "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-r", "30",
@@ -69,7 +70,7 @@ def cut_and_concat(source: str, segments: list[VideoSegment], workdir: Path) -> 
         part = workdir / f"seg_{i:03d}.mp4"
         fi, fo = fades[i]
         subprocess.run(
-            segment_cut_cmd(source, seg, str(part), fade_in=fi, fade_out=fo),
+            nice_cmd(segment_cut_cmd(source, seg, str(part), fade_in=fi, fade_out=fo)),
             check=True, capture_output=True,
         )
         parts.append(part)
@@ -80,8 +81,8 @@ def cut_and_concat(source: str, segments: list[VideoSegment], workdir: Path) -> 
     )
     master = workdir / "master.mp4"
     subprocess.run(
-        ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0",
-         "-i", str(listfile), "-c", "copy", "-movflags", "+faststart", str(master)],
+        nice_cmd(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0",
+                  "-i", str(listfile), "-c", "copy", "-movflags", "+faststart", str(master)]),
         check=True, capture_output=True,
     )
     return master, warnings

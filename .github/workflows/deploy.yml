@@ -127,7 +127,9 @@ jobs:
           aws s3 sync dist "s3://$SITE/" --delete
           DIST_ID=$(aws cloudfront list-distributions \
             --query "DistributionList.Items[?DomainName=='$CF'].Id | [0]" --output text)
-          aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths '/*'
+          # 只清 index.html（含根路徑）：bundle 檔名帶 hash 本來就免清；
+          # '/*' 會連 /renders、/sessions 原檔的邊緣快取一起炸掉，每次部署都白丟。
+          aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths '/' '/index.html'
 
       - name: Print URL
         run: |

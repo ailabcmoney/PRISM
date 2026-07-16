@@ -71,7 +71,8 @@ def get_avatar(streamer_id: str, storage: Storage = Depends(get_storage)) -> Res
     key = f"avatars/{streamer_id}.jpg"
     if not storage.exists(key):
         raise HTTPException(status_code=404, detail="尚無頭貼")
-    url = storage.presigned_url(key)
-    if url is not None:
-        return RedirectResponse(url)
+    if storage.presigned_url(key) is not None:
+        # S3：307 到同網域 CDN 路徑（CloudFront /avatars/* → cache_optimized）。
+        # 走 presigned 每張圖要付 LB+presign+S3 TLS ~2s 且零快取；頭像幾乎不變，最適合長快取。
+        return RedirectResponse(f"/{key}")
     return FileResponse(storage.local_path(key), media_type="image/jpeg")
