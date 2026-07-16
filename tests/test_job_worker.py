@@ -133,3 +133,45 @@ def test_emit_queue_sample_reports_backpressure(repo, capsys):
     overall = emf[-1]
     assert overall["QueuedJobs"] == 2 and overall["WorkerCount"] == 6
     assert overall["OldestQueuedAgeSec"] >= 0 and overall["BusyWorkers"] == 0
+
+
+def test_empty_handed_job_emits_job_empty(repo, capsys):
+    worker = JobWorker(repo, {"angle": lambda job: ["切角「XX」撐不出一支好片"]})
+    repo.create_angle_job("j-empty", "sess1", {"id": "a1"})
+    worker.run_next()
+    import json
+    emf = [json.loads(ln) for ln in capsys.readouterr().out.splitlines()
+           if ln.startswith("{") and "_aws" in ln]
+    assert emf[-1]["JobEmpty"] == 1 and emf[-1]["JobDone"] == 1
+
+
+def test_recover_emits_jobs_recovered(repo, capsys):
+    repo.create_job("j-r1", "sess1", "process")
+    repo.claim_next_job()  # → running，模擬被砍斷
+    worker = JobWorker(repo, {})
+    n = worker.recover()
+    assert n == 1
+    import json
+    emf = [json.loads(ln) for ln in capsys.readouterr().out.splitlines()
+           if ln.startswith("{") and "_aws" in ln]
+    assert emf[-1]["JobsRecovered"] == 1
+
+
+def test_stalled_running_count(repo, pool):
+    repo.create_job("j-stall", "sess1", "process")
+    repo.claim_next_job()
+    assert repo.stalled_running_count(900.0) == 0  # 剛 claim，還新鮮
+    with pool.connection() as conn:  # 把 updated_at 倒退 20 分鐘，模擬卡死
+        conn.execute("UPDATE jobs SET updated_at='2020-01-01T00:00:00+00:00' WHERE id='j-stall'")
+    assert repo.stalled_running_count(900.0) == 1
+
+
+def test_alive_worker_threads_counts_only_started(repo):
+    worker = JobWorker(repo, {}, workers=2, sample_interval=None)
+    assert worker.alive_worker_threads() == 0
+    worker.start()
+    try:
+        assert worker.alive_worker_threads() == 2
+    finally:
+        worker.stop()
+    assert worker.alive_worker_threads() == 0

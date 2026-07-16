@@ -26,6 +26,10 @@ _UNITS = {
     "JobDurationSec": "Seconds",
     "JobDone": "Count",
     "JobError": "Count",
+    "JobEmpty": "Count",
+    "JobsRecovered": "Count",
+    "WorkerThreadsAlive": "Count",
+    "StalledRunningJobs": "Count",
 }
 
 

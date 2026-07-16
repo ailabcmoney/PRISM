@@ -62,8 +62,10 @@ def create_app() -> FastAPI:
             body["queued"] = stats["queued"]
             body["running"] = stats["running"]
             body["oldestQueuedSec"] = round(metrics.age_sec(stats["oldest_queued_at"]), 1)
+            body["stalledRunning"] = repo.stalled_running_count(900.0)
         if worker is not None:
             body["busyWorkers"] = worker.busy_count
+            body["workerThreadsAlive"] = worker.alive_worker_threads()
         return body
 
     app.include_router(ai_templates.router)

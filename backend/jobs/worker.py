@@ -28,6 +28,11 @@ JobHandler = Callable[[Job], list[str]]
 
 _IDLE_SLEEP = 1.0
 _SAMPLE_SEC = 60.0
+_STALLED_SEC = 15 * 60.0  # running 且 updated_at 超過這麼久沒動＝疑似卡死
+
+# done 但沒有產出的 job（撐不出片/審片退光/沒有候選）——使用者體感是「跑完卻不見了」，
+# 必須與真正出片的 JobDone 分開計量，空手率才看得見。字樣對應各 handler 的 warning。
+_EMPTY_MARKERS = ("撐不出", "審片未過", "沒有產出", "未產出", "全被審片閘門退件")
 
 
 class JobWorker:
@@ -69,14 +74,15 @@ class JobWorker:
         try:
             warnings = handler(job)
             self.repo.finish_job(job.id, warnings=warnings or [])
-            metrics.emit(
-                {
-                    "JobDone": 1,
-                    "JobWaitSec": round(wait_sec, 1),
-                    "JobDurationSec": round(time.monotonic() - started, 1),
-                },
-                {"kind": job.kind},
-            )
+            empty = any(m in w for w in (warnings or []) for m in _EMPTY_MARKERS)
+            out: dict[str, float] = {
+                "JobDone": 1,
+                "JobWaitSec": round(wait_sec, 1),
+                "JobDurationSec": round(time.monotonic() - started, 1),
+            }
+            if empty:
+                out["JobEmpty"] = 1
+            metrics.emit(out, {"kind": job.kind})
         except Exception as exc:  # noqa: BLE001 — job 失敗要記錄、不能讓 worker thread 死掉
             traceback.print_exc()
             self.repo.fail_job(job.id, f"{type(exc).__name__}: {exc}")
@@ -93,8 +99,17 @@ class JobWorker:
                 self._busy -= 1
         return True
 
+    def alive_worker_threads(self) -> int:
+        """還活著的 worker thread 數。< workers 代表有 thread 死掉（理論上 _loop 吞掉
+        一切例外不該發生——所以這個數字一掉就是大事）。"""
+        return sum(
+            1
+            for t in threading.enumerate()
+            if t.name.startswith("prism-job-worker") and t.is_alive()
+        )
+
     def emit_queue_sample(self) -> None:
-        """發一輪 queue 深度/背壓/忙碌度 metrics。sampler thread 每輪呼叫；測試可直呼。"""
+        """發一輪 queue 深度/背壓/忙碌度/存活度 metrics。sampler 每輪呼叫；測試可直呼。"""
         stats = self.repo.queue_stats()
         for kind, n in stats["queued"].items():
             metrics.emit({"QueuedJobs": n}, {"kind": kind})
@@ -107,11 +122,17 @@ class JobWorker:
                 "OldestQueuedAgeSec": round(metrics.age_sec(stats["oldest_queued_at"]), 1),
                 "BusyWorkers": self.busy_count,
                 "WorkerCount": self.workers,
+                "WorkerThreadsAlive": self.alive_worker_threads(),
+                "StalledRunningJobs": self.repo.stalled_running_count(_STALLED_SEC),
             }
         )
 
     def recover(self) -> int:
-        return self.repo.reset_running_jobs()
+        n = self.repo.reset_running_jobs()
+        if n:
+            # 每一筆都是「被重啟/當機砍斷後撿回來重跑」的 job——job 遺失事件的直接計數。
+            metrics.emit({"JobsRecovered": n})
+        return n
 
     def start(self) -> None:
         self.recover()

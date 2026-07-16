@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 
 from psycopg.types.json import Jsonb
@@ -325,6 +325,19 @@ class Repo:
             if r["status"] == "queued" and (oldest is None or r["oldest"] < oldest):
                 oldest = r["oldest"]
         return {"queued": queued, "running": running, "oldest_queued_at": oldest}
+
+    def stalled_running_count(self, older_than_sec: float) -> int:
+        """running 且 updated_at 太久沒動的 job 數——「job 遺失」的現在進行式。
+        時間戳是同格式 ISO 字串，字典序比較即時間比較。"""
+        cutoff = (
+            datetime.now(timezone.utc) - timedelta(seconds=older_than_sec)
+        ).isoformat()
+        with self.pool.connection() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) AS n FROM jobs WHERE status='running' AND updated_at < %s",
+                (cutoff,),
+            ).fetchone()
+        return row["n"]
 
     def get_job(self, id: str) -> Job | None:
         with self.pool.connection() as conn:

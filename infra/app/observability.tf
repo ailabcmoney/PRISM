@@ -69,8 +69,48 @@ resource "aws_cloudwatch_dashboard" "prism" {
           ]
         }
       },
+      {
+        type = "metric", x = 12, y = 12, width = 12, height = 6
+        properties = {
+          title  = "Job 遺失與健康：空手率 / 被砍斷重排 / 卡死 / thread 存活"
+          region = "us-east-1", stat = "Sum", period = 300
+          metrics = [
+            ["PRISM", "JobEmpty", "kind", "angle", { label = "angle 空手（撐不出片/審片退光）" }],
+            ["PRISM", "JobEmpty", "kind", "process"],
+            ["PRISM", "JobsRecovered", { label = "重啟砍斷後重排" }],
+            ["PRISM", "StalledRunningJobs", { stat = "Maximum", label = "running 卡死 >15 分" }],
+            ["PRISM", "WorkerThreadsAlive", { stat = "Minimum", label = "worker thread 存活" }],
+          ]
+        }
+      },
     ]
   })
+}
+
+# running 卻超過 15 分鐘沒更新進度＝疑似 thread 卡死或行程異常（正常 job 都會刷 progress）。
+resource "aws_cloudwatch_metric_alarm" "stalled_jobs" {
+  alarm_name          = "prism-stalled-running-jobs"
+  namespace           = "PRISM"
+  metric_name         = "StalledRunningJobs"
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 2
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+}
+
+# worker thread 存活數低於編制＝有 thread 死掉（_loop 理論上吞掉一切例外，掉了就是大事）。
+resource "aws_cloudwatch_metric_alarm" "worker_threads_dead" {
+  alarm_name          = "prism-worker-threads-dead"
+  namespace           = "PRISM"
+  metric_name         = "WorkerThreadsAlive"
+  statistic           = "Minimum"
+  period              = 300
+  evaluation_periods  = 2
+  threshold           = 6 # = PRISM_WORKERS；調整編制時同步改
+  comparison_operator = "LessThanThreshold"
+  treat_missing_data  = "breaching" # sampler 停止回報本身就是異常
 }
 
 # 隊首等待超過 10 分鐘連續兩個週期＝backlog 塞住（例如 ASR miss 的 process 佔滿 worker）。
