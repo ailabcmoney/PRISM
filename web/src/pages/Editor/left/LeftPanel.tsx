@@ -263,25 +263,6 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
             </div>
 
             <div className={styles.actions}>
-              {(() => {
-                const generating = Object.values(angleStates).some((s) => s.phase === "generating");
-                return (
-                  <button
-                    type="button"
-                    className={styles.ghostBtn}
-                    disabled={suggesting || generating}
-                    onClick={onSuggest}
-                  >
-                    {suggesting
-                      ? "提案切角中…"
-                      : generating
-                        ? "生成中…"
-                        : proposals.length
-                          ? "再生成 3 個切角"
-                          : "生成更多片段"}
-                  </button>
-                );
-              })()}
               <button
                 type="button"
                 className={styles.ghostBtn}
@@ -298,6 +279,25 @@ export function LeftPanel({ sessionId, clips, clipId, clip, onSelectClip, applyC
                   placeholder="輸入自訂生成腳本…"
                 />
               )}
+              {(() => {
+                const generating = Object.values(angleStates).some((s) => s.phase === "generating");
+                return (
+                  <button
+                    type="button"
+                    className={styles.primaryBtn}
+                    disabled={suggesting || generating}
+                    onClick={onSuggest}
+                  >
+                    {suggesting
+                      ? "提案切角中…"
+                      : generating
+                        ? "生成中…"
+                        : proposals.length
+                          ? "再生成 3 個切角"
+                          : "生成更多片段"}
+                  </button>
+                );
+              })()}
               {clipsNote && <div className={styles.hint}>{clipsNote}</div>}
             </div>
           </div>
