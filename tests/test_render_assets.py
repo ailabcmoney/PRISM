@@ -21,9 +21,13 @@ def test_unknown_vfx_returns_none():
     assert resolve_vfx("vfx-nope", 100.0) is None
 
 
-def test_dropped_sticker_no_longer_resolves():
-    # 12 emoji 貼圖已捨棄 → catalog 查不到、resolve 回 None（render 時降級略過）
-    assert resolve_sticker_path("laugh_tears") is None
+def test_wired_sticker_resolves_to_its_png():
+    # Twemoji stickers are wired in → resolve to the real PNG under assets/stickers/
+    path = resolve_sticker_path("heart")
+    assert path is not None
+    assert path.name == "heart.png"
+    assert path.parent.name == "stickers"
+    assert path.exists()
 
 
 def test_unknown_sticker_returns_none():
