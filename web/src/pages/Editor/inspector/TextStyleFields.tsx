@@ -83,52 +83,70 @@ export function TextStyleFields({ style, onChange }: Props) {
         </div>
       </div>
 
-      <label className={styles.checkboxField}>
-        <input type="checkbox" checked={style.shadow} onChange={(e) => onChange({ shadow: e.target.checked })} />
-        <span>陰影</span>
-      </label>
-
-      <label className={styles.checkboxField}>
-        <input type="checkbox" checked={style.bold} onChange={(e) => onChange({ bold: e.target.checked })} />
-        <span>粗體</span>
-      </label>
-
-      <label className={styles.checkboxField}>
-        <input type="checkbox" checked={style.italic} onChange={(e) => onChange({ italic: e.target.checked })} />
-        <span>斜體</span>
-      </label>
-
-      <label className={styles.checkboxField}>
-        <input
-          type="checkbox"
-          checked={style.strikethrough}
-          onChange={(e) => onChange({ strikethrough: e.target.checked })}
-        />
-        <span>刪除線</span>
-      </label>
-
-      <div className={styles.fieldRow}>
-        <label className={styles.checkboxField}>
-          <input
-            type="checkbox"
-            checked={style.background !== null}
-            // Toggling on restores the last colour (or defaults to black); off clears to null.
-            onChange={(e) => onChange({ background: e.target.checked ? (style.background ?? "#000000") : null })}
-          />
-          <span>背景</span>
-        </label>
-        {style.background !== null && (
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>背景色</span>
-            <input
-              className={styles.colorInput}
-              type="color"
-              value={style.background}
-              onChange={(e) => onChange({ background: e.target.value })}
-            />
-          </div>
-        )}
+      {/* Icon toggles (bold / italic / strikethrough / shadow / background) — same look as the 快速 tab. */}
+      <div className={styles.quickRow}>
+        <button
+          type="button"
+          title="粗體"
+          className={`${styles.quickBtn} ${style.bold ? styles.on : ""}`}
+          style={{ fontWeight: 700 }}
+          onClick={() => onChange({ bold: !style.bold })}
+        >
+          B
+        </button>
+        <button
+          type="button"
+          title="斜體"
+          className={`${styles.quickBtn} ${style.italic ? styles.on : ""}`}
+          style={{ fontStyle: "italic" }}
+          onClick={() => onChange({ italic: !style.italic })}
+        >
+          I
+        </button>
+        <button
+          type="button"
+          title="刪除線"
+          className={`${styles.quickBtn} ${style.strikethrough ? styles.on : ""}`}
+          style={{ textDecoration: "line-through" }}
+          onClick={() => onChange({ strikethrough: !style.strikethrough })}
+        >
+          S
+        </button>
+        <button
+          type="button"
+          title="陰影"
+          className={`${styles.quickBtn} ${style.shadow ? styles.on : ""}`}
+          style={{ textShadow: "1.5px 1.5px 1px rgba(0,0,0,.9)" }}
+          onClick={() => onChange({ shadow: !style.shadow })}
+        >
+          A
+        </button>
+        <button
+          type="button"
+          title="背景"
+          aria-label="背景"
+          className={`${styles.quickBtn} ${style.background !== null ? styles.on : ""}`}
+          // Toggling on restores the last colour (or defaults to black); off clears to null.
+          onClick={() => onChange({ background: style.background !== null ? null : (style.background ?? "#000000") })}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden>
+            <rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" opacity="0.3" />
+            <rect x="4" y="4" width="16" height="16" rx="3" />
+          </svg>
+        </button>
       </div>
+
+      {style.background !== null && (
+        <div className={styles.field}>
+          <span className={styles.fieldLabel}>背景色</span>
+          <input
+            className={styles.colorInput}
+            type="color"
+            value={style.background}
+            onChange={(e) => onChange({ background: e.target.value })}
+          />
+        </div>
+      )}
 
       <div className={styles.field}>
         <span className={styles.fieldLabel}>對齊</span>
