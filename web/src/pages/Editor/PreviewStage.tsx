@@ -336,6 +336,7 @@ export function PreviewStage({
               const isDraggingThis = interactive && dragging?.trackId === track.id && dragging?.itemId === item.id;
               const size = 170 * (item.scale / 100);
               const selected = isSelected(track.id, item.id);
+              const sticker = findSticker(item.assetId);
               return (
                 <div
                   key={item.id}
@@ -343,6 +344,7 @@ export function PreviewStage({
                     styles.stickerWrap,
                     staticItem ? styles.locked : "",
                     isDraggingThis ? styles.dragging : "",
+                    selected ? styles.selected : "",
                   ]
                     .filter(Boolean)
                     .join(" ")}
@@ -351,15 +353,15 @@ export function PreviewStage({
                   onPointerMove={onDragMove}
                   onPointerUp={onDragEnd}
                 >
-                  {findSticker(item.assetId)?.imageUrl ? (
+                  {sticker?.imageUrl ? (
                     <img
                       className={styles.stickerImg}
-                      src={findSticker(item.assetId)!.imageUrl}
-                      alt={findSticker(item.assetId)?.name ?? item.assetId}
+                      src={sticker.imageUrl}
+                      alt={sticker.name ?? item.assetId}
                       draggable={false}
                     />
                   ) : (
-                    <AssetThumb label={findSticker(item.assetId)?.name ?? item.assetId} selected={selected} />
+                    <AssetThumb label={sticker?.name ?? item.assetId} selected={selected} />
                   )}
                 </div>
               );
