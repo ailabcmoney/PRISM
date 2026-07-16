@@ -57,3 +57,19 @@ def test_avatar_404_before_upload(api):
     client, repo, _ = api
     repo.upsert_streamer("1200115", "黃韋綸")
     assert client.get("/api/streamers/1200115/avatar").status_code == 404
+
+
+def test_avatar_redirects_to_cdn_path_on_s3(api, monkeypatch):
+    client, repo, _ = api
+    repo.upsert_streamer("1200115", "黃韋綸")
+    client.post(
+        "/api/streamers/1200115/avatar",
+        files={"image": ("a.jpg", b"\xff\xd8\xff\xd9", "image/jpeg")},
+    )
+    # 模擬 S3 模式：presigned_url 有值 → 307 到同網域 CDN 路徑，不再轉 presigned URL
+    monkeypatch.setattr(
+        client.app.state.storage, "presigned_url", lambda key, expires=3600: f"https://s3/{key}"
+    )
+    r = client.get("/api/streamers/1200115/avatar", follow_redirects=False)
+    assert r.status_code == 307
+    assert r.headers["location"] == "/avatars/1200115.jpg"

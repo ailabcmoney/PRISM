@@ -17,6 +17,7 @@ from backend.render.fancytext import FancyRenderer, make_fancy_renderer
 from backend.render.filtergraph import FancyTitleInput, StickerInput, build_style_filtergraph
 from backend.render.models import RenderResult
 from backend.render.probe import probe_dimensions
+from backend.render.proc import nice_cmd
 from backend.render.subtitles_ass import build_ass_text
 
 
@@ -98,7 +99,7 @@ def compile_clip(
             *V_ARGS, "-movflags", "+faststart", str(out_path)]
 
     try:
-        subprocess.run(cmd, check=True, capture_output=True)
+        subprocess.run(nice_cmd(cmd), check=True, capture_output=True)
     except subprocess.CalledProcessError as exc:
         # Pass 2 失敗 → 退回 Pass 1 的 master（demo 永遠有片可播，設計 §9）
         stderr = exc.stderr.decode("utf-8", "replace")[-500:] if exc.stderr else ""

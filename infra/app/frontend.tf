@@ -144,6 +144,26 @@ resource "aws_cloudfront_distribution" "app" {
     cache_policy_id        = local.cache_optimized
   }
 
+  # 頭像/縮圖：原本走「/api 307 → S3 presigned」，每張圖付 LB+presign+S3 TLS ~2s 且零快取。
+  # 改走同網域 CDN 路徑。頭像幾乎不變 → cache_optimized；
+  # poster 會被同 key 覆寫（重 render / 重 process）→ 60s 短快取換新鮮度。
+  ordered_cache_behavior {
+    path_pattern           = "/avatars/*"
+    target_origin_id       = local.data_origin_id
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+    cache_policy_id        = local.cache_optimized
+  }
+  ordered_cache_behavior {
+    path_pattern           = "/posters/*"
+    target_origin_id       = local.data_origin_id
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+    cache_policy_id        = aws_cloudfront_cache_policy.short_ttl.id
+  }
+
   # NOTE: no /assets/* behavior — Vite emits the SPA's own JS/CSS under /assets/,
   # so that path MUST fall through to the default behavior (S3 site bucket).
   # Backend media (thumbnails) is served under /api/assets/* instead — cached above.
@@ -173,8 +193,8 @@ resource "aws_s3_bucket_policy" "site" {
   })
 }
 
-# Data bucket 只開 renders/* 與 sessions/*/source.mp4 給 CloudFront。
-# 同前綴下的 transcript.json / log.csv 與 posters/* 不經 CDN 曝露。
+# Data bucket 只開 renders/*、sessions/*/source.mp4、avatars/*、posters/* 給 CloudFront。
+# sessions/ 前綴下的 transcript.json / log.csv 不經 CDN 曝露。
 resource "aws_s3_bucket_policy" "data" {
   bucket = aws_s3_bucket.data.id
   policy = jsonencode({
@@ -186,10 +206,35 @@ resource "aws_s3_bucket_policy" "data" {
       Resource = [
         "${aws_s3_bucket.data.arn}/renders/*",
         "${aws_s3_bucket.data.arn}/sessions/*/source.mp4",
+        "${aws_s3_bucket.data.arn}/avatars/*",
+        "${aws_s3_bucket.data.arn}/posters/*",
       ]
       Condition = { StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.app.arn } }
     }]
   })
+}
+
+# 會被同 key 覆寫的資產（posters）：60s 短快取——夠擋住入口頁的重複請求，
+# 又不會讓重 render 後的縮圖停在舊圖太久。
+resource "aws_cloudfront_cache_policy" "short_ttl" {
+  name        = "prism-short-ttl-60s"
+  comment     = "mutable-by-overwrite assets (posters)"
+  min_ttl     = 0
+  default_ttl = 60
+  max_ttl     = 60
+  parameters_in_cache_key_and_forwarded_to_origin {
+    cookies_config {
+      cookie_behavior = "none"
+    }
+    headers_config {
+      header_behavior = "none"
+    }
+    query_strings_config {
+      query_string_behavior = "none"
+    }
+    enable_accept_encoding_gzip   = true
+    enable_accept_encoding_brotli = true
+  }
 }
 
 # SPA 路由改寫：無副檔名的路徑（/editor/…、/export/…）一律回 index.html，

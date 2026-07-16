@@ -193,3 +193,17 @@ def test_session_poster_404_before_generated(api, create_session):
 def test_session_poster_404_unknown_session(api):
     client, *_ = api
     assert client.get("/api/sessions/nope/poster").status_code == 404
+
+
+def test_session_poster_redirects_to_cdn_path_on_s3(api, create_session, tmp_path, monkeypatch):
+    client, *_ = api
+    sid = create_session(client, with_log=False).json()["sessionId"]
+    jpg = tmp_path / "p.jpg"
+    jpg.write_bytes(b"\xff\xd8\xff\xd9")
+    client.app.state.storage.put(f"posters/{sid}.jpg", jpg)
+    monkeypatch.setattr(
+        client.app.state.storage, "presigned_url", lambda key, expires=3600: f"https://s3/{key}"
+    )
+    r = client.get(f"/api/sessions/{sid}/poster", follow_redirects=False)
+    assert r.status_code == 307
+    assert r.headers["location"] == f"/posters/{sid}.jpg"

@@ -148,3 +148,18 @@ def test_video_falls_back_to_flat_key(api, create_session, tmp_path):
     client.app.state.storage.put("renders/c1.mp4", old)
     r = client.get("/api/clips/c1/video")
     assert r.status_code == 200 and r.content == b"OLD"
+
+
+def test_clip_poster_redirects_to_cdn_path_on_s3(api, create_session, tmp_path, monkeypatch):
+    client, repo, _ = api
+    sid = create_session(client, with_log=False).json()["sessionId"]
+    repo.save_clip("c1", sid, '{"id":"c1"}')
+    jpg = tmp_path / "p.jpg"
+    jpg.write_bytes(b"\xff\xd8\xff\xd9")
+    client.app.state.storage.put("posters/c1.jpg", jpg)
+    monkeypatch.setattr(
+        client.app.state.storage, "presigned_url", lambda key, expires=3600: f"https://s3/{key}"
+    )
+    r = client.get("/api/clips/c1/poster", follow_redirects=False)
+    assert r.status_code == 307
+    assert r.headers["location"] == "/posters/c1.jpg"
