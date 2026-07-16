@@ -118,12 +118,15 @@ def build_style_filtergraph(
     for idx, si in enumerate(sticker_inputs, start=1):
         item = si.item
         st_lbl, out = nxt(), nxt()
-        s = item.scale / 100.0
+        # Match the editor preview's sticker box (PreviewStage: 170px design-space width at
+        # scale 100) rather than the PNG's native size — Twemoji is 72px, which would render
+        # at ~42% of the previewed size otherwise. Canvas and design space are both 1080 wide.
+        w = max(1, round(170 * item.scale / 100))
         # x/y 是 0..100% 的中心點；overlay 錨點換算成左上角
         xexpr = f"{CANVAS_W}*{item.x / 100:.4f}-w/2"
         yexpr = f"{CANVAS_H}*{item.y / 100:.4f}-h/2"
         fc.append(
-            f"[{idx}:v]scale=trunc(iw*{s:.3f}):-1[{st_lbl}];"
+            f"[{idx}:v]scale={w}:-1[{st_lbl}];"
             f"[{cur}][{st_lbl}]overlay=x={xexpr}:y={yexpr}:eof_action=repeat"
             f":enable='between(t,{item.start},{item.end})'[{out}]"
         )

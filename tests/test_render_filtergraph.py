@@ -72,6 +72,15 @@ def test_sticker_becomes_an_overlay_input():
     assert "overlay=" in fc
     assert "eof_action=repeat" in fc
     assert "enable='between(t,1.0,3.0)'" in fc
+    assert "scale=170:-1" in fc  # 170px design-space width at scale 100 → matches PreviewStage
+
+
+def test_sticker_width_tracks_scale():
+    item = StickerItem(id="st", kind="sticker", start=1.0, end=3.0, asset_id="laugh_tears",
+                       x=50.0, y=40.0, scale=50.0)
+    clip = _clip([Track(id="st", kind="sticker", items=[item])])
+    fc, *_ = _fc(clip, stickers=[StickerInput(item=item, path=Path("laugh.png"))])
+    assert "scale=85:-1" in fc  # 170 * 50/100
 
 
 def test_subtitles_are_burned_when_ass_present():
