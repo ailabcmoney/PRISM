@@ -223,7 +223,7 @@
 .stylePreview { min-height: 44px; display: grid; place-items: center; border-radius: 9px; background: var(--input-bg); border: 1px solid var(--border-control); font-size: 20px; padding: 8px; }
 
 .quickRow { display: flex; gap: 8px; }
-.quickBtn { width: 40px; height: 34px; border-radius: 8px; background: var(--input-bg); color: var(--text); border: 1px solid var(--border-control); font-size: 15px; cursor: pointer; }
+.quickBtn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 34px; border-radius: 8px; background: var(--input-bg); color: var(--text); border: 1px solid var(--border-control); font-size: 15px; cursor: pointer; }
 .quickBtn:hover { border-color: var(--accent-45); }
 .quickBtn.on { border-color: var(--accent); background: var(--accent-18); color: var(--accent); }
 
