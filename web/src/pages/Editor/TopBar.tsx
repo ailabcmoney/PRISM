@@ -19,7 +19,7 @@ export function TopBar({ clipTitle, sessionId, clipId }: Props) {
       <div className={styles.title}>編輯影片 · {clipTitle}</div>
       <div className={styles.actions}>
         <button type="button" className={styles.primary} onClick={() => navigate(`/export/${sessionId}/${clipId}`)}>
-          完成 · 輸出 9:16 ›
+          編輯完成 · 發布 ›
         </button>
       </div>
     </header>

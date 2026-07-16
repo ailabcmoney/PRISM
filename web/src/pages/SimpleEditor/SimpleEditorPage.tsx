@@ -53,7 +53,7 @@ function SimpleEditorView({ sessionId, clipId }: { sessionId: string; clipId: st
         </button>
         <div className={styles.title}>簡易編輯 · {e.clip.title}</div>
         <button type="button" className={styles.export} onClick={() => navigate(`/export/${sessionId}/${clipId}`)}>
-          完成 · 輸出 9:16 ›
+          編輯完成 · 發布 ›
         </button>
       </header>
 
