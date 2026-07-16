@@ -7,6 +7,30 @@
       "tags": [],
       "desc": "jf open粉圓（字幕＋花字）",
       "source": "justfont (OFL 1.1)"
-    }
+    },
+    { "id": "laugh_tears", "kind": "sticker", "file": "stickers/laugh_tears.png", "tags": [], "desc": "笑哭", "source": "Twemoji CC BY 4.0" },
+    { "id": "heart", "kind": "sticker", "file": "stickers/heart.png", "tags": [], "desc": "愛心", "source": "Twemoji CC BY 4.0" },
+    { "id": "sob", "kind": "sticker", "file": "stickers/sob.png", "tags": [], "desc": "大哭", "source": "Twemoji CC BY 4.0" },
+    { "id": "scream", "kind": "sticker", "file": "stickers/scream.png", "tags": [], "desc": "尖叫", "source": "Twemoji CC BY 4.0" },
+    { "id": "star_struck", "kind": "sticker", "file": "stickers/star_struck.png", "tags": [], "desc": "星星眼", "source": "Twemoji CC BY 4.0" },
+    { "id": "thinking", "kind": "sticker", "file": "stickers/thinking.png", "tags": [], "desc": "思考", "source": "Twemoji CC BY 4.0" },
+    { "id": "rocket", "kind": "sticker", "file": "stickers/rocket.png", "tags": [], "desc": "火箭", "source": "Twemoji CC BY 4.0" },
+    { "id": "party", "kind": "sticker", "file": "stickers/party.png", "tags": [], "desc": "慶祝", "source": "Twemoji CC BY 4.0" },
+    { "id": "clap", "kind": "sticker", "file": "stickers/clap.png", "tags": [], "desc": "拍手", "source": "Twemoji CC BY 4.0" },
+    { "id": "fire", "kind": "sticker", "file": "stickers/fire.png", "tags": [], "desc": "火", "source": "Twemoji CC BY 4.0" },
+    { "id": "sparkles", "kind": "sticker", "file": "stickers/sparkles.png", "tags": [], "desc": "閃亮", "source": "Twemoji CC BY 4.0" },
+    { "id": "muscle", "kind": "sticker", "file": "stickers/muscle.png", "tags": [], "desc": "肌肉", "source": "Twemoji CC BY 4.0" },
+    { "id": "heart_eyes", "kind": "sticker", "file": "stickers/heart_eyes.png", "tags": [], "desc": "愛心眼", "source": "Twemoji CC BY 4.0" },
+    { "id": "thumbs_up", "kind": "sticker", "file": "stickers/thumbs_up.png", "tags": [], "desc": "讚", "source": "Twemoji CC BY 4.0" },
+    { "id": "gift", "kind": "sticker", "file": "stickers/gift.png", "tags": [], "desc": "禮物", "source": "Twemoji CC BY 4.0" },
+    { "id": "gem", "kind": "sticker", "file": "stickers/gem.png", "tags": [], "desc": "寶石", "source": "Twemoji CC BY 4.0" },
+    { "id": "crown", "kind": "sticker", "file": "stickers/crown.png", "tags": [], "desc": "皇冠", "source": "Twemoji CC BY 4.0" },
+    { "id": "money", "kind": "sticker", "file": "stickers/money.png", "tags": [], "desc": "鈔票", "source": "Twemoji CC BY 4.0" },
+    { "id": "hundred", "kind": "sticker", "file": "stickers/hundred.png", "tags": [], "desc": "滿分", "source": "Twemoji CC BY 4.0" },
+    { "id": "star", "kind": "sticker", "file": "stickers/star.png", "tags": [], "desc": "星星", "source": "Twemoji CC BY 4.0" },
+    { "id": "point_right", "kind": "sticker", "file": "stickers/point_right.png", "tags": [], "desc": "指向右", "source": "Twemoji CC BY 4.0" },
+    { "id": "point_down", "kind": "sticker", "file": "stickers/point_down.png", "tags": [], "desc": "指向下", "source": "Twemoji CC BY 4.0" },
+    { "id": "exclamation", "kind": "sticker", "file": "stickers/exclamation.png", "tags": [], "desc": "驚嘆號", "source": "Twemoji CC BY 4.0" },
+    { "id": "question", "kind": "sticker", "file": "stickers/question.png", "tags": [], "desc": "問號", "source": "Twemoji CC BY 4.0" }
   ]
 }

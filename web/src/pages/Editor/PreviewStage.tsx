@@ -351,7 +351,16 @@ export function PreviewStage({
                   onPointerMove={onDragMove}
                   onPointerUp={onDragEnd}
                 >
-                  <AssetThumb label={findSticker(item.assetId)?.name ?? item.assetId} selected={selected} />
+                  {findSticker(item.assetId)?.imageUrl ? (
+                    <img
+                      className={styles.stickerImg}
+                      src={findSticker(item.assetId)!.imageUrl}
+                      alt={findSticker(item.assetId)?.name ?? item.assetId}
+                      draggable={false}
+                    />
+                  ) : (
+                    <AssetThumb label={findSticker(item.assetId)?.name ?? item.assetId} selected={selected} />
+                  )}
                 </div>
               );
             })}
