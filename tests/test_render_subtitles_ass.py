@@ -46,6 +46,30 @@ def test_stroke_overrides_outline_only_when_set(tmp_path):
     assert "\\bord" not in build_ass_text([plain], tmp_path / "p.ass")[0].read_text(encoding="utf-8")
 
 
+def test_font_size_and_scale_fold_into_fs(tmp_path):
+    # 前端對整塊做 transform: scale → 折進 \fs：fontSize 100 * scale 150% = 150
+    item = _sub("a", 0.0, 2.0, "大字", style=TextStyle(font_size=100, scale=150.0))
+    body = build_ass_text([item], tmp_path / "s.ass")[0].read_text(encoding="utf-8")
+    assert "\\fs150" in body
+
+
+def test_weight_style_toggles_are_emitted(tmp_path):
+    on = _sub("a", 0.0, 2.0, "強調", style=TextStyle(bold=True, italic=True, strikethrough=True))
+    body_on = build_ass_text([on], tmp_path / "on.ass")[0].read_text(encoding="utf-8")
+    assert "\\b1" in body_on and "\\i1" in body_on and "\\s1" in body_on
+    # 預設（bold/italic/strikethrough 皆 False）→ 明確關掉，不吃 Style 的永遠粗體
+    off = _sub("b", 0.0, 2.0, "一般")
+    body_off = build_ass_text([off], tmp_path / "off.ass")[0].read_text(encoding="utf-8")
+    assert "\\b0" in body_off and "\\i0" in body_off and "\\s0" in body_off
+
+
+def test_shadow_toggle_off_disables_shadow(tmp_path):
+    off = _sub("a", 0.0, 2.0, "無影", style=TextStyle(shadow=False))
+    assert "\\shad0" in build_ass_text([off], tmp_path / "off.ass")[0].read_text(encoding="utf-8")
+    on = _sub("b", 0.0, 2.0, "有影", style=TextStyle(shadow=True))
+    assert "\\shad0" not in build_ass_text([on], tmp_path / "on.ass")[0].read_text(encoding="utf-8")
+
+
 def test_control_chars_are_escaped(tmp_path):
     item = _sub("a", 0.0, 2.0, "大{括號}與\\反斜線")
     path, _ = build_ass_text([item], tmp_path / "s.ass")

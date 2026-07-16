@@ -18,7 +18,6 @@ PLAY_W, PLAY_H = 1080, 1920
 FONT = "jf-openhuninn-2.1"
 
 SAFE_MARGIN_FRAC = 0.06
-SUB_FONT_PX, TITLE_FONT_PX = 60, 84
 
 
 def _budget(font_px: int) -> float:
@@ -127,13 +126,22 @@ def build_ass_text(items: list[TextItem], out_path: Path) -> tuple[Path | None, 
             )
         x = round(PLAY_W * item.x / 100)
         y = round(PLAY_H * item.y / 100)
-        font_px = SUB_FONT_PX if style == "Sub" else TITLE_FONT_PX
+        # Effective size folds fontSize with the scale multiplier (前端是對整塊做
+        # transform: scale)；用同一個值算斷行，成品行寬才跟預覽一致。
+        font_px = max(1, round(item.style.font_size * item.style.scale / 100))
         breaks = _wrap_breaks(item.text, _budget(font_px))
-        # Honour the item's own fill colour (前端「顏色」控制項寫入 style.color) as the base;
-        # only override the outline when the item sets a stroke, otherwise keep the Style's
-        # default outline so unstyled subtitles stay readable over bright video.
+        # Mirror the editor preview per item: size, weight/italic/strikethrough, shadow toggle,
+        # fill colour (前端「顏色」控制項寫入 style.color) as the base, and — only when the item
+        # sets a stroke — the outline; otherwise keep the Style's default outline so unstyled
+        # subtitles stay readable over bright video.
         base_color = hex_to_ass_color(item.style.color)
-        overrides = f"\\pos({x},{y})\\fad(80,80)"
+        overrides = (
+            f"\\pos({x},{y})\\fad(80,80)\\fs{font_px}"
+            f"\\b{1 if item.style.bold else 0}\\i{1 if item.style.italic else 0}"
+            f"\\s{1 if item.style.strikethrough else 0}"
+        )
+        if not item.style.shadow:
+            overrides += "\\shad0"
         if item.style.stroke_width > 0:
             overrides += f"\\3c{hex_to_ass_color(item.style.stroke_color)}\\bord{item.style.stroke_width}"
         body = f"{{{overrides}}}" + _render_runs(item.text, item.spans, breaks, base_color)
