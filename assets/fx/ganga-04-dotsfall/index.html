@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* FAMILY (ganga 尷尬冷場): 灰藍低飽和, 安靜, 緩慢, 留白, 無爆點, 冷.
+           muted slate-blue, drained of colour, deadpan. */
+        --c-slate: #c7ced6; /* main type: cool pale slate */
+        --c-slate-hi: #e6ebf0; /* highlight edge */
+        --c-slate-deep: #6f7d8c; /* deep cool contour */
+        --c-ink: #232a33; /* cold ink stroke (not pure black) */
+        --c-dot: #9aa7b4; /* the falling period「。」marks */
+        --c-dot-deep: #7c8b99; /* piled dots, a touch deeper */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #ganga-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- cold vignette 冷場抽暗: gentle blue-gray edge darkening ----------
+         Semi-transparent, cool-tinted — chills the frame without an opaque backdrop.
+         Sets the 尷尬冷場 mood: quiet, drained of colour toward the edges. */
+      #ganga-chill {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 80% 70% at 50% 46%,
+          rgba(40, 52, 66, 0) 44%,
+          rgba(40, 52, 66, 0.2) 80%,
+          rgba(30, 40, 52, 0.38) 100%
+        );
+      }
+
+      /* ---------- DECORATION (ganga own): 句點雨 field of falling「。」marks ----------
+         This effect's OWN decoration = the rain itself, plus a cold "sediment line"
+         at the bottom where the dots pile up. NO sunburst, NO 集中線, NO gold.
+         The rain layer holds every falling period; each 「。」is a muted slate glyph.
+         The floor line is where the silence settles — a faint cool horizon. */
+      #ganga-rain {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 2;
+      }
+      /* one falling period「。」— a real full-width CJK period, cold and small.
+         Absolutely placed; the timeline drives its y-fall + fade. Seek-safe:
+         start state is set via fromTo so scrubbing is deterministic. */
+      #ganga-rain .drop {
+        position: absolute;
+        top: -80px;
+        font-family: "Noto Sans TC", sans-serif;
+        font-weight: 900;
+        color: var(--c-dot);
+        line-height: 1;
+        text-shadow: 0 2px 6px rgba(30, 40, 52, 0.35);
+        will-change: transform, opacity;
+      }
+      /* the piled dots resting at the bottom read a hair deeper + settled */
+      #ganga-rain .drop.pile {
+        color: var(--c-dot-deep);
+      }
+
+      /* the cold sediment horizon: a faint slate line the dots pile onto.
+         A thin cool rule, low-opacity, drawn in CSS — the floor of the dead air. */
+      #ganga-floor {
+        position: absolute;
+        left: 50%;
+        bottom: 132px;
+        transform: translateX(-50%);
+        width: 1520px;
+        height: 3px;
+        z-index: 1;
+        background: linear-gradient(
+          90deg,
+          rgba(154, 167, 180, 0) 0%,
+          rgba(154, 167, 180, 0.34) 22%,
+          rgba(154, 167, 180, 0.34) 78%,
+          rgba(154, 167, 180, 0) 100%
+        );
+        box-shadow: 0 6px 22px rgba(30, 40, 52, 0.18);
+      }
+
+      #ganga-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 100px 160px;
+        z-index: 3;
+      }
+
+      /* ---------- main text: cool pale slate, thin cold contour, no glow ----------
+         Ultra-bold CJK, strong stroke for readability, but recoloured to the family
+         palette — muted slate, cold ink stroke, NOT yellow. It does not slam or pop;
+         it just fades faintly into being under the drizzle of periods. */
+      #ganga-text {
+        font-weight: 900;
+        line-height: 1.14;
+        white-space: nowrap;
+        font-size: 176px;
+        letter-spacing: 0.02em;
+        text-align: center;
+        color: var(--c-slate);
+        -webkit-text-stroke: 9px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow:
+          0 4px 0 var(--c-slate-deep),
+          0 14px 30px rgba(30, 40, 52, 0.42);
+        will-change: opacity, filter;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ganga-04-dotsfall"
+      data-start="0"
+      data-duration="3.2"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 尷尬冷場「句點滿天」浮字 · transparent (no backdrop clip) -->
+      <div
+        id="ganga"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3.2"
+        data-track-index="1"
+      >
+        <div id="ganga-wrap">
+          <div
+            id="ganga-chill"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="ganga-floor"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <!-- 句點雨 rain layer: drops are injected + animated by the timeline -->
+          <div
+            id="ganga-rain"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="ganga-content">
+            <div id="ganga-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ganga-04-dotsfall — 尷尬冷場「句點滿天」single-scene overlay (3.2s @30fps)
+      // FAMILY (ganga 尷尬冷場): 灰藍低飽和, 安靜, 緩慢, 留白, 無爆點, 冷.
+      //   Muted slate-blue, Noto Sans TC ultra-bold but drained of colour, cold
+      //   vignette, deadpan pacing — the humour is the SILENCE, not a punch.
+      // MOTION = dotsfall (句點滿天): countless full-width periods「。」drizzle down
+      //   from above at a slow, cold, unhurried cadence and PILE UP along a faint
+      //   sediment line near the bottom — the accumulating weight of「。。。」dead
+      //   air. Meanwhile the main text just fades FAINTLY into being underneath,
+      //   no slam, no bounce, no flash. The frame slowly fills with periods while
+      //   nothing is said. Never accelerates, never pops. The joke is the drizzle.
+      // DECORATION: 句點雨 + cold sediment horizon — the rain of「。」marks and the
+      //   faint slate floor line they settle onto, drawn in CSS. NO sunburst, NO
+      //   集中線, NO gold. Its own quiet, cold identity.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random — a seeded PRNG produces fixed
+      //   per-drop positions/timings; the DOM is rebuilt identically every run.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- seeded deterministic PRNG (mulberry32) — replaces Math.random ----
+      //   Fixed seed => identical drop layout on every load / seek. No Date.now.
+      function makeRng(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const rng = makeRng(0x5eed04); // seed keyed to "04"
+
+      const rainHost = document.getElementById("ganga-rain");
+      const STAGE_W = 1920;
+      const FLOOR_Y = 1080 - 132; // matches #ganga-floor bottom:132px
+      const PILE_COLS = 34; // how many horizontal slots the pile can rest in
+      const pileCount = new Array(PILE_COLS).fill(0); // how many dots stacked per slot
+
+      // ---- 句點滿天: build a field of falling「。」marks (deterministic) ----------
+      //   Two roles:
+      //   (a) PILE drops — fall to the sediment line and STACK, so the「。」visibly
+      //       accumulate along the bottom (the point of the effect).
+      //   (b) DRIZZLE drops — drift the full height and fade out, keeping the air
+      //       full of periods without over-stacking. Cold, slow, unhurried.
+      const TOTAL = 46;
+      const PILE_DROPS = 30; // most drops pile up — the「。」collect visibly
+      const clipEnd = 3.2;
+
+      for (let i = 0; i < TOTAL; i++) {
+        const isPile = i < PILE_DROPS;
+        const el = document.createElement("span");
+        el.className = "drop" + (isPile ? " pile" : "");
+        el.textContent = "。"; // full-width CJK period — the awkward period mark
+        // cold, small type — periods are little, this is a drizzle not a downpour
+        const size = 30 + Math.round(rng() * 30); // 30–60px
+        el.style.fontSize = size + "px";
+        rainHost.appendChild(el);
+
+        // deterministic start x. Pile drops target a specific settle column so the
+        // stack reads as an even, cold sediment of periods along the floor line.
+        let startX, settleX, settleY;
+        if (isPile) {
+          const col = i % PILE_COLS;
+          const colW = 1520 / PILE_COLS; // pile spans the floor-line width
+          const baseX = (STAGE_W - 1520) / 2 + col * colW + colW / 2;
+          // small deterministic horizontal jitter so the pile isn't a rigid grid
+          settleX = baseX + (rng() - 0.5) * colW * 0.6;
+          startX = settleX + (rng() - 0.5) * 90; // drift in from near-above
+          const stack = pileCount[col]++;
+          settleY = FLOOR_Y - stack * (size * 0.5) - size * 0.2; // stack upward
+        } else {
+          startX = 120 + rng() * (STAGE_W - 240);
+          settleX = startX + (rng() - 0.5) * 60;
+          settleY = FLOOR_Y + 40 + rng() * 60; // drizzle past the floor and fade
+        }
+
+        gsap.set(el, { left: startX + "px", x: 0, autoAlpha: 0 });
+
+        // stagger the whole rain across most of the clip so periods keep coming —
+        //   the frame slowly FILLS. Deterministic launch times (no randomness gate).
+        const launch = 0.18 + (i / TOTAL) * 2.35 + rng() * 0.18;
+        const fallDur = isPile
+          ? 0.9 + rng() * 0.5 // pile drops fall at a slow cold pace
+          : 1.1 + rng() * 0.6; // drizzle drifts a touch slower
+
+        // FALL: y from -80(top, via start style) down to the settle point.
+        //   power1.in => gentle gravity, no bounce (cold, weighted, deadpan).
+        tl.fromTo(
+          el,
+          { autoAlpha: 0, y: 0, rotation: (rng() - 0.5) * 10 },
+          {
+            autoAlpha: isPile ? 0.92 : 0.7,
+            y: settleY + 80, // +80 cancels the top:-80px start offset
+            x: settleX - startX,
+            rotation: 0,
+            duration: fallDur,
+            ease: "power1.in",
+          },
+          launch
+        );
+
+        if (isPile) {
+          // tiny cold SEAT on landing — a hair of settle, NO bounce (deadpan).
+          tl.to(
+            el,
+            { y: settleY + 80 + size * 0.06, duration: 0.12, ease: "power2.out" },
+            launch + fallDur
+          );
+          // piled periods just sit there in the silence — hold to the end.
+        } else {
+          // drizzle drops fade back out as they pass the floor — keep air full,
+          //   never clutter. Fade completes before clip end (seek-safe).
+          tl.to(
+            el,
+            { autoAlpha: 0, duration: 0.5, ease: "power1.out" },
+            Math.min(launch + fallDur * 0.7, clipEnd - 0.35)
+          );
+        }
+      }
+
+      // ---- cold vignette 冷場抽暗: slow, gentle cool darken-in (chilly mood) ----
+      tl.fromTo(
+        "#ganga-chill",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 1.2, ease: "power1.out" },
+        0.0
+      );
+
+      // ---- the sediment horizon fades in quietly before the pile builds ----
+      tl.fromTo(
+        "#ganga-floor",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.9, ease: "power1.out" },
+        0.15
+      );
+
+      // ---- MAIN TEXT: fades FAINTLY into being under the drizzle. No slam, no
+      //   scale-pop, no flash — it just quietly surfaces, cold and drained, as the
+      //   periods rain down over it. A whisper of brightness lift as it settles,
+      //   then it holds still. Ends static (seek-safe autoAlpha reveal). ----
+      tl.fromTo(
+        "#ganga-text",
+        { autoAlpha: 0, filter: "brightness(1.25)" },
+        { autoAlpha: 1, filter: "brightness(1)", duration: 1.5, ease: "power1.out" },
+        0.55
+      );
+      // a resigned settle on the whole text (y 0 -> 4) — the quiet "…okay then."
+      tl.fromTo(
+        "#ganga-text",
+        { y: -6 },
+        { y: 4, duration: 1.6, ease: "sine.inOut" },
+        0.7
+      );
+
+      // ---------- register ----------
+      window.__timelines["ganga-04-dotsfall"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-cyan: #00e0ff;
+        --c-cyan-soft: #7ff0ff;
+        --c-white: #ffffff;
+        --c-purple: #2a0f4a;
+        --c-purple-glow: #7b3fe4;
+        --c-ink: #08131a;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #wave-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- ambient dark-purple mood glow (KTV vibe) ---------- */
+      #wave-ambient {
+        position: absolute;
+        left: 50%;
+        bottom: 40px;
+        width: 1600px;
+        height: 620px;
+        margin-left: -800px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse 50% 50% at 50% 60%,
+          rgba(123, 63, 228, 0.55) 0%,
+          rgba(42, 15, 74, 0.32) 45%,
+          rgba(42, 15, 74, 0) 72%
+        );
+        filter: blur(6px);
+      }
+
+      /* ---------- bottom caption band (字幕帶) ---------- */
+      #wave-band {
+        position: absolute;
+        left: 50%;
+        bottom: 150px;
+        width: 1500px;
+        height: 250px;
+        margin-left: -750px;
+        border-radius: 26px;
+        background: linear-gradient(
+          180deg,
+          rgba(10, 22, 34, 0.0) 0%,
+          rgba(10, 22, 34, 0.62) 22%,
+          rgba(10, 22, 34, 0.62) 78%,
+          rgba(10, 22, 34, 0.0) 100%
+        );
+        border-top: 3px solid rgba(0, 224, 255, 0.55);
+        border-bottom: 3px solid rgba(0, 224, 255, 0.55);
+        box-shadow:
+          0 0 40px rgba(0, 224, 255, 0.28),
+          inset 0 0 60px rgba(123, 63, 228, 0.18);
+      }
+
+      /* ---------- decorative sine ripple lines behind text ---------- */
+      #wave-ripples {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1760px;
+        height: 520px;
+        margin: -260px 0 0 -880px;
+        overflow: visible;
+      }
+      .ripple {
+        fill: none;
+        stroke-linecap: round;
+      }
+
+      /* ---------- main text: cyan/white KTV lyric caption ---------- */
+      #wave-content {
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+      }
+      #wave-text {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: center;
+        align-items: center;
+        font-weight: 900;
+        line-height: 1.05;
+        white-space: nowrap;
+        font-size: 176px;
+        letter-spacing: 2px;
+        will-change: transform;
+      }
+      /* each glyph rides its own phase of the wave */
+      .wave-ch {
+        display: inline-block;
+        position: relative;
+        color: var(--c-white);
+        -webkit-text-stroke: 10px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow:
+          0 0 26px rgba(0, 224, 255, 0.85),
+          0 0 52px rgba(0, 224, 255, 0.45),
+          0 8px 0 rgba(0, 118, 140, 0.9),
+          0 14px 26px rgba(8, 19, 26, 0.55);
+        will-change: transform;
+      }
+      /* spaces keep width but no decoration */
+      .wave-sp {
+        display: inline-block;
+        width: 0.42em;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ktv-03-wave"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene KTV 波浪字幕 · transparent background (no backdrop clip) -->
+      <div
+        id="wave"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="wave-wrap">
+          <div
+            id="wave-ambient"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="wave-band"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <svg
+            id="wave-ripples"
+            viewBox="0 0 1760 520"
+            preserveAspectRatio="none"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <path
+              class="ripple ripple-a"
+              d="M0,300 C220,220 440,380 660,300 C880,220 1100,380 1320,300 C1540,220 1650,340 1760,300"
+              stroke="rgba(0,224,255,0.55)"
+              stroke-width="6"
+            />
+            <path
+              class="ripple ripple-b"
+              d="M0,260 C220,340 440,180 660,260 C880,340 1100,180 1320,260 C1540,340 1650,200 1760,260"
+              stroke="rgba(123,63,228,0.5)"
+              stroke-width="5"
+            />
+          </svg>
+          <div id="wave-content">
+            <!-- __FX_TEXT__ is injected literally, then split into per-glyph spans -->
+            <div id="wave-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ktv-03-wave — 波浪 · KTV 唱歌字幕感 (3s @30fps)
+      // Whole sentence undulates in a sine wave; each glyph carries a
+      // per-character phase offset (逐字相位差) for a soft musical bob.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random.
+      // ============================================================
+
+      // ---- split literal __FX_TEXT__ into per-glyph spans (deterministic) ----
+      (function splitGlyphs() {
+        const host = document.getElementById("wave-text");
+        const raw = host.textContent;
+        host.textContent = "";
+        const chars = Array.from(raw);
+        for (let i = 0; i < chars.length; i++) {
+          const ch = chars[i];
+          if (ch === " ") {
+            const sp = document.createElement("span");
+            sp.className = "wave-sp";
+            host.appendChild(sp);
+            continue;
+          }
+          const span = document.createElement("span");
+          span.className = "wave-ch";
+          span.textContent = ch;
+          span.setAttribute("data-i", String(i));
+          host.appendChild(span);
+        }
+      })();
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      const glyphs = gsap.utils.toArray("#wave-text .wave-ch");
+      const N = Math.max(glyphs.length, 1);
+
+      // deterministic per-glyph phase offset: staggered along the sentence
+      const PHASE_STEP = 0.55; // radians of phase between neighbours
+      const AMP = 46; // wave amplitude (px)
+      const phase = glyphs.map((_, i) => i * PHASE_STEP);
+
+      // ---------- decoration: band + ambient + ripple reveal ----------
+      tl.fromTo(
+        ["#wave-band", "#wave-ambient"],
+        { autoAlpha: 0, y: 34 },
+        { autoAlpha: 1, y: 0, duration: 0.5, ease: "power2.out" },
+        0.0
+      );
+      tl.fromTo(
+        "#wave-ripples",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.5, ease: "power1.out" },
+        0.1
+      );
+
+      // ---------- entrance: glyphs rise into the wave, staggered ----------
+      // Each glyph fades in from below on its own beat, so the reveal itself
+      // sweeps left->right like a crest travelling across the line.
+      glyphs.forEach((g, i) => {
+        const t = 0.18 + i * 0.045;
+        tl.fromTo(
+          g,
+          { autoAlpha: 0, yPercent: 60, scale: 0.86 },
+          { autoAlpha: 1, yPercent: 0, scale: 1, duration: 0.42, ease: "back.out(1.7)" },
+          t
+        );
+      });
+
+      // ---------- sustained sine undulation (逐字相位差) ----------
+      // Drive a normalized progress 0->1 across the wave-motion window and map
+      // each glyph's y to a phase-shifted sine. Seek-safe: pure function of p.
+      const waveProxy = { p: 0 };
+      const CYCLES = 2.15; // how many full crests pass during the hold
+      function applyWave() {
+        const p = waveProxy.p;
+        for (let i = 0; i < glyphs.length; i++) {
+          const y = Math.sin(p * Math.PI * 2 * CYCLES + phase[i]) * AMP;
+          // gentle rotation coupled to wave slope for extra liveliness
+          const rot = Math.cos(p * Math.PI * 2 * CYCLES + phase[i]) * 4;
+          gsap.set(glyphs[i], { y: y, rotation: rot });
+        }
+      }
+      // ease-in the amplitude so undulation blooms after the entrance
+      tl.fromTo(
+        waveProxy,
+        { p: 0 },
+        { p: 1, duration: 2.0, ease: "none", onUpdate: applyWave },
+        0.55
+      );
+
+      // ---------- cyan glow breathing pulse on the whole line ----------
+      tl.fromTo(
+        "#wave-text",
+        { filter: "brightness(1)" },
+        {
+          filter: "brightness(1.35)",
+          duration: 0.6,
+          yoyo: true,
+          repeat: 2,
+          ease: "sine.inOut",
+        },
+        0.7
+      );
+
+      // ripple lines drift horizontally to sell flowing water/sound wave
+      tl.fromTo(
+        "#wave-ripples .ripple-a",
+        { attr: { transform: "translate(0,0)" } },
+        { attr: { transform: "translate(-90,0)" }, duration: 2.5, ease: "none" },
+        0.4
+      );
+      tl.fromTo(
+        "#wave-ripples .ripple-b",
+        { attr: { transform: "translate(0,0)" } },
+        { attr: { transform: "translate(70,0)" }, duration: 2.5, ease: "none" },
+        0.4
+      );
+
+      // ---------- settle: wave amplitude eases to rest, line centered ----------
+      // Blend the per-glyph y back toward 0 over the exit so it lands calm.
+      const settle = { k: 1 };
+      function applySettle() {
+        const p = 1; // hold end-phase reference
+        const k = settle.k;
+        for (let i = 0; i < glyphs.length; i++) {
+          const y = Math.sin(p * Math.PI * 2 * CYCLES + phase[i]) * AMP * k;
+          const rot = Math.cos(p * Math.PI * 2 * CYCLES + phase[i]) * 4 * k;
+          gsap.set(glyphs[i], { y: y, rotation: rot });
+        }
+      }
+      tl.to(settle, { k: 0, duration: 0.42, ease: "power2.out", onUpdate: applySettle }, 2.55);
+
+      // ---------- register ----------
+      window.__timelines["ktv-03-wave"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

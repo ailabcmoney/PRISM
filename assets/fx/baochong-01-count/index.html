@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-orange: #ff7a00;
+        --c-red: #ff2d1a;
+        --c-gold: #ffd23f;
+        --c-coin: #ffb800;
+        --c-white: #ffffff;
+        --c-ink: #1a0d00;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #combo-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #combo-content {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 80px 120px;
+      }
+
+      /* ---------- COMBO METER ring (counter UI, family orange/red/gold) ---------- */
+      #combo-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 940px;
+        height: 940px;
+        margin: -470px 0 0 -470px;
+        border-radius: 50%;
+        /* segmented gauge ticks — reads as a combo/score dial, NOT a sunburst */
+        background: repeating-conic-gradient(
+          from -90deg,
+          rgba(255, 122, 0, 0.9) 0deg 2.4deg,
+          rgba(255, 122, 0, 0) 2.4deg 12deg
+        );
+        -webkit-mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 0) 62%,
+          rgba(0, 0, 0, 1) 63%,
+          rgba(0, 0, 0, 1) 70%,
+          rgba(0, 0, 0, 0) 72%
+        );
+        mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 0) 62%,
+          rgba(0, 0, 0, 1) 63%,
+          rgba(0, 0, 0, 1) 70%,
+          rgba(0, 0, 0, 0) 72%
+        );
+      }
+
+      /* progress sweep — a bright arc that fills as the combo climbs */
+      #combo-arc {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 900px;
+        height: 900px;
+        margin: -450px 0 0 -450px;
+        border-radius: 50%;
+        background: conic-gradient(
+          from -90deg,
+          var(--c-gold) 0deg,
+          var(--c-orange) var(--arc, 30deg),
+          rgba(0, 0, 0, 0) var(--arc, 30deg)
+        );
+        -webkit-mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 0) 70%,
+          rgba(0, 0, 0, 1) 71%,
+          rgba(0, 0, 0, 1) 77%,
+          rgba(0, 0, 0, 0) 79%
+        );
+        mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 0) 70%,
+          rgba(0, 0, 0, 1) 71%,
+          rgba(0, 0, 0, 1) 77%,
+          rgba(0, 0, 0, 0) 79%
+        );
+        filter: drop-shadow(0 0 18px rgba(255, 122, 0, 0.7));
+      }
+
+      /* impact pulse rings that ping out on each combo jump */
+      .combo-ping {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 620px;
+        height: 620px;
+        margin: -310px 0 0 -310px;
+        border-radius: 50%;
+        border: 10px solid var(--c-gold);
+        opacity: 0;
+      }
+
+      /* ---------- COMBO number: giant ×N counter ---------- */
+      #combo-stack {
+        position: relative;
+        z-index: 5;
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        transform: rotate(-3deg);
+      }
+      #combo-x {
+        font-weight: 900;
+        font-size: 150px;
+        line-height: 1;
+        color: var(--c-gold);
+        -webkit-text-stroke: 8px var(--c-ink);
+        paint-order: stroke fill;
+        margin-right: 12px;
+        text-shadow: 10px 10px 0 var(--c-red);
+      }
+      #combo-num {
+        font-weight: 900;
+        font-size: 380px;
+        line-height: 0.9;
+        letter-spacing: -8px;
+        color: var(--c-orange);
+        -webkit-text-stroke: 16px var(--c-ink);
+        paint-order: stroke fill;
+        font-variant-numeric: tabular-nums;
+        text-shadow:
+          22px 0 0 var(--c-red),
+          -22px 0 0 var(--c-red),
+          0 22px 0 var(--c-red),
+          0 -22px 0 var(--c-red),
+          16px 16px 0 var(--c-red),
+          -16px 16px 0 var(--c-red),
+          16px -16px 0 var(--c-red),
+          -16px -16px 0 var(--c-red),
+          28px 32px 0 rgba(0, 0, 0, 0.5);
+        min-width: 480px;
+        text-align: center;
+      }
+
+      /* ---------- COMBO / caption label under the number ---------- */
+      #combo-label {
+        margin-top: 26px;
+        position: relative;
+        z-index: 5;
+        font-weight: 900;
+        font-size: 132px;
+        line-height: 1.05;
+        white-space: nowrap;
+        color: var(--c-white);
+        -webkit-text-stroke: 11px var(--c-ink);
+        paint-order: stroke fill;
+        transform: rotate(-3deg);
+        text-shadow:
+          0 0 0 var(--c-red),
+          14px 14px 0 var(--c-orange),
+          22px 24px 0 rgba(0, 0, 0, 0.45);
+      }
+      #combo-label .combo-tag {
+        color: var(--c-gold);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="baochong-01-count"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 連擊數字 · transparent background (no backdrop clip) -->
+      <div
+        id="combo"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="combo-wrap">
+          <div
+            id="combo-ring"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="combo-arc"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            class="combo-ping"
+            id="ping-1"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            class="combo-ping"
+            id="ping-2"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="combo-content">
+            <div id="combo-stack">
+              <span id="combo-x" data-layout-allow-occlusion="true">×</span>
+              <span id="combo-num" data-layout-allow-occlusion="true">1</span>
+            </div>
+            <div id="combo-label" data-layout-allow-occlusion="true">
+              <span class="combo-tag">COMBO</span> __FX_TEXT__
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // baochong-01-count — 連擊數字 (打賞暴衝家族) (3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random — precomputed combo steps.
+      // MOTION = count: 大 combo 數字 ×1→×99 快速跳增，
+      //          變色加速 + 每跳脈衝（COMBO 儀表 UI）。
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      const numEl = document.getElementById("combo-num");
+      const arcEl = document.getElementById("combo-arc");
+      const stackEl = document.getElementById("combo-stack");
+
+      // ---- Precomputed combo ladder: ×1 → ×99, accelerating (deterministic) ----
+      // Values chosen to feel like a runaway combo: slow start, snowballing finish.
+      const STEPS = [1, 2, 3, 5, 7, 9, 12, 15, 19, 24, 30, 37, 45, 54, 64, 75, 87, 99];
+      // Each step gets a start time; gaps shrink so the count visibly ACCELERATES.
+      // Ticking window: 0.30s .. 1.85s, then hold on 99.
+      const T0 = 0.3;
+      const T_END = 1.85;
+      const N = STEPS.length;
+      // ease-in spacing (t^1.7) so early jumps are wide, late jumps machine-gun fast
+      const times = [];
+      for (let i = 0; i < N; i++) {
+        const p = i / (N - 1);
+        times.push(T0 + (T_END - T0) * Math.pow(p, 1.7));
+      }
+
+      // Color ramp gold->orange->red as the combo heats up (varicolor acceleration)
+      function heatColor(p) {
+        // p 0..1 : gold (#ffd23f) -> orange (#ff7a00) -> red (#ff2d1a)
+        const gold = [255, 210, 63];
+        const orange = [255, 122, 0];
+        const red = [255, 45, 26];
+        let a, b, t;
+        if (p < 0.5) {
+          a = gold; b = orange; t = p / 0.5;
+        } else {
+          a = orange; b = red; t = (p - 0.5) / 0.5;
+        }
+        const c = a.map((v, i) => Math.round(v + (b[i] - v) * t));
+        return "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")";
+      }
+
+      // ---- Entrance: counter UI snaps in (dial + number) ----
+      tl.fromTo(
+        "#combo-ring",
+        { autoAlpha: 0, scale: 0.4, rotation: -40 },
+        { autoAlpha: 0.9, scale: 1, rotation: 0, duration: 0.3, ease: "back.out(1.7)", overwrite: "auto" },
+        0.06
+      );
+      tl.fromTo(
+        "#combo-arc",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.2 },
+        0.18
+      );
+      tl.fromTo(
+        "#combo-stack",
+        { autoAlpha: 0, scale: 2.6 },
+        { autoAlpha: 1, scale: 1, duration: 0.26, ease: "back.out(2.2)", overwrite: "auto" },
+        0.1
+      );
+      tl.fromTo(
+        "#combo-x",
+        { autoAlpha: 0, x: -60 },
+        { autoAlpha: 1, x: 0, duration: 0.24, ease: "back.out(2)" },
+        0.14
+      );
+
+      // ---- The COUNT itself:每跳 set number + color + arc + pulse ----
+      // Each step is a zero-duration set (the number swap) followed by a punch tween.
+      for (let i = 0; i < N; i++) {
+        const val = STEPS[i];
+        const p = i / (N - 1);
+        const at = times[i];
+
+        // swap displayed number + heat color (instant, on the jump)
+        tl.set(
+          numEl,
+          {
+            innerText: val,
+            color: heatColor(p),
+          },
+          at
+        );
+        // fill the progress arc proportionally (0..350deg)
+        tl.set(arcEl, { "--arc": (10 + p * 340).toFixed(1) + "deg" }, at);
+
+        // per-jump PULSE — scale punch on the number, sharper as it accelerates
+        const punch = 1.16 + p * 0.26; // later jumps punch harder
+        tl.to(
+          numEl,
+          {
+            keyframes: [
+              { scale: punch, duration: 0.045, ease: "power2.out" },
+              { scale: 1, duration: 0.08, ease: "power2.in" },
+            ],
+          },
+          at
+        );
+        // subtle counter-rotation jitter on the whole stack for kinetic energy
+        const jit = i % 2 === 0 ? 2.2 : -2.2;
+        tl.to(
+          stackEl,
+          {
+            keyframes: [
+              { rotation: -3 + jit, duration: 0.04, ease: "none" },
+              { rotation: -3, duration: 0.09, ease: "power1.out" },
+            ],
+          },
+          at
+        );
+      }
+
+      // ---- Impact ping rings fire on two milestone jumps (mid + final) ----
+      const midAt = times[Math.floor(N * 0.55)];
+      tl.fromTo(
+        "#ping-1",
+        { autoAlpha: 0.9, scale: 0.5 },
+        { autoAlpha: 0, scale: 1.7, duration: 0.5, ease: "power2.out" },
+        midAt
+      );
+      tl.fromTo(
+        "#ping-2",
+        { autoAlpha: 0.95, scale: 0.5 },
+        { autoAlpha: 0, scale: 2.1, duration: 0.6, ease: "power2.out" },
+        times[N - 1]
+      );
+
+      // ---- Label snaps in as the combo is already rolling ----
+      tl.fromTo(
+        "#combo-label",
+        { autoAlpha: 0, y: 60, scale: 0.7 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.8)" },
+        0.55
+      );
+
+      // ---- MAX combo landing on 99: full-frame shake + arc flare ----
+      const landAt = times[N - 1];
+      tl.to(
+        "#combo-wrap",
+        {
+          keyframes: [
+            { x: -22, y: 11, duration: 0.05 },
+            { x: 18, y: -9, duration: 0.05 },
+            { x: -13, y: 6, duration: 0.05 },
+            { x: 8, y: -4, duration: 0.05 },
+            { x: -4, y: 2, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        landAt
+      );
+      // brightness flare on the max number
+      tl.fromTo(
+        "#combo-num",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.4)", duration: 0.06, ease: "none", overwrite: "auto" },
+        landAt
+      );
+      tl.to("#combo-num", { filter: "brightness(1)", duration: 0.3, ease: "power1.out" }, landAt + 0.06);
+      // slow dial spin continues under the held MAX
+      tl.to("#combo-ring", { rotation: 18, duration: 1.0, ease: "none" }, landAt);
+
+      // ---- Hold on MAX: breathing pulse on the whole stack (ends at scale 1) ----
+      tl.to(
+        "#combo-stack",
+        { scale: 1.04, duration: 0.34, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        landAt + 0.2
+      );
+
+      // ---------- register ----------
+      window.__timelines["baochong-01-count"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,6 +1,7 @@
 """把 Clark 與 Anri 的素材複製進 assets/。
 
-素材不進 git（100 個模板目錄 + 圖檔），由這支腳本從上層的 hackathon 目錄重建。
+assets/ 已進 git，日常改素材直接改檔案、走一般 git 流程即可。
+這支腳本只在需要「從上游重新同步」時使用（會整棵覆蓋 assets/，蓋掉本地手改）。
 刻意不搬 BGM —— Kevin MacLeod 的曲目是 CC BY 4.0（非 CC0），對外發布需署名，
 本版不做 BGM。
 

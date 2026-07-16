@@ -1,0 +1,895 @@
+{
+  "version": 1,
+  "filters": [
+    {
+      "id": "color-01-vivid",
+      "family": "color",
+      "name": "鮮豔",
+      "vf": "eq=saturation=1.28:contrast=1.06:brightness=0.01",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-02-retro-film",
+      "family": "color",
+      "name": "復古膠片",
+      "vf": "curves=preset=vintage,eq=saturation=0.9,vignette=PI/5",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-03-cyber-neon",
+      "family": "color",
+      "name": "賽博霓虹",
+      "vf": "colorbalance=rs=-0.12:bs=0.22:gs=0.04,eq=saturation=1.42:contrast=1.15",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-04-jp-fresh",
+      "family": "color",
+      "name": "日系清新",
+      "vf": "eq=saturation=0.9:brightness=0.05:contrast=0.96,colorbalance=rs=0.05:bs=0.06",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-05-hk-rich",
+      "family": "color",
+      "name": "港片濃烈",
+      "vf": "eq=saturation=1.36:contrast=1.2,colorbalance=rs=0.09:bs=-0.06",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-06-bw-classic",
+      "family": "color",
+      "name": "純黑白",
+      "vf": "hue=s=0,eq=contrast=1.08",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-07-yellow-tv",
+      "family": "color",
+      "name": "泛黃老電視",
+      "vf": "colorbalance=rs=0.16:gs=0.09:bs=-0.16,eq=contrast=1.04:saturation=0.92",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-08-cine-contrast",
+      "family": "color",
+      "name": "高對比電影",
+      "vf": "curves=preset=strong_contrast,eq=saturation=1.05",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-09-dreamy-pink",
+      "family": "color",
+      "name": "夢幻粉",
+      "vf": "colorbalance=rs=0.16:bs=0.1,eq=saturation=1.12:brightness=0.05,vignette=PI/6",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-10-cold-blue",
+      "family": "color",
+      "name": "冷調藍",
+      "vf": "colorbalance=rs=-0.16:bs=0.22,eq=saturation=0.95:contrast=1.05",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-11-warm-gold",
+      "family": "color",
+      "name": "暖調金",
+      "vf": "colorbalance=rs=0.16:bs=-0.16,eq=saturation=1.1:brightness=0.02",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-12-vhs",
+      "family": "color",
+      "name": "VHS 色偏",
+      "vf": "curves=preset=vintage,noise=alls=9:allf=t,eq=saturation=1.1",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-13-comic-pop",
+      "family": "color",
+      "name": "漫畫濃彩",
+      "vf": "eq=saturation=1.45:contrast=1.35",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-14-overexposed",
+      "family": "color",
+      "name": "過曝夢核",
+      "vf": "eq=brightness=0.13:contrast=0.88:saturation=1.16",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-15-teal-orange",
+      "family": "color",
+      "name": "青橙大片",
+      "vf": "colorbalance=rs=0.1:rm=0.05:bs=0.13:bm=-0.06,eq=contrast=1.08",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-16-dark-green",
+      "family": "color",
+      "name": "墨綠電影",
+      "vf": "colorbalance=gs=0.12:gm=0.05,eq=saturation=0.9:contrast=1.12",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-17-cross-process",
+      "family": "color",
+      "name": "交叉沖印",
+      "vf": "curves=preset=cross_process",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-18-negative",
+      "family": "color",
+      "name": "負片",
+      "vf": "negate",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-19-sepia",
+      "family": "color",
+      "name": "懷舊棕",
+      "vf": "colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-20-neon-night",
+      "family": "color",
+      "name": "霓虹夜城",
+      "vf": "colorbalance=bs=0.2:rs=0.06,eq=saturation=1.5:contrast=1.2:brightness=-0.03",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-21-faded-indie",
+      "family": "color",
+      "name": "低飽文青",
+      "vf": "eq=saturation=0.7:contrast=0.92,curves=preset=lighter",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-22-high-key",
+      "family": "color",
+      "name": "高調亮白",
+      "vf": "eq=brightness=0.1:contrast=0.9:saturation=1.05,curves=preset=lighter",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-23-low-key",
+      "family": "color",
+      "name": "低調暗黑",
+      "vf": "eq=brightness=-0.08:contrast=1.2:saturation=0.95,vignette=PI/4",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-24-bleach-bypass",
+      "family": "color",
+      "name": "漂白旁路",
+      "vf": "eq=saturation=0.55:contrast=1.25:brightness=0.03",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-25-moody-teal",
+      "family": "color",
+      "name": "陰鬱青",
+      "vf": "colorbalance=bs=0.16:gs=0.06:rs=-0.08,eq=saturation=0.88:contrast=1.1",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-26-sunset-warm",
+      "family": "color",
+      "name": "夕陽暖橘",
+      "vf": "colorbalance=rs=0.2:gs=0.05:bs=-0.14,eq=saturation=1.15:brightness=0.02",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-27-matrix-green",
+      "family": "color",
+      "name": "駭客綠",
+      "vf": "colorchannelmixer=0:0:0:0:0.4:1:0.3:0:0:0:0:0",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-28-pastel-soft",
+      "family": "color",
+      "name": "馬卡龍",
+      "vf": "eq=saturation=0.8:brightness=0.06:contrast=0.94,colorbalance=rs=0.06:bs=0.06",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-29-infrared",
+      "family": "color",
+      "name": "紅外奇幻",
+      "vf": "colorchannelmixer=0:0:1:0:0:1:0:0:1:0:0:0",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-30-film-noir",
+      "family": "color",
+      "name": "黑色電影",
+      "vf": "hue=s=0,curves=preset=strong_contrast,vignette=PI/4",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-31-golden-hour",
+      "family": "color",
+      "name": "黃金時刻",
+      "vf": "colorbalance=rs=0.14:gs=0.06:bs=-0.1,eq=brightness=0.04:saturation=1.12",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-32-arctic-cool",
+      "family": "color",
+      "name": "極地冷冽",
+      "vf": "colorbalance=bs=0.18:gs=0.04:rs=-0.12,eq=saturation=0.82:brightness=0.03",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-33-candy-vivid",
+      "family": "color",
+      "name": "糖果亮麗",
+      "vf": "eq=saturation=1.5:brightness=0.04:contrast=1.1,colorbalance=rs=0.06",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-34-mist-fade",
+      "family": "color",
+      "name": "霧感淡雅",
+      "vf": "eq=saturation=0.75:contrast=0.9:brightness=0.05,colorbalance=bs=0.05",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-35-blockbuster",
+      "family": "color",
+      "name": "商業大片",
+      "vf": "curves=preset=medium_contrast,colorbalance=rs=0.08:bs=0.1,eq=saturation=1.1",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-36-emerald-lux",
+      "family": "color",
+      "name": "翡翠奢華",
+      "vf": "colorbalance=gs=0.1:bs=0.04,eq=saturation=1.2:contrast=1.1,vignette=PI/6",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-37-rose-gold",
+      "family": "color",
+      "name": "玫瑰金",
+      "vf": "colorbalance=rs=0.14:gs=0.02:bs=-0.04,eq=saturation=1.08:brightness=0.03",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-38-ink-wash",
+      "family": "color",
+      "name": "水墨灰",
+      "vf": "hue=s=0.15,eq=contrast=1.1:brightness=0.02:saturation=0.5",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-39-summer-punch",
+      "family": "color",
+      "name": "盛夏濃綠",
+      "vf": "colorbalance=gs=0.1:rs=0.04,eq=saturation=1.3:contrast=1.08:brightness=0.02",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "color-40-night-club",
+      "family": "color",
+      "name": "夜店冷豔",
+      "vf": "colorbalance=bs=0.2:rs=0.08:rm=0.04,eq=saturation=1.35:contrast=1.15:brightness=-0.04",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-01-freeze-end",
+      "family": "rhythm",
+      "name": "定格收尾",
+      "vf": "tpad=stop_mode=clone:stop_duration=1.0",
+      "needs_face": false,
+      "retime": true
+    },
+    {
+      "id": "rhythm-02-slow-half",
+      "family": "rhythm",
+      "name": "慢動作",
+      "vf": "setpts=2.0*PTS",
+      "needs_face": false,
+      "retime": true
+    },
+    {
+      "id": "rhythm-03-slow-quarter",
+      "family": "rhythm",
+      "name": "極慢",
+      "vf": "setpts=4.0*PTS",
+      "needs_face": false,
+      "retime": true
+    },
+    {
+      "id": "rhythm-04-fast-2x",
+      "family": "rhythm",
+      "name": "倍速",
+      "vf": "setpts=0.5*PTS",
+      "needs_face": false,
+      "retime": true
+    },
+    {
+      "id": "rhythm-05-fast-4x",
+      "family": "rhythm",
+      "name": "四倍速",
+      "vf": "setpts=0.25*PTS",
+      "needs_face": false,
+      "retime": true
+    },
+    {
+      "id": "rhythm-06-reverse",
+      "family": "rhythm",
+      "name": "倒放",
+      "vf": "reverse",
+      "needs_face": false,
+      "retime": true
+    },
+    {
+      "id": "rhythm-07-ghost-avg",
+      "family": "rhythm",
+      "name": "鬼影殘留",
+      "vf": "tblend=all_mode=average",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-08-ghost-lighten",
+      "family": "rhythm",
+      "name": "亮部殘影",
+      "vf": "tblend=all_mode=lighten",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-09-trails-tmix",
+      "family": "rhythm",
+      "name": "拖影軌跡",
+      "vf": "tmix=frames=4:weights='1 1 1 1'",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-10-smooth-slow",
+      "family": "rhythm",
+      "name": "補幀超慢",
+      "vf": "minterpolate=fps=60,setpts=2.0*PTS",
+      "needs_face": false,
+      "retime": true
+    },
+    {
+      "id": "rhythm-11-shake-hard",
+      "family": "rhythm",
+      "name": "劇烈震屏",
+      "vf": "crop=iw-60:ih-60:'30+18*sin(2*PI*t*10)':'30+18*cos(2*PI*t*11)',scale=1920:1080",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-12-shake-soft",
+      "family": "rhythm",
+      "name": "輕微手震",
+      "vf": "crop=iw-30:ih-30:'15+8*sin(2*PI*t*6)':'15+8*cos(2*PI*t*5)',scale=1920:1080",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-13-strobe",
+      "family": "rhythm",
+      "name": "頻閃",
+      "vf": "eq=brightness='0.35*gt(sin(2*PI*t*8)\\,0.6)'",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-14-flash-pulse",
+      "family": "rhythm",
+      "name": "閃白脈動",
+      "vf": "eq=brightness='0.5*max(0\\,sin(2*PI*t*2))':contrast=1.05",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-15-pulse-zoom",
+      "family": "rhythm",
+      "name": "呼吸縮放",
+      "vf": "scale='iw*(1.05+0.04*sin(2*PI*t*1.5))':'ih*(1.05+0.04*sin(2*PI*t*1.5))':eval=frame,crop=1920:1080",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-16-drift-left",
+      "family": "rhythm",
+      "name": "橫向漂移",
+      "vf": "crop=iw-80:ih:'40+38*sin(2*PI*t*0.5)':0,scale=1920:1080",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-17-dolly-in",
+      "family": "rhythm",
+      "name": "推軌前進",
+      "vf": "scale='iw*(1+0.12*t)':-1:eval=frame,crop=1920:1080",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-18-dolly-out",
+      "family": "rhythm",
+      "name": "推軌後退",
+      "vf": "scale='iw*(1.25-0.08*min(t\\,2))':-1:eval=frame,crop=1920:1080",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-19-jitter-rgb",
+      "family": "rhythm",
+      "name": "訊號抖動",
+      "vf": "crop=iw-20:ih-20:'10+6*sin(2*PI*t*20)':'10',scale=1920:1080,noise=alls=6:allf=t",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-20-stutter",
+      "family": "rhythm",
+      "name": "跳格抽幀",
+      "vf": "select='not(mod(n\\,2))',setpts=N/FRAME_RATE/TB",
+      "needs_face": false,
+      "retime": true
+    },
+    {
+      "id": "rhythm-21-time-echo",
+      "family": "rhythm",
+      "name": "時間回聲",
+      "vf": "lagfun=decay=0.92",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-22-mirror-h",
+      "family": "rhythm",
+      "name": "水平鏡像",
+      "vf": "hflip",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-23-mirror-kaleido",
+      "family": "rhythm",
+      "name": "萬花筒",
+      "vf": "crop=iw/2:ih:0:0,split[a][b];[b]hflip[c];[a][c]hstack",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-24-speed-ramp",
+      "family": "rhythm",
+      "name": "節拍變速",
+      "vf": "setpts='if(lt(T\\,1.5)\\,0.6*PTS\\,1.4*PTS)'",
+      "needs_face": false,
+      "retime": true
+    },
+    {
+      "id": "rhythm-25-hold-flash",
+      "family": "rhythm",
+      "name": "定格閃現",
+      "vf": "tpad=stop_mode=clone:stop_duration=0.5,eq=brightness='0.3*max(0\\,sin(2*PI*t*3))'",
+      "needs_face": false,
+      "retime": true
+    },
+    {
+      "id": "rhythm-26-zoom-punch-center",
+      "family": "rhythm",
+      "name": "中心猛推",
+      "vf": "scale='iw*(1+0.25*min(t\\,1))':-1:eval=frame,crop=1920:1080",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-27-wobble",
+      "family": "rhythm",
+      "name": "果凍晃動",
+      "vf": "crop=iw-24:ih-24:'12+9*sin(2*PI*t*3)':'12+9*sin(2*PI*t*2.3)',scale=1920:1080",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-28-spin-wobble",
+      "family": "rhythm",
+      "name": "搖擺旋轉",
+      "vf": "rotate='0.06*sin(2*PI*t*2)':c=none:ow=1920:oh=1080",
+      "needs_face": false,
+      "retime": false
+    },
+    {
+      "id": "rhythm-29-posterize-time",
+      "family": "rhythm",
+      "name": "抽格頓感",
+      "vf": "select='not(mod(n\\,3))',setpts=N/FRAME_RATE/TB",
+      "needs_face": false,
+      "retime": true
+    },
+    {
+      "id": "rhythm-30-boomerang-slow",
+      "family": "rhythm",
+      "name": "回力慢放",
+      "vf": "minterpolate=fps=48,setpts=1.5*PTS",
+      "needs_face": false,
+      "retime": true
+    },
+    {
+      "id": "face-01-bighead",
+      "family": "face",
+      "name": "大頭",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.35
+      }
+    },
+    {
+      "id": "face-02-punch-in",
+      "family": "face",
+      "name": "推近",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 1.4
+      }
+    },
+    {
+      "id": "face-03-bighead-fisheye",
+      "family": "face",
+      "name": "魚眼大頭",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,lenscorrection=k1=0.3:k2=0.12",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.3
+      }
+    },
+    {
+      "id": "face-04-bighead-spotlight",
+      "family": "face",
+      "name": "臉部聚光",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,vignette=PI/3.5",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.4
+      }
+    },
+    {
+      "id": "face-05-bighead-bw",
+      "family": "face",
+      "name": "大頭黑白",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,hue=s=0",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.35
+      }
+    },
+    {
+      "id": "face-06-bighead-vivid",
+      "family": "face",
+      "name": "大頭濃彩",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,eq=saturation=1.45:contrast=1.1",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.35
+      }
+    },
+    {
+      "id": "face-07-bighead-glow",
+      "family": "face",
+      "name": "大頭柔光",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,gblur=sigma=6,eq=brightness=0.05",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.4
+      }
+    },
+    {
+      "id": "face-08-bighead-warm",
+      "family": "face",
+      "name": "大頭暖調",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,colorbalance=rs=0.14:bs=-0.12",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.35
+      }
+    },
+    {
+      "id": "face-09-bighead-cool",
+      "family": "face",
+      "name": "大頭冷調",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,colorbalance=rs=-0.12:bs=0.16",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.35
+      }
+    },
+    {
+      "id": "face-10-bighead-vignette",
+      "family": "face",
+      "name": "大頭壓暗",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,vignette=PI/4",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.4
+      }
+    },
+    {
+      "id": "face-11-punch-fisheye",
+      "family": "face",
+      "name": "推近魚眼",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,lenscorrection=k1=0.18",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 1.2
+      }
+    },
+    {
+      "id": "face-12-punch-contrast",
+      "family": "face",
+      "name": "推近高對比",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,curves=preset=strong_contrast",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 1.3
+      }
+    },
+    {
+      "id": "face-13-half-body",
+      "family": "face",
+      "name": "半身裁切",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 1.8
+      }
+    },
+    {
+      "id": "face-14-half-body-warm",
+      "family": "face",
+      "name": "半身暖調",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,colorbalance=rs=0.12:bs=-0.1",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 1.8
+      }
+    },
+    {
+      "id": "face-15-bighead-comic",
+      "family": "face",
+      "name": "大頭漫畫",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,eq=saturation=1.5:contrast=1.4",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.35
+      }
+    },
+    {
+      "id": "face-16-bighead-noir",
+      "family": "face",
+      "name": "大頭黑色電影",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,hue=s=0,curves=preset=strong_contrast,vignette=PI/4",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.4
+      }
+    },
+    {
+      "id": "face-17-bighead-retro",
+      "family": "face",
+      "name": "大頭復古",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,curves=preset=vintage",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.35
+      }
+    },
+    {
+      "id": "face-18-bighead-neon",
+      "family": "face",
+      "name": "大頭霓虹",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,colorbalance=bs=0.2,eq=saturation=1.45:contrast=1.15",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.35
+      }
+    },
+    {
+      "id": "face-19-bighead-dream",
+      "family": "face",
+      "name": "大頭夢幻",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,gblur=sigma=4,colorbalance=rs=0.12:bs=0.08",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.4
+      }
+    },
+    {
+      "id": "face-20-bighead-shake",
+      "family": "face",
+      "name": "大頭抖動",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,crop=iw-30:ih-30:'15+8*sin(2*PI*t*8)':'15':exact=1,scale=1920:1080",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.35
+      }
+    },
+    {
+      "id": "face-21-punch-warm",
+      "family": "face",
+      "name": "推近暖調",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,colorbalance=rs=0.12:bs=-0.1",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 1.3
+      }
+    },
+    {
+      "id": "face-22-punch-cool",
+      "family": "face",
+      "name": "推近冷調",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,colorbalance=rs=-0.1:bs=0.14",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 1.3
+      }
+    },
+    {
+      "id": "face-23-bighead-sepia",
+      "family": "face",
+      "name": "大頭懷舊",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.35
+      }
+    },
+    {
+      "id": "face-24-bighead-overexp",
+      "family": "face",
+      "name": "大頭過曝",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,eq=brightness=0.14:contrast=0.88",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.35
+      }
+    },
+    {
+      "id": "face-25-bighead-teal",
+      "family": "face",
+      "name": "大頭青橙",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,colorbalance=rs=0.1:bs=0.13",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.35
+      }
+    },
+    {
+      "id": "face-26-bighead-pop-sat",
+      "family": "face",
+      "name": "大頭高飽和",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,eq=saturation=1.6",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.3
+      }
+    },
+    {
+      "id": "face-27-punch-spotlight",
+      "family": "face",
+      "name": "推近聚光",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,vignette=PI/3.5",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 1.2
+      }
+    },
+    {
+      "id": "face-28-bighead-strong-fisheye",
+      "family": "face",
+      "name": "大頭超魚眼",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,lenscorrection=k1=0.45:k2=0.2",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.28
+      }
+    },
+    {
+      "id": "face-29-bighead-glowedge",
+      "family": "face",
+      "name": "大頭邊光",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,gblur=sigma=3,eq=contrast=1.15:brightness=0.03",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 0.4
+      }
+    },
+    {
+      "id": "face-30-punch-cine",
+      "family": "face",
+      "name": "推近電影感",
+      "vf": "crop={fw}:{fh}:{fx}:{fy},scale=1920:1080,curves=preset=medium_contrast,colorbalance=bs=0.08",
+      "needs_face": true,
+      "retime": false,
+      "params": {
+        "face_pad": 1.3
+      }
+    }
+  ]
+}

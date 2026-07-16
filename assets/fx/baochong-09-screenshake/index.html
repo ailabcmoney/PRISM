@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&family=Oswald:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-orange: #ff7a00; /* 金橘 (family lead) */
+        --c-red: #e11414; /* 衝擊紅 */
+        --c-gold: #ffcc22; /* 金幣黃 */
+        --c-white: #ffffff;
+        --c-ink: #120a04;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      /* #shake-cam is the element the seeded high-frequency tremor rides on —
+         everything visible sits inside it, so the WHOLE frame quakes together. */
+      #shake-cam {
+        position: absolute;
+        inset: 0;
+        overflow: visible;
+        will-change: transform;
+      }
+      #shake-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- impact shockwave rings (金橘/紅, blast out on landing) ---------- */
+      .ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+      #ring-a {
+        width: 620px;
+        height: 620px;
+        border: 22px solid var(--c-orange);
+        box-shadow:
+          0 0 40px rgba(255, 122, 0, 0.8),
+          inset 0 0 30px rgba(255, 122, 0, 0.5);
+      }
+      #ring-b {
+        width: 620px;
+        height: 620px;
+        border: 12px solid var(--c-gold);
+        box-shadow: 0 0 26px rgba(255, 204, 34, 0.7);
+      }
+
+      /* ---------- impact crack shards (SVG jagged 金橘 rays firing from center) ---------- */
+      #cracks {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1700px;
+        height: 1700px;
+        margin: -850px 0 0 -850px;
+        pointer-events: none;
+      }
+      #cracks path {
+        fill: none;
+        stroke-linecap: round;
+      }
+
+      /* ---------- tremor speed-lines: short horizontal streaks that flick in on the quake ---------- */
+      .tremor {
+        position: absolute;
+        height: 12px;
+        border-radius: 8px;
+        background: linear-gradient(90deg, rgba(255, 122, 0, 0), var(--c-orange));
+        pointer-events: none;
+      }
+      .tremor.r {
+        background: linear-gradient(90deg, rgba(255, 204, 34, 0), var(--c-gold));
+      }
+
+      /* ---------- main 震屏數字: huge 金幣黃 slab, thick ink stroke, 金橘/紅 impact shadow ---------- */
+      #shake-tilt {
+        transform: rotate(-3deg);
+        position: relative;
+        z-index: 5;
+      }
+      #shake-text {
+        font-weight: 900;
+        font-family: "Oswald", "Noto Sans TC", sans-serif;
+        -webkit-text-stroke: 13px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.02;
+        white-space: nowrap;
+        font-size: 230px;
+        color: var(--c-gold);
+        text-shadow:
+          18px 0 0 var(--c-red),
+          -18px 0 0 var(--c-red),
+          0 18px 0 var(--c-red),
+          0 -18px 0 var(--c-red),
+          13px 13px 0 var(--c-orange),
+          -13px 13px 0 var(--c-orange),
+          13px -13px 0 var(--c-orange),
+          -13px -13px 0 var(--c-orange),
+          26px 30px 0 rgba(0, 0, 0, 0.45);
+        will-change: transform;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="baochong-09-screenshake"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 震屏數字 · transparent background (no backdrop clip) -->
+      <div
+        id="shake"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="shake-cam">
+          <!-- impact decoration: shockwave rings + crack shards + tremor speed-lines -->
+          <div id="ring-a" class="ring" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></div>
+          <div id="ring-b" class="ring" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></div>
+
+          <svg id="cracks" viewBox="0 0 1700 1700" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">
+            <!-- jagged impact fractures radiating from the center (drawn in CSS/SVG) -->
+            <path d="M850 850 L1120 610 L1180 700 L1520 470" stroke="#ff7a00" stroke-width="14" />
+            <path d="M850 850 L620 560 L560 660 L250 470" stroke="#ffcc22" stroke-width="11" />
+            <path d="M850 850 L1180 1080 L1120 1170 L1470 1330" stroke="#ff7a00" stroke-width="14" />
+            <path d="M850 850 L560 1120 L640 1180 L340 1420" stroke="#ffcc22" stroke-width="11" />
+            <path d="M850 850 L900 520 L980 590 L1010 250" stroke="#e11414" stroke-width="10" />
+            <path d="M850 850 L780 1200 L700 1140 L740 1470" stroke="#e11414" stroke-width="10" />
+          </svg>
+
+          <span class="tremor" id="tr-1" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></span>
+          <span class="tremor r" id="tr-2" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></span>
+          <span class="tremor" id="tr-3" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></span>
+          <span class="tremor r" id="tr-4" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></span>
+
+          <div id="shake-content">
+            <div id="shake-tilt">
+              <div id="shake-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // baochong-09-screenshake — 震屏數字 (3s @30fps)
+      // Choreography: 巨大數字砸入 → 命中瞬間引發整體高頻震屏(seeded) → 餘震衰減
+      // MAIN MOTION: screenshake — a seeded high-frequency full-frame tremor that
+      //   decays over time, driven by a precomputed offset table (NOT a plain slam).
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: seeded PRNG + precomputed arrays, NO Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---------- deterministic seeded PRNG (mulberry32) ----------
+      function mulberry32(a) {
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const rand = mulberry32(0x5eed09); // fixed seed -> identical every render
+
+      // ---------- precompute the screenshake offset table ----------
+      // The tremor begins at impact and decays. Each sample is a random-but-seeded
+      // (dx, dy, rot) jolt; a seek-safe onUpdate reads the table by time so the quake
+      // is IDENTICAL whether played linearly or seeked to any frame.
+      const IMPACT = 0.4; // when the number lands and the quake ignites
+      const QUAKE_DUR = 1.15; // how long the tremor rings out
+      const SAMPLE_HZ = 30; // one jolt sample per rendered frame
+      const N = Math.round(QUAKE_DUR * SAMPLE_HZ);
+      const AMP = 46; // peak shake amplitude (px) at impact
+      const SHAKE = [];
+      for (let i = 0; i < N; i++) {
+        const decay = Math.pow(1 - i / N, 2.2); // fast high-frequency falloff
+        const a = AMP * decay;
+        SHAKE.push({
+          x: (rand() * 2 - 1) * a,
+          y: (rand() * 2 - 1) * a * 0.72,
+          r: (rand() * 2 - 1) * 1.6 * decay, // tiny rotational jitter sells the quake
+        });
+      }
+
+      // seek-safe screenshake resolver: camera transform is a pure function of time
+      const cam = document.getElementById("shake-cam");
+      function applyShake() {
+        const t = tl.time();
+        if (t < IMPACT) {
+          cam.style.transform = "translate(0px,0px) rotate(0deg)";
+          return;
+        }
+        const rel = t - IMPACT;
+        if (rel >= QUAKE_DUR) {
+          cam.style.transform = "translate(0px,0px) rotate(0deg)";
+          return;
+        }
+        const idx = Math.min(N - 1, Math.floor(rel * SAMPLE_HZ));
+        const s = SHAKE[idx];
+        cam.style.transform =
+          "translate(" + s.x.toFixed(2) + "px," + s.y.toFixed(2) + "px) rotate(" + s.r.toFixed(3) + "deg)";
+      }
+      tl.eventCallback("onUpdate", applyShake);
+
+      // ---------- ENTRANCE: giant number SLAMS in from huge scale (the trigger) ----------
+      tl.fromTo(
+        "#shake-text",
+        { autoAlpha: 0, scale: 4.2, rotation: 6 },
+        { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.28, ease: "power4.in" },
+        IMPACT - 0.28
+      );
+
+      // landing over-compress squash then settle (mass hitting the floor)
+      tl.to(
+        "#shake-text",
+        {
+          keyframes: [
+            { scaleX: 1.14, scaleY: 0.82, duration: 0.05 },
+            { scaleX: 0.94, scaleY: 1.08, duration: 0.06 },
+            { scaleX: 1.02, scaleY: 0.98, duration: 0.06 },
+            { scaleX: 1, scaleY: 1, duration: 0.08 },
+          ],
+          ease: "none",
+        },
+        IMPACT
+      );
+
+      // impact brightness pop on the digit body
+      tl.fromTo(
+        "#shake-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.7)", duration: 0.05, ease: "none" },
+        IMPACT
+      );
+      tl.to("#shake-text", { filter: "brightness(1)", duration: 0.26, ease: "power1.out" }, IMPACT + 0.05);
+
+      // ---------- IMPACT DECORATION: shockwave rings blast outward + fade ----------
+      tl.fromTo(
+        "#ring-a",
+        { autoAlpha: 0.95, scale: 0.18 },
+        { autoAlpha: 0, scale: 2.4, duration: 0.55, ease: "power2.out" },
+        IMPACT
+      );
+      tl.fromTo(
+        "#ring-b",
+        { autoAlpha: 0.9, scale: 0.12 },
+        { autoAlpha: 0, scale: 3.1, duration: 0.7, ease: "power2.out" },
+        IMPACT + 0.04
+      );
+
+      // crack shards snap out from the point of impact, then linger + fade
+      tl.fromTo(
+        "#cracks",
+        { autoAlpha: 0, scale: 0.4, rotation: -4 },
+        { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.16, ease: "power3.out" },
+        IMPACT
+      );
+      tl.to("#cracks", { autoAlpha: 0, duration: 0.6, ease: "power1.in" }, IMPACT + 0.5);
+
+      // ---------- tremor speed-lines: seeded positions, flick in on the quake ----------
+      // place & size each streak deterministically from the seeded PRNG
+      const streaks = ["#tr-1", "#tr-2", "#tr-3", "#tr-4"];
+      streaks.forEach((sel, i) => {
+        const el = document.querySelector(sel);
+        const top = 24 + rand() * 52; // vh-ish, kept off dead-center
+        const side = i % 2 === 0; // alternate left / right edges
+        const w = 180 + rand() * 220;
+        el.style.top = top.toFixed(1) + "%";
+        el.style.width = w.toFixed(0) + "px";
+        if (side) {
+          el.style.left = (4 + rand() * 10).toFixed(1) + "%";
+          el.style.transform = "scaleX(1)";
+        } else {
+          el.style.right = (4 + rand() * 10).toFixed(1) + "%";
+          el.style.transform = "scaleX(-1)";
+        }
+        tl.fromTo(
+          el,
+          { autoAlpha: 0, scaleX: 0.2 },
+          { autoAlpha: 0.9, scaleX: 1, duration: 0.1, ease: "power2.out" },
+          IMPACT + i * 0.03
+        );
+        tl.to(el, { autoAlpha: 0, duration: 0.4, ease: "power1.in" }, IMPACT + 0.28 + i * 0.03);
+      });
+
+      // ---------- SETTLE: residual breathing pulse after the quake dies (ends at rest) ----------
+      tl.to(
+        "#shake-text",
+        { scale: 1.03, duration: 0.4, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        IMPACT + QUAKE_DUR
+      );
+
+      // ---------- register ----------
+      window.__timelines["baochong-09-screenshake"] = tl;
+      applyShake(); // ensure camera resolved at frame 0
+      tl.seek(0);
+    </script>
+  </body>
+</html>

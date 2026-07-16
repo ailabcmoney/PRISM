@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* 開場標題 palette: navy showbiz stage, gold title, cyan burst streaks */
+        --c-gold: #ffd94a;
+        --c-gold-hi: #fff3c4;
+        --c-gold-deep: #f0a616;
+        --c-cyan: #45e6ff;
+        --c-magenta: #ff3d8b;
+        --c-navy: #100c2e;
+        --c-white: #ffffff;
+        --c-ink: #0b0920;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #burst-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #burst-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- inward converging streak chevrons (爆入 direction) ---------- */
+      /* NOT the seed's outward sunburst — these arrow-streaks shoot INWARD toward
+         the assembling title, then retract. Drawn as radial cyan/gold spokes that
+         each fade from transparent (outer) to bright (inner tip). */
+      #burst-streaks {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1720px;
+        height: 1720px;
+        margin: -860px 0 0 -860px;
+        pointer-events: none;
+        transform-origin: 50% 50%;
+      }
+      .streak {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 640px;
+        height: 10px;
+        margin-top: -5px;
+        transform-origin: 0% 50%;
+        /* bright at the INNER end (near center = start of the bar), fading out */
+        background: linear-gradient(
+          90deg,
+          rgba(69, 230, 255, 0.95) 0%,
+          rgba(69, 230, 255, 0.5) 22%,
+          rgba(69, 230, 255, 0) 60%
+        );
+        border-radius: 6px;
+        filter: drop-shadow(0 0 6px rgba(69, 230, 255, 0.7));
+      }
+      .streak.gold {
+        background: linear-gradient(
+          90deg,
+          rgba(255, 217, 74, 0.95) 0%,
+          rgba(255, 217, 74, 0.5) 22%,
+          rgba(255, 217, 74, 0) 60%
+        );
+        filter: drop-shadow(0 0 6px rgba(255, 217, 74, 0.7));
+      }
+
+      /* ---------- shockwave ring that snaps outward on the lock beat ---------- */
+      #burst-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 460px;
+        height: 460px;
+        margin: -230px 0 0 -230px;
+        border-radius: 50%;
+        border: 10px solid rgba(255, 217, 74, 0.9);
+        box-shadow:
+          0 0 34px 6px rgba(255, 217, 74, 0.55),
+          inset 0 0 26px rgba(69, 230, 255, 0.5);
+        pointer-events: none;
+      }
+
+      /* white impact flash on lock (seek-safe autoAlpha, radial → transparent) */
+      #burst-flash {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1500px;
+        height: 1500px;
+        margin: -750px 0 0 -750px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle at center,
+          rgba(255, 255, 255, 0.85) 0%,
+          rgba(255, 244, 200, 0.4) 26%,
+          rgba(255, 244, 200, 0) 60%
+        );
+        pointer-events: none;
+      }
+
+      /* ---------- title row: per-glyph spans assembled from the outside in ---------- */
+      #burst-tilt {
+        position: relative;
+        z-index: 5;
+        transform: rotate(-3deg);
+      }
+      #burst-title {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        white-space: nowrap;
+        line-height: 1.05;
+        transform-origin: 50% 50%;
+      }
+      .glyph {
+        display: inline-block;
+        font-weight: 900;
+        font-size: 196px;
+        color: var(--c-gold);
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        /* gold gradient fill for the showbiz title look */
+        background: linear-gradient(180deg, var(--c-gold-hi) 0%, var(--c-gold) 48%, var(--c-gold-deep) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        text-shadow:
+          0 0 26px rgba(255, 217, 74, 0.5),
+          10px 10px 0 rgba(255, 61, 139, 0.9),
+          -8px 8px 0 rgba(255, 61, 139, 0.55),
+          0 8px 0 rgba(11, 9, 32, 0.6);
+        transform-origin: 50% 50%;
+        will-change: transform, opacity;
+      }
+      /* a normal space between words keeps its width */
+      .glyph.space {
+        width: 0.42em;
+        background: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="biaoti-08-titleburst"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 爆入標題 · transparent background (no backdrop clip) -->
+      <div
+        id="burst"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="burst-wrap">
+          <div
+            id="burst-streaks"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="burst-flash"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="burst-ring"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="burst-content">
+            <div id="burst-tilt">
+              <!-- glyphs injected deterministically from the literal __FX_TEXT__ -->
+              <div id="burst-title" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // biaoti-08-titleburst — single-scene 爆入標題 (3s @30fps)
+      // Each glyph of the title FLIES IN from a point on the outer ring
+      // (爆入方向 = 由外圍往中心組合), staggered so the title assembles
+      // piece by piece and LOCKS on the beat with a shockwave + flash +
+      // frame kick. Inward-shooting cyan/gold streak chevrons converge on
+      // the title (the inverse of an outward sunburst) then retract.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (all seeded/precomputed).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // ---------- split the literal title into per-glyph spans ----------
+      // The literal "__FX_TEXT__" is replaced at author-time; here we read the
+      // DOM text and rebuild it as individually animatable .glyph spans.
+      (function buildGlyphs() {
+        var host = document.getElementById("burst-title");
+        if (!host) return;
+        var raw = (host.textContent || "").trim();
+        host.textContent = "";
+        for (var i = 0; i < raw.length; i++) {
+          var ch = raw[i];
+          var span = document.createElement("span");
+          if (ch === " ") {
+            span.className = "glyph space";
+          } else {
+            span.className = "glyph";
+            span.textContent = ch;
+          }
+          span.dataset.gi = i.toString();
+          host.appendChild(span);
+        }
+      })();
+
+      var glyphs = gsap.utils.toArray("#burst-title .glyph").filter(function (g) {
+        return !g.classList.contains("space");
+      });
+      var N = glyphs.length || 1;
+
+      // ---------- deterministic outer-ring fly-in vector per glyph ----------
+      // Each glyph gets a precomputed angle around the frame; alternating glyphs
+      // come from the upper/lower arc so the assembly looks scattered but is
+      // 100% reproducible (seeded from the index — no Math.random).
+      var TWO_PI = Math.PI * 2;
+      var RADIUS = 1150; // fly-in distance in px from resting slot
+      glyphs.forEach(function (g, i) {
+        // golden-angle-ish deterministic spread, biased L/R so pieces come
+        // from around the whole rim rather than clustering.
+        var t = (i + 0.5) / N; // 0..1 across the word
+        var side = i % 2 === 0 ? -1 : 1; // even from above, odd from below
+        var ang = (t * 0.62 + 0.19 + (side < 0 ? 0.5 : 0.0)) * TWO_PI;
+        var fromX = Math.cos(ang) * RADIUS;
+        var fromY = Math.sin(ang) * RADIUS * 0.62; // flatter oval ring
+        var spin = side * (120 + (i % 3) * 55); // deterministic entry spin
+        g.dataset.fx = fromX.toFixed(1);
+        g.dataset.fy = fromY.toFixed(1);
+        g.dataset.spin = spin.toString();
+      });
+
+      // ---------- deterministic inward streak chevrons ----------
+      // 26 spokes evenly around the rim; each is rotated to point at center and
+      // pushed outward so it can shoot IN. Alternating cyan / gold.
+      (function buildStreaks() {
+        var host = document.getElementById("burst-streaks");
+        if (!host) return;
+        var COUNT = 26;
+        for (var i = 0; i < COUNT; i++) {
+          var s = document.createElement("div");
+          s.className = "streak" + (i % 2 === 0 ? "" : " gold");
+          var deg = (360 / COUNT) * i;
+          // anchor at center, rotate outward; the bar's bright end sits inner.
+          s.style.transform =
+            "rotate(" + deg + "deg) translateX(210px) scaleX(0.2)";
+          s.dataset.deg = deg.toString();
+          host.appendChild(s);
+        }
+      })();
+      var streaks = gsap.utils.toArray("#burst-streaks .streak");
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } });
+
+      // 0.00 — inward streaks SHOOT toward center (爆入前導線): from long+dim
+      // out at the rim, retracting to short bright tips near the lock point.
+      streaks.forEach(function (s, i) {
+        var deg = s.dataset.deg;
+        // deterministic per-spoke micro-offset so they don't all move as one
+        var d = 0.02 + (i % 5) * 0.012;
+        tl.fromTo(
+          s,
+          {
+            autoAlpha: 0,
+            transform: "rotate(" + deg + "deg) translateX(760px) scaleX(1.6)",
+          },
+          {
+            autoAlpha: 1,
+            transform: "rotate(" + deg + "deg) translateX(250px) scaleX(0.55)",
+            duration: 0.34,
+            ease: "power4.in",
+          },
+          d
+        );
+        // retract + fade once the title has locked
+        tl.to(
+          s,
+          {
+            autoAlpha: 0,
+            transform: "rotate(" + deg + "deg) translateX(150px) scaleX(0.12)",
+            duration: 0.4,
+            ease: "power2.out",
+            overwrite: "auto",
+          },
+          0.6 + d
+        );
+      });
+
+      // 0.06 — GLYPHS fly in from the outer ring and assemble, staggered.
+      // Each lands with a back.out overshoot so pieces "snap" into their slot.
+      glyphs.forEach(function (g, i) {
+        var at = 0.06 + i * 0.062; // assemble left→right in time
+        tl.fromTo(
+          g,
+          {
+            autoAlpha: 0,
+            x: parseFloat(g.dataset.fx),
+            y: parseFloat(g.dataset.fy),
+            scale: 2.1,
+            rotation: parseFloat(g.dataset.spin),
+            filter: "blur(6px)",
+          },
+          {
+            autoAlpha: 1,
+            x: 0,
+            y: 0,
+            scale: 1,
+            rotation: 0,
+            filter: "blur(0px)",
+            duration: 0.42,
+            ease: "back.out(2.2)",
+          },
+          at
+        );
+      });
+
+      // lock beat = just after the last glyph arrives
+      var lockAt = 0.06 + (N - 1) * 0.062 + 0.34;
+
+      // LOCK — white impact flash pops and fades
+      tl.fromTo(
+        "#burst-flash",
+        { autoAlpha: 0, scale: 0.55 },
+        { autoAlpha: 0.9, scale: 1, duration: 0.09, ease: "power2.out" },
+        lockAt
+      );
+      tl.to("#burst-flash", { autoAlpha: 0, duration: 0.4, ease: "power2.in", overwrite: "auto" }, lockAt + 0.09);
+
+      // LOCK — shockwave ring snaps outward once
+      tl.fromTo(
+        "#burst-ring",
+        { autoAlpha: 0, scale: 0.24 },
+        { autoAlpha: 1, scale: 1, duration: 0.14, ease: "power2.out" },
+        lockAt
+      );
+      tl.to(
+        "#burst-ring",
+        { scale: 3.1, autoAlpha: 0, duration: 0.55, ease: "power2.out", overwrite: "auto" },
+        lockAt + 0.06
+      );
+
+      // LOCK — whole title punches down a touch then settles (impact seat)
+      tl.fromTo(
+        "#burst-title",
+        { scale: 1.12 },
+        { scale: 1, duration: 0.34, ease: "back.out(3.4)" },
+        lockAt
+      );
+
+      // LOCK — title brightness pulse
+      tl.fromTo(
+        "#burst-title",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.2)", duration: 0.06, ease: "none" },
+        lockAt
+      );
+      tl.to("#burst-title", { filter: "brightness(1)", duration: 0.28, ease: "power1.out", overwrite: "auto" }, lockAt + 0.06);
+
+      // LOCK — full-frame shake on impact
+      tl.to(
+        "#burst-wrap",
+        {
+          keyframes: [
+            { x: -20, y: 10, duration: 0.05 },
+            { x: 16, y: -8, duration: 0.05 },
+            { x: -12, y: 6, duration: 0.05 },
+            { x: 8, y: -4, duration: 0.05 },
+            { x: -4, y: 2, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        lockAt
+      );
+
+      // freeze + gentle breathing hold on the locked title (ends at scale 1)
+      tl.to(
+        "#burst-tilt",
+        { scale: 1.02, duration: 0.5, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        lockAt + 0.5
+      );
+
+      // ---------- register ----------
+      window.__timelines["biaoti-08-titleburst"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

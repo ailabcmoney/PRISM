@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* xuannian family — 深色聚焦 + 揭曉感 gold reveal on dark scroll */
+        --c-gold: #f6cf5e;
+        --c-gold-hi: #fff2c4;
+        --c-gold-lo: #b3872e;
+        --c-ink: #0a0a0d;
+        --c-scroll: #241419; /* dark aged-parchment body (xuannian velvet-dark) */
+        --c-scroll-hi: #3a2028;
+        --c-wood: #7a4a2b; /* roller wood */
+        --c-wood-hi: #b47a45;
+        --c-wood-lo: #3d2414;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Serif TC", serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #scroll-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* ---------- the scroll assembly, centered ---------- */
+      #scroll-stage {
+        position: relative;
+        width: 1360px;
+        height: 560px;
+      }
+
+      /* the unrolled parchment panel — dark aged body with gold border.
+         Revealed top->down via clip-path inset from the bottom. */
+      #scroll-panel {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: 10px;
+        background:
+          /* subtle center focus glow */
+          radial-gradient(
+            ellipse 60% 70% at 50% 50%,
+            rgba(246, 207, 94, 0.14) 0%,
+            rgba(246, 207, 94, 0) 65%
+          ),
+          /* faint horizontal aging streaks */
+          repeating-linear-gradient(
+            0deg,
+            rgba(255, 255, 255, 0.015) 0px,
+            rgba(255, 255, 255, 0.015) 2px,
+            rgba(0, 0, 0, 0.05) 2px,
+            rgba(0, 0, 0, 0.05) 7px
+          ),
+          linear-gradient(180deg, var(--c-scroll-hi) 0%, var(--c-scroll) 40%, #1a0f14 100%);
+        box-shadow:
+          inset 0 0 90px rgba(0, 0, 0, 0.55),
+          inset 0 0 0 3px rgba(246, 207, 94, 0.55),
+          inset 0 0 0 10px rgba(0, 0, 0, 0.35);
+        /* soft side shading so it reads as curved paper */
+      }
+      /* thin gold inner keyline framing the writing area */
+      #scroll-frame {
+        position: absolute;
+        inset: 34px 54px;
+        border: 2px solid rgba(246, 207, 94, 0.4);
+        border-radius: 4px;
+      }
+
+      /* ---------- revealed gold serif 金句 text ---------- */
+      #scroll-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 60px 110px;
+      }
+      #scroll-text {
+        font-weight: 900;
+        -webkit-text-stroke: 8px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.14;
+        white-space: nowrap;
+        font-size: 170px;
+        letter-spacing: 3px;
+        color: var(--c-gold);
+        background: linear-gradient(180deg, var(--c-gold-hi) 0%, var(--c-gold) 46%, var(--c-gold-lo) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-shadow:
+          0 5px 0 rgba(0, 0, 0, 0.5),
+          0 0 34px rgba(246, 207, 94, 0.45);
+      }
+
+      /* ---------- top roller bar (fixed, the scroll hangs from it) ---------- */
+      /* ---------- roller bar shared look (carved wood + gold caps) ---------- */
+      .scroll-roller {
+        position: absolute;
+        left: -46px;
+        width: 1452px;
+        height: 46px;
+        border-radius: 23px;
+        background:
+          linear-gradient(
+            180deg,
+            var(--c-wood-hi) 0%,
+            var(--c-wood) 42%,
+            var(--c-wood-lo) 100%
+          );
+        box-shadow:
+          inset 0 5px 8px rgba(255, 220, 170, 0.35),
+          inset 0 -7px 10px rgba(0, 0, 0, 0.55),
+          0 6px 16px rgba(0, 0, 0, 0.5);
+      }
+      /* ornate gold end-caps (finials) on each roller */
+      .roller-cap {
+        position: absolute;
+        top: 50%;
+        width: 40px;
+        height: 74px;
+        margin-top: -37px;
+        border-radius: 12px;
+        background: linear-gradient(
+          180deg,
+          var(--c-gold-lo) 0%,
+          var(--c-gold) 30%,
+          var(--c-gold-hi) 50%,
+          var(--c-gold) 70%,
+          var(--c-gold-lo) 100%
+        );
+        box-shadow: 0 0 16px rgba(246, 207, 94, 0.6);
+      }
+      .roller-cap.left {
+        left: -22px;
+      }
+      .roller-cap.right {
+        right: -22px;
+      }
+      #scroll-roller-top {
+        top: -23px;
+        z-index: 6;
+      }
+      /* bottom roller travels DOWN as the scroll unrolls (leading edge) */
+      #scroll-roller-bottom {
+        top: -23px;
+        z-index: 7;
+      }
+
+      /* soft cast shadow just under the moving bottom roller */
+      #scroll-shade {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 60px;
+        background: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0.5) 0%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        z-index: 5;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="xuannian-07-scroll"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 捲軸展開 · transparent background (no backdrop clip) -->
+      <div
+        id="scroll"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="scroll-wrap">
+          <div id="scroll-stage" data-layout-allow-overflow="true">
+            <!-- parchment panel (revealed top->down via clip-path) -->
+            <div id="scroll-panel" data-layout-allow-occlusion="true">
+              <div id="scroll-frame"></div>
+            </div>
+
+            <!-- gold serif text, also revealed top->down -->
+            <div id="scroll-content" data-layout-allow-occlusion="true">
+              <div id="scroll-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+
+            <!-- cast shadow riding the leading edge -->
+            <div id="scroll-shade" data-layout-allow-occlusion="true"></div>
+
+            <!-- fixed top roller the scroll hangs from -->
+            <div
+              id="scroll-roller-top"
+              class="scroll-roller"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            >
+              <div class="roller-cap left"></div>
+              <div class="roller-cap right"></div>
+            </div>
+
+            <!-- bottom roller = leading edge, pulled downward -->
+            <div
+              id="scroll-roller-bottom"
+              class="scroll-roller"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            >
+              <div class="roller-cap left"></div>
+              <div class="roller-cap right"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // xuannian-07-scroll — 捲軸展開 (3s @30fps)
+      // A dark aged scroll unrolls TOP -> DOWN: the bottom wooden roller
+      // is pulled down, and a downward clip-path reveals the gold 金句
+      // line by line as the parchment opens. Family palette: dark velvet
+      // parchment + gold serif reveal (xuannian 懸念倒數 mood).
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random. Seek-safe.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      const STAGE_H = 560; // #scroll-stage height in px (matches CSS)
+
+      // helper: clip-path that hides everything below `openPx` from the top.
+      // openPx = 0 -> fully rolled (nothing shown); openPx = STAGE_H -> fully open.
+      function clipAt(openPx) {
+        const hiddenBottom = STAGE_H - openPx;
+        return `inset(0px 0px ${hiddenBottom}px 0px)`;
+      }
+
+      // ---------- initial state: scroll rolled up at the top ----------
+      // panel + text + frame clipped so nothing is visible; bottom roller
+      // sits right under the top roller; text pre-faded in (reveal is via clip).
+      gsap.set(["#scroll-panel", "#scroll-content", "#scroll-shade"], {
+        clipPath: clipAt(0),
+        webkitClipPath: clipAt(0),
+      });
+      gsap.set("#scroll-roller-bottom", { y: 0 });
+      gsap.set("#scroll-shade", { y: 0 });
+      gsap.set("#scroll-text", { autoAlpha: 1 });
+      // rollers start hidden, then the top roller drops in to begin
+      gsap.set(["#scroll-roller-top", "#scroll-roller-bottom"], { autoAlpha: 0, scale: 0.9 });
+
+      // (0.00) top roller appears with a little settle — the scroll is ready
+      tl.to(
+        ["#scroll-roller-top", "#scroll-roller-bottom"],
+        { autoAlpha: 1, scale: 1, duration: 0.24, ease: "back.out(1.8)" },
+        0.06
+      );
+
+      // (0.35) THE UNROLL — main motion. Drive a single proxy 0->1 and map it
+      // to the leading-edge roller position + the downward clip reveal, so the
+      // roller and the exposed parchment stay perfectly locked together.
+      const roll = { p: 0 };
+      tl.to(
+        roll,
+        {
+          p: 1,
+          duration: 1.15,
+          ease: "power3.inOut",
+          onUpdate: () => {
+            const openPx = STAGE_H * roll.p;
+            const cp = clipAt(openPx);
+            gsap.set(["#scroll-panel", "#scroll-content"], {
+              clipPath: cp,
+              webkitClipPath: cp,
+            });
+            // leading roller + its cast shadow ride the exposed edge downward
+            gsap.set("#scroll-roller-bottom", { y: openPx });
+            gsap.set("#scroll-shade", { y: Math.max(0, openPx - 60) });
+          },
+        },
+        0.35
+      );
+
+      // (0.55) center focus glow blooms as the writing surface opens
+      tl.fromTo(
+        "#scroll-panel",
+        { filter: "brightness(0.86)" },
+        { filter: "brightness(1)", duration: 0.7, ease: "power2.out" },
+        0.55
+      );
+
+      // (1.45) reveal shimmer: a quick brightness sweep across the gold text
+      // right as the scroll finishes opening (the 揭曉 pop)
+      tl.fromTo(
+        "#scroll-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(1.9)", duration: 0.12, ease: "none" },
+        1.45
+      );
+      tl.to(
+        "#scroll-text",
+        { filter: "brightness(1)", duration: 0.32, ease: "power1.out", overwrite: "auto" },
+        1.57
+      );
+
+      // (1.5) the whole opened scroll gives a tiny bob as the roller "lands"
+      tl.to(
+        "#scroll-stage",
+        {
+          keyframes: [
+            { y: 10, duration: 0.09 },
+            { y: -5, duration: 0.09 },
+            { y: 0, duration: 0.12 },
+          ],
+          ease: "none",
+        },
+        1.46
+      );
+
+      // (1.9) settle: gentle breathing hold on the revealed 金句 (ends at scale 1)
+      tl.to(
+        "#scroll-text",
+        { scale: 1.02, duration: 0.5, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.9
+      );
+
+      // ---------- register ----------
+      window.__timelines["xuannian-07-scroll"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

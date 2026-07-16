@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* xuannian family — 懸念倒數: 深色聚焦、揭曉感 */
+        --c-beam: #7cf2ff;      /* scan beam — cool cyan-white light */
+        --c-beam-core: #ffffff; /* beam hot core */
+        --c-text: #eaf7ff;      /* revealed caption — cold moonlight white */
+        --c-ink: #05121a;       /* deep teal-black stroke */
+        --c-glow: #34d9ff;      /* halo glow */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #scan-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- 聚焦暗角 spotlight focus (soft, non-opaque) ----------
+         A dark oval that darkens the frame edges so the swept text pops,
+         but the center stays clear and the whole layer is semi-transparent
+         so this remains an OVERLAY, not a solid backdrop. */
+      #scan-vignette {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 2400px;
+        height: 1500px;
+        margin: -750px 0 0 -1200px;
+        background: radial-gradient(
+          ellipse 46% 40% at 50% 50%,
+          rgba(5, 18, 26, 0) 40%,
+          rgba(5, 18, 26, 0.55) 100%
+        );
+      }
+
+      /* ---------- scan beam: a horizontal blade of light that sweeps ---------- */
+      #scan-beam {
+        position: absolute;
+        left: -6%;
+        width: 112%;
+        height: 240px;
+        top: 0;
+        margin-top: -120px;
+        /* thin hot core + soft cyan falloff above/below */
+        background: linear-gradient(
+          to bottom,
+          rgba(124, 242, 255, 0) 0%,
+          rgba(124, 242, 255, 0.28) 34%,
+          rgba(255, 255, 255, 0.95) 49%,
+          rgba(255, 255, 255, 0.95) 51%,
+          rgba(124, 242, 255, 0.28) 66%,
+          rgba(124, 242, 255, 0) 100%
+        );
+        filter: blur(1px)
+          drop-shadow(0 0 26px var(--c-glow))
+          drop-shadow(0 0 60px rgba(52, 217, 255, 0.5));
+        mix-blend-mode: screen;
+        z-index: 8;
+      }
+      /* razor-thin scanline sitting on the beam core for a CRT/scanner read */
+      #scan-line {
+        position: absolute;
+        left: -6%;
+        width: 112%;
+        height: 4px;
+        top: 0;
+        margin-top: -2px;
+        background: linear-gradient(
+          to right,
+          rgba(124, 242, 255, 0) 0%,
+          rgba(255, 255, 255, 0.9) 20%,
+          rgba(255, 255, 255, 0.9) 80%,
+          rgba(124, 242, 255, 0) 100%
+        );
+        filter: drop-shadow(0 0 10px var(--c-beam));
+        mix-blend-mode: screen;
+        z-index: 9;
+      }
+
+      /* ---------- caption text ---------- */
+      #scan-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 100px 140px;
+        z-index: 5;
+      }
+      /* hidden "latent" text: dim outline etched into the dark, awaiting the scan */
+      #scan-ghost {
+        position: absolute;
+        font-weight: 900;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 200px;
+        color: transparent;
+        -webkit-text-stroke: 3px rgba(124, 242, 255, 0.16);
+        paint-order: stroke;
+      }
+      /* the revealed text — bright cold caption with cyan halo */
+      #scan-text {
+        position: relative;
+        font-weight: 900;
+        -webkit-text-stroke: 11px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 200px;
+        color: var(--c-text);
+        text-shadow:
+          0 0 6px rgba(124, 242, 255, 0.9),
+          0 0 26px rgba(52, 217, 255, 0.85),
+          0 0 54px rgba(52, 217, 255, 0.45),
+          0 10px 0 rgba(5, 18, 26, 0.45);
+        /* reveal window follows the beam: a soft horizontal band unmasks text.
+           --rev is the band center in %, driven by the timeline. */
+        --rev: -30%;
+        -webkit-mask-image: linear-gradient(
+          to bottom,
+          #000 0%,
+          #000 100%
+        );
+        -webkit-mask-repeat: no-repeat;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="xuannian-10-scanlight"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 聚光掃描 · transparent background (no backdrop clip) -->
+      <div
+        id="scan"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="scan-wrap">
+          <div
+            id="scan-vignette"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <div id="scan-content">
+            <div id="scan-ghost" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            <div id="scan-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+          </div>
+
+          <div
+            id="scan-beam"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="scan-line"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // xuannian-10-scanlight — 聚光掃描 (3s @30fps)
+      // A blade of light sweeps top->bottom->settle; where it passes,
+      // the latent caption develops into a bright cold-cyan reveal.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "none" } });
+
+      const beam = document.getElementById("scan-beam");
+      const line = document.getElementById("scan-line");
+      const textEl = document.getElementById("scan-text");
+
+      // Beam travel range (px, relative to #scan-wrap top). Text band sits
+      // ~centered; beam sweeps from above the frame to below it.
+      const TOP = -140;
+      const BOT = 1220;
+
+      // Reveal band: a soft-edged horizontal window on the caption whose
+      // center tracks the beam. As the beam descends, more of the text is
+      // unmasked; the mask keeps everything ABOVE the trailing edge visible
+      // so already-scanned text stays lit (progressive develop, seek-safe).
+      // We express the mask as a linear-gradient with a moving black edge.
+      const BAND = 190; // px softness of the developing edge
+      function setReveal(beamY) {
+        // develop everything from top down to (beamY + lead) px.
+        const lead = 40; // text lights just as the core reaches it
+        const edge = beamY + lead;
+        const p0 = ((edge - BAND) / 1080) * 100;
+        const p1 = (edge / 1080) * 100;
+        textEl.style.webkitMaskImage =
+          "linear-gradient(to bottom, #000 " +
+          p0.toFixed(2) +
+          "%, rgba(0,0,0,0) " +
+          p1.toFixed(2) +
+          "%)";
+        textEl.style.maskImage =
+          "linear-gradient(to bottom, #000 " +
+          p0.toFixed(2) +
+          "%, rgba(0,0,0,0) " +
+          p1.toFixed(2) +
+          "%)";
+      }
+
+      // shared proxy so beam position and reveal mask stay perfectly in sync
+      const scan = { y: TOP };
+      function applyScan() {
+        gsap.set([beam, line], { y: scan.y });
+        setReveal(scan.y);
+      }
+      applyScan();
+
+      // ---- entrance: fade the whole rig in (seek-safe autoAlpha) ----
+      tl.fromTo(
+        "#scan-wrap",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.25, ease: "power1.out" },
+        0
+      );
+      tl.fromTo(
+        "#scan-vignette",
+        { autoAlpha: 0, scale: 1.15 },
+        { autoAlpha: 1, scale: 1, duration: 0.4, ease: "power2.out" },
+        0
+      );
+      tl.fromTo(
+        [beam, line],
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.18, ease: "power1.out" },
+        0.05
+      );
+
+      // ---- main motion: the scan sweep (down, quick up-flick, settle) ----
+      // pass 1: sweep down through the whole caption — this develops the text
+      tl.to(scan, {
+        y: BOT,
+        duration: 1.15,
+        ease: "power1.inOut",
+        onUpdate: applyScan,
+      }, 0.2);
+
+      // brief up-flick (a scanner "re-read" gesture) — text stays revealed
+      tl.to(scan, {
+        y: 520,
+        duration: 0.42,
+        ease: "power2.inOut",
+        onUpdate: applyScan,
+      }, 1.42);
+
+      // beam parks at the caption's vertical center and dims out; keep the
+      // final mask fully open so 100% of the caption is lit at rest.
+      tl.to(scan, {
+        y: 560,
+        duration: 0.35,
+        ease: "power2.out",
+        onUpdate: applyScan,
+      }, 1.9);
+
+      // as it parks, fade the blade away — the reveal is done, light retires
+      tl.to([beam, line], { autoAlpha: 0, duration: 0.5, ease: "power2.in" }, 1.95);
+      // force the mask fully open at rest (deterministic final state)
+      tl.set(textEl, {
+        webkitMaskImage: "linear-gradient(to bottom, #000 0%, #000 100%)",
+        maskImage: "linear-gradient(to bottom, #000 0%, #000 100%)",
+      }, 2.45);
+
+      // ---- emphasis: a soft cyan halo pulse once the caption is fully lit ----
+      tl.fromTo(
+        textEl,
+        { filter: "brightness(1)" },
+        { filter: "brightness(1.45)", duration: 0.18, ease: "power2.out" },
+        2.05
+      );
+      tl.to(textEl, { filter: "brightness(1)", duration: 0.5, ease: "power1.out" }, 2.23);
+
+      // gentle breathing scale on the settled caption (ends at scale 1)
+      tl.fromTo(
+        textEl,
+        { scale: 0.985 },
+        { scale: 1, duration: 0.6, ease: "power2.out" },
+        2.1
+      );
+
+      // ---------- register ----------
+      window.__timelines["xuannian-10-scanlight"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

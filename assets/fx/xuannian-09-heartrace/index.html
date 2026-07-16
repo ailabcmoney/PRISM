@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* xuannian 懸念倒數 family: 深色聚焦、揭曉感、蓄勢後揭曉 */
+        --c-crimson: #ff2d55;   /* heartbeat red — the pulse colour */
+        --c-deep: #7a0a1e;      /* deep arterial red for stroke */
+        --c-white: #ffffff;
+        --c-ink: #0a0a0f;       /* near-black focus ink */
+        --c-glow: #ff5a72;      /* bright reveal glow */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #hr-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #hr-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- dark focus vignette (揭曉聚焦, transparent edges) ---------- */
+      #hr-vignette {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 2200px;
+        height: 2200px;
+        margin: -1100px 0 0 -1100px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle closest-side,
+          rgba(10, 10, 15, 0) 30%,
+          rgba(10, 10, 15, 0.55) 62%,
+          rgba(10, 10, 15, 0.82) 100%
+        );
+      }
+
+      /* ---------- pulse ring — an expanding heartbeat wave behind the text ---------- */
+      .hr-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 620px;
+        height: 620px;
+        margin: -310px 0 0 -310px;
+        border-radius: 50%;
+        border: 10px solid var(--c-crimson);
+        box-shadow:
+          0 0 40px rgba(255, 45, 85, 0.55),
+          inset 0 0 30px rgba(255, 45, 85, 0.35);
+        opacity: 0;
+        z-index: 2;
+      }
+
+      /* ---------- ECG heartbeat line sweeping across the reveal ---------- */
+      #hr-ecg {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1500px;
+        height: 300px;
+        margin: -150px 0 0 -750px;
+        z-index: 3;
+        opacity: 0;
+      }
+      #hr-ecg path {
+        fill: none;
+        stroke: var(--c-glow);
+        stroke-width: 7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        filter: drop-shadow(0 0 10px rgba(255, 90, 114, 0.9));
+        /* draw-on via strokeDashoffset (plain GSAP, no DrawSVG plugin) */
+        stroke-dasharray: 2000;
+        stroke-dashoffset: 2000;
+      }
+
+      /* ---------- main text: crimson pulse字 + deep-red stroke, dark family ---------- */
+      #hr-tilt {
+        position: relative;
+        z-index: 5;
+        transform: rotate(-2deg);
+      }
+      #hr-text {
+        font-weight: 900;
+        -webkit-text-stroke: 13px var(--c-deep);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 200px;
+        color: var(--c-crimson);
+        text-shadow:
+          0 0 0 var(--c-ink),
+          6px 6px 0 var(--c-ink),
+          -6px 6px 0 var(--c-ink),
+          6px -6px 0 var(--c-ink),
+          -6px -6px 0 var(--c-ink),
+          0 22px 0 rgba(0, 0, 0, 0.5),
+          0 0 60px rgba(255, 45, 85, 0.65);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="xuannian-09-heartrace"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 心跳加速 · transparent background (no backdrop clip) -->
+      <div
+        id="hr"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="hr-wrap">
+          <div
+            id="hr-vignette"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <!-- expanding heartbeat pulse rings -->
+          <div class="hr-ring" id="hr-ring-1" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></div>
+          <div class="hr-ring" id="hr-ring-2" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></div>
+
+          <!-- ECG heartbeat trace across the reveal -->
+          <svg
+            id="hr-ecg"
+            viewBox="0 0 1500 300"
+            preserveAspectRatio="xMidYMid meet"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <path
+              id="hr-ecg-path"
+              d="M0,150 L520,150 L560,150 L585,60 L615,250 L645,150 L690,150 L1500,150"
+            />
+          </svg>
+
+          <div id="hr-content">
+            <div id="hr-tilt">
+              <div id="hr-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // xuannian-09-heartrace — 心跳加速 (3s @30fps)
+      // Family: 懸念倒數 (深色聚焦、蓄勢後揭曉).
+      // Choreography: 字隨加速的心跳越跳越快後定格揭曉.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (all beats precomputed).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- entrance: text fades in dim, waiting to be revealed ----
+      // Kept short (ends 0.24s) so it fully settles before beat[0] at 0.34s.
+      tl.fromTo(
+        "#hr-text",
+        { autoAlpha: 0, scale: 0.86, filter: "brightness(0.4)" },
+        { autoAlpha: 1, scale: 0.92, filter: "brightness(0.5)", duration: 0.24, ease: "power2.out" },
+        0
+      );
+      // dark focus vignette closes in — 聚焦揭曉感
+      tl.fromTo(
+        "#hr-vignette",
+        { autoAlpha: 0, scale: 1.25 },
+        { autoAlpha: 1, scale: 1, duration: 0.4, ease: "power2.out" },
+        0
+      );
+
+      // ============================================================
+      // ACCELERATING HEARTBEAT — precomputed beat times get closer
+      // together (a lub-dub that speeds up), each beat punches the
+      // text bigger + brighter. NO random: fixed decreasing gaps.
+      // ============================================================
+      // beat onsets (s) — gaps shrink 0.42 -> 0.34 -> 0.27 -> 0.21 -> 0.16 -> 0.12
+      const beats = [0.34, 0.76, 1.10, 1.37, 1.58, 1.74, 1.90];
+      // each later beat punches harder (scale) and brighter
+      const beatScale = [0.98, 1.02, 1.06, 1.10, 1.15, 1.20, 1.26];
+      const beatBright = [0.7, 0.85, 1.0, 1.2, 1.45, 1.7, 2.0];
+
+      beats.forEach((t, i) => {
+        const s = beatScale[i];
+        const b = beatBright[i];
+        // "lub" — quick punch up
+        tl.to(
+          "#hr-text",
+          { scale: s, filter: "brightness(" + b + ")", duration: 0.06, ease: "power3.out" },
+          t
+        );
+        // "dub" — settle back slightly (smaller settle as it accelerates)
+        const settle = 0.9 - i * 0.02;
+        tl.to(
+          "#hr-text",
+          {
+            scale: s * (0.9 - i * 0.008),
+            filter: "brightness(" + (b * 0.72) + ")",
+            duration: Math.max(0.08, 0.28 - i * 0.03),
+            ease: "sine.out",
+          },
+          t + 0.06
+        );
+
+        // a pulse ring fires outward on each beat (alternating the two rings)
+        const ring = i % 2 === 0 ? "#hr-ring-1" : "#hr-ring-2";
+        tl.fromTo(
+          ring,
+          { autoAlpha: 0, scale: 0.35 },
+          {
+            autoAlpha: 0.5 + i * 0.05,
+            scale: 0.9 + i * 0.12,
+            duration: Math.max(0.12, 0.34 - i * 0.03),
+            ease: "power2.out",
+          },
+          t
+        );
+        tl.to(
+          ring,
+          { autoAlpha: 0, duration: Math.max(0.14, 0.3 - i * 0.02), ease: "power1.in" },
+          t + 0.05
+        );
+
+        // frame jolt on the heavier late beats (rising tension)
+        if (i >= 3) {
+          const amp = 4 + (i - 3) * 4;
+          tl.to(
+            "#hr-wrap",
+            {
+              keyframes: [
+                { x: -amp, y: amp * 0.4, duration: 0.03 },
+                { x: amp * 0.7, y: -amp * 0.3, duration: 0.03 },
+                { x: 0, y: 0, duration: 0.04 },
+              ],
+              ease: "none",
+            },
+            t
+          );
+        }
+      });
+
+      // ============================================================
+      // FREEZE + REVEAL — final beat lands, text snaps to full size,
+      // ECG heartbeat line rips across, brightness flares then holds.
+      // ============================================================
+      const REVEAL = 2.02;
+      // snap to definitive reveal scale with an overshoot slam
+      tl.to(
+        "#hr-text",
+        { scale: 1.16, filter: "brightness(2.4)", duration: 0.1, ease: "back.out(2.4)" },
+        REVEAL
+      );
+      // big landing shake
+      tl.to(
+        "#hr-wrap",
+        {
+          keyframes: [
+            { x: -22, y: 11, duration: 0.045 },
+            { x: 18, y: -8, duration: 0.045 },
+            { x: -12, y: 5, duration: 0.045 },
+            { x: 6, y: -3, duration: 0.045 },
+            { x: 0, y: 0, duration: 0.045 },
+          ],
+          ease: "none",
+        },
+        REVEAL
+      );
+      // ECG trace sweeps in and draws across (seek-safe autoAlpha reveal)
+      tl.fromTo(
+        "#hr-ecg",
+        { autoAlpha: 0, x: -120 },
+        { autoAlpha: 1, x: 0, duration: 0.22, ease: "power2.out" },
+        REVEAL
+      );
+      tl.fromTo(
+        "#hr-ecg-path",
+        { strokeDashoffset: 2000 },
+        { strokeDashoffset: 0, duration: 0.34, ease: "none" },
+        REVEAL
+      );
+      // brightness flare settles to a steady glow
+      tl.to("#hr-text", { filter: "brightness(1.15)", duration: 0.3, ease: "power1.out" }, REVEAL + 0.12);
+
+      // ---- final hold: locked reveal with a slow, calm heartbeat breathing ----
+      tl.to(
+        "#hr-text",
+        { scale: 1.135, duration: 0.36, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        REVEAL + 0.4
+      );
+      tl.to("#hr-ecg", { autoAlpha: 0.6, duration: 0.5, ease: "power1.out" }, REVEAL + 0.4);
+
+      // ---------- register ----------
+      window.__timelines["xuannian-09-heartrace"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

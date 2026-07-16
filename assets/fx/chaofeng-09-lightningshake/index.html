@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* chaofeng family — 紅筆批改 / 怒氣 palette (NOT yellow) */
+        --c-red: #e0261c;        /* red-pen / anger ink */
+        --c-red-deep: #b0170f;   /* deeper red stroke */
+        --c-red-bright: #ff3a2e; /* hot anger-spike red */
+        --c-ink: #23201c;        /* handwritten near-black */
+        --c-paper: #fbf6ec;      /* faint off-white text core */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #bolt-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #bolt-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+      #bolt-stage {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* ---------- main text: 黑字白核 紅怒陰影 (被氣到無言的那句話) ---------- */
+      #bolt-tilt {
+        transform: rotate(-2deg);
+        position: relative;
+        z-index: 4;
+      }
+      #bolt-text {
+        font-weight: 900;
+        color: var(--c-ink);
+        -webkit-text-stroke: 11px var(--c-paper);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 188px;
+        letter-spacing: 2px;
+        /* red-pen offset ink + soft anger glow underneath */
+        text-shadow:
+          9px 10px 0 var(--c-red-deep),
+          -3px -3px 0 var(--c-red),
+          16px 18px 0 rgba(0, 0, 0, 0.2);
+        will-change: transform, filter;
+      }
+
+      /* ---------- 小閃電符號 anger bolts (jagged red lightning around the text) ---------- */
+      #bolt-marks {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1500px;
+        height: 900px;
+        margin: -450px 0 0 -750px;
+        z-index: 6;
+        pointer-events: none;
+      }
+      #bolt-marks svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .bolt {
+        fill: var(--c-red-bright);
+        stroke: var(--c-red-deep);
+        stroke-width: 6;
+        stroke-linejoin: round;
+        will-change: transform, opacity;
+        filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, 0.22));
+      }
+
+      /* ---------- 怒 anger-vein marks (青筋爆 hand-drawn red 井-mark symbols) ---------- */
+      #bolt-veins {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1500px;
+        height: 900px;
+        margin: -450px 0 0 -750px;
+        z-index: 5;
+        pointer-events: none;
+      }
+      #bolt-veins svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .vein {
+        fill: none;
+        stroke: var(--c-red);
+        stroke-width: 13;
+        stroke-linecap: round;
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="chaofeng-09-lightningshake"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 閃電抖 · transparent background (no backdrop clip) -->
+      <div
+        id="bolt"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="bolt-wrap">
+          <div id="bolt-content">
+            <div id="bolt-stage">
+              <!-- the speechless / annoyed line -->
+              <div id="bolt-tilt">
+                <div id="bolt-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              </div>
+
+              <!-- 怒 anger-vein (青筋) marks popping at the corners -->
+              <div
+                id="bolt-veins"
+                data-layout-allow-overflow="true"
+                data-layout-allow-occlusion="true"
+              >
+                <svg viewBox="0 0 1500 900" preserveAspectRatio="none">
+                  <!-- top-left 井-shaped anger vein -->
+                  <g id="vein-tl">
+                    <path class="vein" d="M250 150 L250 250" />
+                    <path class="vein" d="M320 130 L320 230" />
+                    <path class="vein" d="M215 185 L360 175" />
+                    <path class="vein" d="M210 220 L355 210" />
+                  </g>
+                  <!-- top-right 井-shaped anger vein -->
+                  <g id="vein-tr">
+                    <path class="vein" d="M1180 150 L1180 250" />
+                    <path class="vein" d="M1250 130 L1250 230" />
+                    <path class="vein" d="M1145 185 L1290 175" />
+                    <path class="vein" d="M1140 220 L1285 210" />
+                  </g>
+                </svg>
+              </div>
+
+              <!-- 小閃電 jagged red lightning bolts crackling around the text -->
+              <div
+                id="bolt-marks"
+                data-layout-allow-overflow="true"
+                data-layout-allow-occlusion="true"
+              >
+                <svg viewBox="0 0 1500 900" preserveAspectRatio="none">
+                  <!-- left bolt striking down -->
+                  <polygon
+                    id="bolt-l"
+                    class="bolt"
+                    points="120,140 210,140 150,300 235,300 90,560 150,360 80,360"
+                  />
+                  <!-- right bolt striking down -->
+                  <polygon
+                    id="bolt-r"
+                    class="bolt"
+                    points="1290,150 1380,150 1320,300 1405,300 1260,570 1320,370 1250,370"
+                  />
+                  <!-- small top bolt -->
+                  <polygon
+                    id="bolt-t"
+                    class="bolt"
+                    points="740,20 810,20 762,130 822,130 700,290 748,150 700,150"
+                  />
+                  <!-- small bottom-right zap -->
+                  <polygon
+                    id="bolt-b"
+                    class="bolt"
+                    points="1060,700 1120,700 1082,790 1132,790 1020,900 1058,800 1018,800"
+                  />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // chaofeng-09-lightningshake — 閃電抖 · 3s @30fps
+      // 嘲諷吐槽家族：被氣到無言的那句話短促高頻發抖，四周炸出
+      //   紅色小閃電符號 + 井字怒氣青筋（紅筆手繪感），無言但字帶怒氣。
+      // Transparent-background overlay. One paused GSAP timeline.
+      // MOTION = lightningshake: sharp angry jolt-in, then tight
+      //   high-frequency micro-tremor with a few anger spikes —
+      //   NOT a slam zoom-in / elastic bounce.
+      // Deterministic: no Date.now / Math.random (precomputed jitter arrays).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---------- initial hidden states (seek-safe autoAlpha reveals) ----------
+      gsap.set("#bolt-text", { autoAlpha: 0, scale: 1.05, x: 0, y: 0 });
+      gsap.set(["#bolt-l", "#bolt-r", "#bolt-t", "#bolt-b"], { autoAlpha: 0, scale: 0.5, transformOrigin: "50% 20%" });
+      gsap.set(["#vein-tl", "#vein-tr"], { autoAlpha: 0, scale: 0.4, transformOrigin: "50% 50%" });
+
+      // ---------- 1) sharp ANGRY JOLT-IN (snaps in hard, no soft overshoot) ----------
+      // quick pop to full — a curt, irritated appearance
+      tl.to("#bolt-text", { autoAlpha: 1, scale: 1, duration: 0.12, ease: "power4.out" }, 0.0);
+
+      // ---------- 2) LIGHTNINGSHAKE: tight high-frequency tremor of the text ----------
+      // Precomputed deterministic jitter — small, fast, buzzy (suppressed anger),
+      // NOT a decaying slam bounce. Alternates sign at high frequency.
+      const jx = [-9, 8, -10, 9, -7, 8, -11, 7, -6, 9, -8, 6, -5, 7, -4, 5, -3, 4, -2, 2, 0];
+      const jy = [6, -7, 5, -8, 4, -6, 7, -5, 5, -6, 4, -5, 3, -4, 3, -3, 2, -3, 1, -2, 0];
+      const jr = [-1.2, 1.1, -1.4, 1.0, -0.9, 1.1, -1.5, 0.8, -0.7, 1.0, -0.9, 0.7, -0.5, 0.6, -0.4, 0.5, -0.3, 0.3, -0.2, 0.15, 0];
+      const shakeFrames = jx.map((_, i) => ({
+        x: jx[i],
+        y: jy[i],
+        rotation: jr[i],
+        duration: 0.04,
+        ease: "none",
+      }));
+      tl.to("#bolt-text", { keyframes: shakeFrames, ease: "none" }, 0.12);
+
+      // ---------- 3) anger SPIKES: two hot-red flashes punctuating the tremor ----------
+      // spike A
+      tl.to("#bolt-text", { filter: "brightness(1.5) drop-shadow(0 0 22px rgba(224,38,28,0.85))", duration: 0.05, ease: "none" }, 0.2);
+      tl.to("#bolt-text", { filter: "brightness(1) drop-shadow(0 0 0 rgba(224,38,28,0))", duration: 0.18, ease: "power1.out" }, 0.25);
+      // spike B
+      tl.to("#bolt-text", { filter: "brightness(1.5) drop-shadow(0 0 22px rgba(224,38,28,0.85))", duration: 0.05, ease: "none" }, 0.5);
+      tl.to("#bolt-text", { filter: "brightness(1) drop-shadow(0 0 0 rgba(224,38,28,0))", duration: 0.2, ease: "power1.out" }, 0.55);
+
+      // ---------- 4) 小閃電 bolts CRACKLE in on the spikes (flicker, not glide) ----------
+      // left+top bolts strike with spike A
+      tl.to(["#bolt-l", "#bolt-t"], { autoAlpha: 1, scale: 1, duration: 0.05, ease: "power4.out" }, 0.2);
+      tl.to(["#bolt-l", "#bolt-t"], { autoAlpha: 0.15, duration: 0.1, ease: "power1.in" }, 0.28);
+      tl.to(["#bolt-l", "#bolt-t"], { autoAlpha: 1, duration: 0.04, ease: "none" }, 0.5);   // re-strike on spike B
+      // right+bottom bolts strike with spike B
+      tl.to(["#bolt-r", "#bolt-b"], { autoAlpha: 1, scale: 1, duration: 0.05, ease: "power4.out" }, 0.5);
+      tl.to(["#bolt-r", "#bolt-b"], { autoAlpha: 0.2, duration: 0.12, ease: "power1.in" }, 0.6);
+
+      // ---------- 5) 怒氣青筋 (井-marks) pop at the corners ----------
+      tl.to("#vein-tl", { autoAlpha: 1, scale: 1, duration: 0.14, ease: "back.out(3)" }, 0.24);
+      tl.to("#vein-tr", { autoAlpha: 1, scale: 1, duration: 0.14, ease: "back.out(3)" }, 0.54);
+
+      // ---------- 6) settle: bolts fade to a low crackle, text keeps a faint 抖 ----------
+      // bolts + veins ease down to a residual glow (stay visible, calmer)
+      tl.to(["#bolt-l", "#bolt-r", "#bolt-t", "#bolt-b"], { autoAlpha: 0.35, duration: 0.5, ease: "power1.out" }, 0.9);
+      tl.to(["#vein-tl", "#vein-tr"], { autoAlpha: 0.6, duration: 0.5, ease: "power1.out" }, 0.95);
+
+      // residual micro-抖: tiny lingering tremor that decays to rest (ends at 0).
+      // yoyo + even repeat returns cleanly to x:0 — no reset tween, no drift.
+      tl.to("#bolt-text", { x: 2.5, rotation: 0.35, duration: 0.13, yoyo: true, repeat: 8, ease: "sine.inOut" }, 1.0);
+      // final calm hold on the last stretch (ends exactly at rest values)
+      tl.to("#bolt-text", { x: 0, y: 0, rotation: 0, duration: 0.2, ease: "power1.out" }, 2.2);
+
+      // gentle bolt/vein fade toward the tail so the frame breathes out
+      tl.to(["#bolt-l", "#bolt-r", "#bolt-t", "#bolt-b"], { autoAlpha: 0.22, duration: 0.5, ease: "power1.inOut" }, 2.3);
+
+      // ---------- register ----------
+      window.__timelines["chaofeng-09-lightningshake"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* 開場標題 — broadcast name-card palette: royal blue + gold + off-white */
+        --c-blue: #1b6bff;
+        --c-blue-deep: #0a2a6b;
+        --c-gold: #ffcf3f;
+        --c-gold-deep: #e0a010;
+        --c-white: #ffffff;
+        --c-ink: #0a1330;
+        --c-cyan: #38e0ff;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #build-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #build-stage {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1400px;
+        height: 520px;
+        margin: -260px 0 0 -700px;
+      }
+
+      /* ---------- constructing color blocks (fly-in mosaic behind title) ---------- */
+      .build-block {
+        position: absolute;
+        border-radius: 8px;
+        will-change: transform, opacity;
+      }
+      .blk-a {
+        background: var(--c-blue);
+      }
+      .blk-b {
+        background: var(--c-blue-deep);
+      }
+      .blk-c {
+        background: var(--c-gold);
+      }
+      .blk-d {
+        background: var(--c-cyan);
+      }
+
+      /* ---------- construction guide lines (draw across the plate) ---------- */
+      .build-line {
+        position: absolute;
+        background: var(--c-gold);
+        box-shadow: 0 0 12px rgba(255, 207, 63, 0.55);
+        will-change: transform, opacity;
+      }
+      .line-h {
+        height: 6px;
+        transform-origin: left center;
+      }
+      .line-v {
+        width: 6px;
+        transform-origin: center top;
+      }
+
+      /* ---------- decorative corner brackets (self-drawing title frame) ---------- */
+      #build-frame {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1320px;
+        height: 420px;
+        margin: -210px 0 0 -660px;
+        z-index: 6;
+        pointer-events: none;
+      }
+      #build-frame .cnr {
+        position: absolute;
+        width: 90px;
+        height: 90px;
+        border: 10px solid var(--c-gold);
+        will-change: transform, opacity;
+      }
+      #build-frame .cnr-tl {
+        left: 0;
+        top: 0;
+        border-right: none;
+        border-bottom: none;
+      }
+      #build-frame .cnr-tr {
+        right: 0;
+        top: 0;
+        border-left: none;
+        border-bottom: none;
+      }
+      #build-frame .cnr-bl {
+        left: 0;
+        bottom: 0;
+        border-right: none;
+        border-top: none;
+      }
+      #build-frame .cnr-br {
+        right: 0;
+        bottom: 0;
+        border-left: none;
+        border-top: none;
+      }
+
+      /* ---------- assembled backing plate (blocks settle into this shape) ---------- */
+      #build-plate {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1240px;
+        height: 340px;
+        margin: -170px 0 0 -620px;
+        border-radius: 18px;
+        z-index: 4;
+        background: linear-gradient(
+          160deg,
+          rgba(10, 42, 107, 0.94),
+          rgba(27, 107, 255, 0.94)
+        );
+        box-shadow:
+          0 0 0 8px rgba(255, 207, 63, 0.9),
+          0 24px 60px rgba(4, 12, 40, 0.55);
+        will-change: transform, opacity;
+      }
+
+      /* ---------- main title: gold-on-navy broadcast lockup, per-char build ---------- */
+      #build-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 8;
+      }
+      #build-text {
+        display: flex;
+        gap: 4px;
+        font-weight: 900;
+        line-height: 1;
+        white-space: nowrap;
+        font-size: 168px;
+      }
+      #build-text .ch {
+        display: inline-block;
+        color: var(--c-gold);
+        -webkit-text-stroke: 9px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow:
+          0 0 2px var(--c-gold),
+          6px 6px 0 var(--c-gold-deep),
+          10px 12px 0 rgba(4, 12, 40, 0.5);
+        will-change: transform, opacity;
+      }
+      /* thin gold specular sweep sits over the text during the "lock" beat */
+      #build-shine {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 240px;
+        left: -260px;
+        z-index: 9;
+        background: linear-gradient(
+          105deg,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(255, 255, 255, 0.85) 50%,
+          rgba(255, 255, 255, 0) 100%
+        );
+        mix-blend-mode: screen;
+        pointer-events: none;
+        will-change: transform;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="biaoti-10-logobuild"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 組字登場 · transparent background (no backdrop clip) -->
+      <div
+        id="build"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="build-wrap">
+          <!-- construction guide lines -->
+          <div
+            id="build-stage"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <div class="build-line line-h" data-i="0"></div>
+            <div class="build-line line-v" data-i="1"></div>
+            <div class="build-line line-h" data-i="2"></div>
+            <div class="build-line line-v" data-i="3"></div>
+
+            <!-- flying-in color blocks that construct the plate -->
+            <div class="build-block blk-a" data-b="0"></div>
+            <div class="build-block blk-c" data-b="1"></div>
+            <div class="build-block blk-b" data-b="2"></div>
+            <div class="build-block blk-d" data-b="3"></div>
+            <div class="build-block blk-a" data-b="4"></div>
+            <div class="build-block blk-c" data-b="5"></div>
+            <div class="build-block blk-b" data-b="6"></div>
+            <div class="build-block blk-d" data-b="7"></div>
+          </div>
+
+          <!-- settled backing plate -->
+          <div id="build-plate" data-layout-allow-occlusion="true"></div>
+
+          <!-- self-drawing decorative corner frame -->
+          <div id="build-frame">
+            <div class="cnr cnr-tl"></div>
+            <div class="cnr cnr-tr"></div>
+            <div class="cnr cnr-bl"></div>
+            <div class="cnr cnr-br"></div>
+          </div>
+
+          <!-- title chars build on top -->
+          <div id="build-content">
+            <div id="build-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            <div id="build-shine"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // biaoti-10-logobuild — 組字登場 (3s @30fps)
+      // 開場標題 family. Color blocks + guide lines fly in from all
+      // sides and CONSTRUCT the title plate, then title chars build
+      // on top and a gold corner frame draws itself (建構感).
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: seeded/precomputed arrays, no Date.now/Math.random.
+      // ============================================================
+
+      // ---------- split main text into per-char spans (deterministic) ----------
+      (function splitText() {
+        var el = document.getElementById("build-text");
+        var raw = el.textContent;
+        el.textContent = "";
+        for (var i = 0; i < raw.length; i++) {
+          var span = document.createElement("span");
+          span.className = "ch";
+          // preserve spaces as non-breaking so layout keeps them
+          span.textContent = raw[i] === " " ? " " : raw[i];
+          el.appendChild(span);
+        }
+      })();
+
+      // ---------- deterministic layout for flying blocks (grid over plate) ----------
+      // plate is 1240x340 centered in the 1400x520 stage -> offset (80,90)
+      var PLATE_W = 1240,
+        PLATE_H = 340,
+        OFF_X = 80,
+        OFF_Y = 90;
+      var COLS = 4,
+        ROWS = 2;
+      var cellW = PLATE_W / COLS, // 310
+        cellH = PLATE_H / ROWS; // 170
+      // precomputed fly-in origins per block index (from outside the frame)
+      var FLY = [
+        { dx: -900, dy: -260, rot: -35 },
+        { dx: 900, dy: -300, rot: 30 },
+        { dx: -820, dy: 320, rot: 28 },
+        { dx: 880, dy: 300, rot: -26 },
+        { dx: 0, dy: -560, rot: 18 },
+        { dx: 0, dy: 560, rot: -18 },
+        { dx: -1000, dy: 0, rot: 22 },
+        { dx: 1000, dy: 0, rot: -22 },
+      ];
+
+      var blocks = document.querySelectorAll(".build-block");
+      blocks.forEach(function (blk, i) {
+        var col = i % COLS;
+        var row = Math.floor(i / COLS);
+        blk.style.width = cellW - 8 + "px";
+        blk.style.height = cellH - 8 + "px";
+        blk.style.left = OFF_X + col * cellW + 4 + "px";
+        blk.style.top = OFF_Y + row * cellH + 4 + "px";
+      });
+
+      window.__timelines = window.__timelines || {};
+      var tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } });
+
+      // seek-safe hidden starts
+      gsap.set(["#build-plate", "#build-frame .cnr", "#build-shine"], { autoAlpha: 0 });
+      gsap.set(".build-line", { autoAlpha: 0 });
+      gsap.set("#build-text .ch", { autoAlpha: 0 });
+
+      // ============ PHASE 1 — guide lines snap across (0.0–0.4) ============
+      // deterministic per-line: two horizontal, two vertical spanning the stage
+      var lineDefs = [
+        { x: 0, y: 90, w: 1400, h: 6, type: "h" }, // top rule
+        { x: 700, y: 0, w: 6, h: 520, type: "v" }, // center v
+        { x: 0, y: 424, w: 1400, h: 6, type: "h" }, // bottom rule
+        { x: 350, y: 0, w: 6, h: 520, type: "v" }, // quarter v
+      ];
+      var lines = document.querySelectorAll(".build-line");
+      lines.forEach(function (ln, i) {
+        var d = lineDefs[i];
+        ln.style.left = d.x + "px";
+        ln.style.top = d.y + "px";
+        if (d.type === "h") ln.style.width = d.w + "px";
+        else ln.style.height = d.h + "px";
+      });
+      tl.fromTo(
+        ".build-line",
+        { autoAlpha: 0, scaleX: 0, scaleY: 0 },
+        {
+          autoAlpha: 0.9,
+          scaleX: 1,
+          scaleY: 1,
+          duration: 0.28,
+          ease: "power2.out",
+          stagger: 0.05,
+        },
+        0.0
+      );
+
+      // ============ PHASE 2 — color blocks fly in & construct (0.35–1.1) ============
+      blocks.forEach(function (blk, i) {
+        var f = FLY[i];
+        tl.fromTo(
+          blk,
+          { autoAlpha: 0, x: f.dx, y: f.dy, rotation: f.rot, scale: 0.6 },
+          {
+            autoAlpha: 1,
+            x: 0,
+            y: 0,
+            rotation: 0,
+            scale: 1,
+            duration: 0.42,
+            ease: "back.out(1.5)",
+          },
+          0.35 + i * 0.045
+        );
+      });
+
+      // ============ PHASE 3 — blocks fuse into the plate (1.05–1.4) ============
+      // plate appears and the loose blocks dim under it (settle/lock)
+      tl.to(
+        "#build-plate",
+        { autoAlpha: 1, duration: 0.22, ease: "power2.out" },
+        1.05
+      );
+      tl.to(
+        ".build-block",
+        { autoAlpha: 0, scale: 0.92, duration: 0.24, ease: "power1.in", stagger: 0.01 },
+        1.12
+      );
+      tl.to(
+        ".build-line",
+        { autoAlpha: 0, duration: 0.2, ease: "power1.in" },
+        1.12
+      );
+      // plate settle bounce
+      tl.fromTo(
+        "#build-plate",
+        { scale: 0.86, rotation: -1.5 },
+        { scale: 1, rotation: 0, duration: 0.3, ease: "back.out(2.2)" },
+        1.05
+      );
+
+      // ============ PHASE 4 — corner frame draws itself (1.25–1.6) ============
+      tl.fromTo(
+        "#build-frame .cnr-tl",
+        { autoAlpha: 0, x: -40, y: -40 },
+        { autoAlpha: 1, x: 0, y: 0, duration: 0.26, ease: "power2.out" },
+        1.28
+      );
+      tl.fromTo(
+        "#build-frame .cnr-tr",
+        { autoAlpha: 0, x: 40, y: -40 },
+        { autoAlpha: 1, x: 0, y: 0, duration: 0.26, ease: "power2.out" },
+        1.32
+      );
+      tl.fromTo(
+        "#build-frame .cnr-bl",
+        { autoAlpha: 0, x: -40, y: 40 },
+        { autoAlpha: 1, x: 0, y: 0, duration: 0.26, ease: "power2.out" },
+        1.36
+      );
+      tl.fromTo(
+        "#build-frame .cnr-br",
+        { autoAlpha: 0, x: 40, y: 40 },
+        { autoAlpha: 1, x: 0, y: 0, duration: 0.26, ease: "power2.out" },
+        1.4
+      );
+
+      // ============ PHASE 5 — title chars build on top (1.45–2.15) ============
+      tl.fromTo(
+        "#build-text .ch",
+        { autoAlpha: 0, y: 46, rotationX: -80, scale: 0.7 },
+        {
+          autoAlpha: 1,
+          y: 0,
+          rotationX: 0,
+          scale: 1,
+          duration: 0.4,
+          ease: "back.out(2)",
+          stagger: 0.07,
+        },
+        1.45
+      );
+
+      // ============ PHASE 6 — gold specular sweep + lock pulse (2.15–2.7) ============
+      tl.fromTo(
+        "#build-shine",
+        { autoAlpha: 0.9, x: 0 },
+        { x: 1520, duration: 0.5, ease: "power1.inOut" },
+        2.15
+      );
+      tl.to("#build-shine", { autoAlpha: 0, duration: 0.12 }, 2.6);
+      // final settle breath on the whole lockup (ends at scale 1)
+      tl.to(
+        "#build-plate",
+        { scale: 1.02, duration: 0.28, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        2.25
+      );
+      tl.to(
+        "#build-text",
+        { scale: 1.02, duration: 0.28, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        2.25
+      );
+
+      // ---------- register ----------
+      window.__timelines["biaoti-10-logobuild"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-gold: #ffc83d;
+        --c-gold-soft: #f6d98a;
+        --c-gold-deep: #b8862b;
+        --c-ink: #0a0a0a;
+        --c-white: #fff7e6;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Serif TC", serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #feather-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- vignette 抽暗: soft radial darkening, transparent center ---------- */
+      #feather-vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 70% 60% at 50% 50%,
+          rgba(0, 0, 0, 0) 42%,
+          rgba(0, 0, 0, 0.34) 78%,
+          rgba(0, 0, 0, 0.55) 100%
+        );
+      }
+
+      #feather-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 100px 160px;
+      }
+
+      #feather-stack {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 34px;
+      }
+
+      /* ---------- thin gold hairline frames (elegant, NOT a sunburst) ---------- */
+      #feather-rule-top,
+      #feather-rule-bot {
+        width: 520px;
+        height: 2px;
+        position: relative;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 200, 61, 0) 0%,
+          rgba(255, 200, 61, 0.9) 50%,
+          rgba(255, 200, 61, 0) 100%
+        );
+      }
+      /* small gold diamond centered on each rule */
+      #feather-rule-top::after,
+      #feather-rule-bot::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 12px;
+        height: 12px;
+        margin: -6px 0 0 -6px;
+        background: var(--c-gold);
+        transform: rotate(45deg);
+        box-shadow: 0 0 10px rgba(255, 200, 61, 0.7);
+      }
+
+      /* ---------- drifting gold feather-dust motes (precomputed, no random) ---------- */
+      #feather-motes {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1200px;
+        height: 700px;
+        margin: -350px 0 0 -600px;
+        pointer-events: none;
+      }
+      .mote {
+        position: absolute;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(255, 231, 170, 0.95) 0%,
+          rgba(255, 200, 61, 0.5) 45%,
+          rgba(255, 200, 61, 0) 72%
+        );
+      }
+
+      /* ---------- main text: gold serif, soft gold glow (feather-friendly) ---------- */
+      #feather-text {
+        font-weight: 900;
+        line-height: 1.14;
+        white-space: nowrap;
+        font-size: 176px;
+        letter-spacing: 4px;
+        color: var(--c-gold);
+        -webkit-text-stroke: 2px var(--c-gold-deep);
+        paint-order: stroke fill;
+        text-shadow:
+          0 0 22px rgba(255, 200, 61, 0.55),
+          0 0 54px rgba(255, 200, 61, 0.3),
+          0 6px 30px rgba(0, 0, 0, 0.5);
+        will-change: filter, opacity, transform;
+      }
+      /* soft-focus twin: a blurred gold ghost that dissolves as the sharp text forms */
+      #feather-ghost {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        font-weight: 900;
+        line-height: 1.14;
+        white-space: nowrap;
+        font-size: 176px;
+        letter-spacing: 4px;
+        color: var(--c-gold-soft);
+        filter: blur(26px);
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jinju-08-feather"
+      data-start="0"
+      data-duration="3.2"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 金句羽化 · transparent background (no backdrop clip) -->
+      <div
+        id="feather"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3.2"
+        data-track-index="1"
+      >
+        <div id="feather-wrap">
+          <div
+            id="feather-vignette"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="feather-motes"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="feather-content">
+            <div id="feather-stack">
+              <div id="feather-rule-top"></div>
+              <div id="feather-headline">
+                <div id="feather-ghost" aria-hidden="true">__FX_TEXT__</div>
+                <div id="feather-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              </div>
+              <div id="feather-rule-bot"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jinju-08-feather — 金句・羽化 (feather) single-scene overlay (3.2s @30fps)
+      // Family: 黑金高級感, Noto Serif TC, gold #FFC83D, vignette, slow & elegant.
+      // Motion: text edges FEATHER-BLUR then FOCUS into crisp form, airy & light.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: NO Date.now / Math.random — precomputed seeded arrays.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---------- build drifting gold feather-dust motes (precomputed) ----------
+      const motesEl = document.getElementById("feather-motes");
+      // seeded pseudo-values — fixed arrays, fully deterministic across renders
+      const MOTES = [
+        { x: 120, y: 140, s: 14, dx: 40, dy: -90, d: 0.35 },
+        { x: 300, y: 520, s: 9, dx: 60, dy: -120, d: 0.55 },
+        { x: 520, y: 90, s: 11, dx: -30, dy: -70, d: 0.2 },
+        { x: 720, y: 610, s: 16, dx: 30, dy: -140, d: 0.7 },
+        { x: 940, y: 200, s: 8, dx: -50, dy: -80, d: 0.4 },
+        { x: 1080, y: 470, s: 13, dx: 20, dy: -110, d: 0.6 },
+        { x: 210, y: 340, s: 7, dx: 70, dy: -60, d: 0.85 },
+        { x: 640, y: 300, s: 10, dx: -40, dy: -100, d: 0.3 },
+        { x: 860, y: 560, s: 12, dx: 50, dy: -130, d: 0.5 },
+        { x: 1140, y: 120, s: 9, dx: -20, dy: -75, d: 0.75 },
+        { x: 420, y: 640, s: 15, dx: 35, dy: -150, d: 0.65 },
+        { x: 40, y: 420, s: 8, dx: 55, dy: -95, d: 0.45 },
+      ];
+      MOTES.forEach((m) => {
+        const el = document.createElement("div");
+        el.className = "mote";
+        el.style.left = m.x + "px";
+        el.style.top = m.y + "px";
+        el.style.width = m.s + "px";
+        el.style.height = m.s + "px";
+        motesEl.appendChild(el);
+        m._el = el;
+      });
+
+      // ============================================================
+      // ENTRANCE — feather in: from blurred, oversized, faint ghost → crisp gold
+      // ============================================================
+
+      // sharp text: starts heavily feathered (blur) + slightly enlarged + faded,
+      // then FOCUSES — blur resolves to 0, scale settles, alpha rises. This is the
+      // core "羽化 → 聚焦成形" motion, slow and graceful.
+      tl.fromTo(
+        "#feather-text",
+        { autoAlpha: 0, filter: "blur(30px)", scale: 1.16, y: -8 },
+        {
+          autoAlpha: 1,
+          filter: "blur(0px)",
+          scale: 1,
+          y: 0,
+          duration: 1.1,
+          ease: "power3.out",
+        },
+        0.2
+      );
+
+      // blurred ghost twin: visible early to sell the soft feathered edge, then
+      // dissolves away as the sharp text takes over (crossfade focus).
+      tl.fromTo(
+        "#feather-ghost",
+        { autoAlpha: 0, scale: 1.22 },
+        { autoAlpha: 0.85, scale: 1.08, duration: 0.5, ease: "power1.out" },
+        0.16
+      );
+      tl.to(
+        "#feather-ghost",
+        { autoAlpha: 0, scale: 1, duration: 0.8, ease: "power2.inOut", overwrite: "auto" },
+        0.6
+      );
+
+      // vignette 抽暗 breathes in slowly (mood, not a bang)
+      tl.fromTo(
+        "#feather-vignette",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 1.0, ease: "power1.out" },
+        0
+      );
+
+      // hairline gold rules draw outward from center — thin, elegant frame
+      tl.fromTo(
+        ["#feather-rule-top", "#feather-rule-bot"],
+        { autoAlpha: 0, scaleX: 0 },
+        { autoAlpha: 1, scaleX: 1, duration: 0.9, ease: "power2.out" },
+        0.5
+      );
+
+      // ============================================================
+      // AMBIENT — feather-dust motes drift slowly upward, gently pulsing
+      // (runs through the whole hold; light & airy)
+      // ============================================================
+      MOTES.forEach((m) => {
+        tl.fromTo(
+          m._el,
+          { autoAlpha: 0, x: 0, y: 0 },
+          {
+            autoAlpha: 0.9,
+            duration: 0.7,
+            ease: "sine.out",
+          },
+          0.3 + m.d * 0.4
+        );
+        // slow continuous drift (upward, with slight lateral sway)
+        tl.to(
+          m._el,
+          { x: m.dx, y: m.dy, duration: 2.4, ease: "sine.inOut" },
+          0.3 + m.d * 0.4
+        );
+        // gentle twinkle
+        tl.to(
+          m._el,
+          { autoAlpha: 0.35, duration: 0.9, yoyo: true, repeat: 1, ease: "sine.inOut" },
+          1.1 + m.d * 0.5
+        );
+      });
+
+      // ============================================================
+      // EMPHASIS — a soft feather "breath": the sharp text momentarily blooms
+      // its glow (brightness) and drifts up a hair, then settles. Airy, no punch.
+      // ============================================================
+      tl.to(
+        "#feather-text",
+        { filter: "blur(0px) brightness(1.35)", duration: 0.5, ease: "sine.inOut" },
+        1.5
+      );
+      tl.to(
+        "#feather-text",
+        { filter: "blur(0px) brightness(1)", duration: 0.7, ease: "sine.inOut" },
+        2.0
+      );
+      // barely-there float — feather-light hover
+      tl.to(
+        "#feather-text",
+        { y: -10, duration: 0.9, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        1.4
+      );
+
+      // ============================================================
+      // EXIT — soft feather-out: edges re-feather (blur back) and lift away gently
+      // ============================================================
+      tl.to(
+        "#feather-text",
+        { autoAlpha: 0, filter: "blur(22px)", scale: 1.08, y: -18, duration: 0.5, ease: "power2.in", overwrite: "auto" },
+        2.75
+      );
+      tl.to(
+        ["#feather-rule-top", "#feather-rule-bot"],
+        { autoAlpha: 0, duration: 0.4, ease: "power1.in" },
+        2.78
+      );
+      tl.to(
+        "#feather-vignette",
+        { autoAlpha: 0, duration: 0.45, ease: "power1.in" },
+        2.8
+      );
+
+      // ---------- register ----------
+      window.__timelines["jinju-08-feather"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-yellow: #ffd400;
+        --c-red: #ff3b30;
+        --c-white: #ffffff;
+        --c-ink: #111111;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #erase-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #erase-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- 主體傾斜容器 ---------- */
+      #erase-tilt {
+        transform: rotate(-3deg);
+        position: relative;
+        z-index: 5;
+      }
+
+      /* ---------- main text: 黃字黑描邊紅陰影 ---------- */
+      #erase-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-yellow);
+        text-shadow:
+          20px 0 0 var(--c-red),
+          -20px 0 0 var(--c-red),
+          0 20px 0 var(--c-red),
+          0 -20px 0 var(--c-red),
+          14px 14px 0 var(--c-red),
+          -14px 14px 0 var(--c-red),
+          14px -14px 0 var(--c-red),
+          -14px -14px 0 var(--c-red),
+          24px 28px 0 rgba(0, 0, 0, 0.45);
+        /* 粗筆刷由左到右刷出：右緣不規則刷痕，靠 clip-path 動態控制 */
+        will-change: clip-path;
+      }
+
+      /* ---------- 刷頭：粗筆刷的濕邊/毛邊 (CSS, 無 emoji) ---------- */
+      #erase-brush {
+        position: absolute;
+        top: -40px;
+        bottom: -40px;
+        width: 190px;
+        /* 三層堆疊：主刷身黃、前緣飛白、尾端黑塵，帶不規則毛邊 */
+        background:
+          repeating-linear-gradient(
+            96deg,
+            rgba(255, 212, 0, 0) 0px,
+            rgba(255, 212, 0, 0) 5px,
+            rgba(255, 212, 0, 0.55) 5px,
+            rgba(255, 212, 0, 0.55) 13px
+          ),
+          linear-gradient(
+            100deg,
+            rgba(17, 17, 17, 0) 0%,
+            rgba(255, 59, 48, 0.35) 30%,
+            rgba(255, 212, 0, 0.9) 62%,
+            rgba(17, 17, 17, 0.75) 100%
+          );
+        -webkit-mask-image: repeating-linear-gradient(
+          92deg,
+          rgba(0, 0, 0, 1) 0px,
+          rgba(0, 0, 0, 1) 9px,
+          rgba(0, 0, 0, 0.25) 9px,
+          rgba(0, 0, 0, 0.9) 17px,
+          rgba(0, 0, 0, 1) 22px
+        );
+        mask-image: repeating-linear-gradient(
+          92deg,
+          rgba(0, 0, 0, 1) 0px,
+          rgba(0, 0, 0, 1) 9px,
+          rgba(0, 0, 0, 0.25) 9px,
+          rgba(0, 0, 0, 0.9) 17px,
+          rgba(0, 0, 0, 1) 22px
+        );
+        filter: blur(1.5px);
+        z-index: 8;
+        pointer-events: none;
+      }
+
+      /* ---------- 刷痕塵點 (飛白粒子, CSS 圓點, 無 emoji) ---------- */
+      #erase-dust {
+        position: absolute;
+        top: -30px;
+        bottom: -30px;
+        width: 120px;
+        z-index: 7;
+        pointer-events: none;
+        background-image:
+          radial-gradient(circle 5px at 20% 18%, rgba(255, 212, 0, 0.9) 0 40%, transparent 60%),
+          radial-gradient(circle 4px at 62% 34%, rgba(17, 17, 17, 0.8) 0 40%, transparent 60%),
+          radial-gradient(circle 6px at 38% 55%, rgba(255, 212, 0, 0.75) 0 40%, transparent 60%),
+          radial-gradient(circle 3px at 78% 68%, rgba(255, 59, 48, 0.85) 0 40%, transparent 60%),
+          radial-gradient(circle 5px at 28% 82%, rgba(17, 17, 17, 0.7) 0 40%, transparent 60%),
+          radial-gradient(circle 4px at 70% 90%, rgba(255, 212, 0, 0.8) 0 40%, transparent 60%);
+        background-repeat: no-repeat;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="baofxiao-06-erase"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 大字報 · transparent background (no backdrop clip) -->
+      <div
+        id="erase"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="erase-wrap">
+          <div id="erase-content">
+            <div id="erase-tilt">
+              <div id="erase-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div
+                id="erase-dust"
+                data-layout-allow-overflow="true"
+                data-layout-allow-occlusion="true"
+              ></div>
+              <div
+                id="erase-brush"
+                data-layout-allow-overflow="true"
+                data-layout-allow-occlusion="true"
+              ></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // baofxiao-06-erase — 擦出 (brush-reveal 大字報, 3s @30fps)
+      // 字像被粗筆刷由左到右刷出：clip-path inset 右緣 100%->0，帶不規則
+      // 刷痕毛邊；刷到底時整體輕彈一下。粗獷手寫感。透明背景 overlay。
+      // 一條 paused GSAP timeline。Deterministic：無 Date.now / Math.random。
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "none" } });
+
+      // 預先計算的不規則刷痕右緣序列（seeded，非隨機）——模擬粗筆手刷的
+      // 抖動邊緣。每個值 = 該進度點 clip-path 右側 inset 的「額外抖動 px」。
+      // 靠 20 個關鍵點插值，讓刷出的右緣忽快忽慢、帶毛邊感。
+      const TEXT_W = 1400; // 刷掃覆蓋寬度上限（含 overflow 邊界）
+      const jitter = [
+        0, 34, 12, 48, 22, 58, 18, 40, 8, 52,
+        26, 44, 14, 50, 20, 36, 10, 30, 6, 0,
+      ];
+      const N = jitter.length;
+
+      // 初始態：整條字被右緣完全遮住（右 inset 100%），刷頭停在最左，塵點藏起
+      gsap.set("#erase-text", { clipPath: "inset(-6% 100% -6% -2%)" });
+      gsap.set("#erase-brush", { x: -140, autoAlpha: 0 });
+      gsap.set("#erase-dust", { x: -120, autoAlpha: 0 });
+
+      // ---------- 主刷掃：右 inset 100% -> 0，帶抖動毛邊 ----------
+      // 用 20 段 to() 串出不規則進度，每段把 inset 推進一格並套上 jitter。
+      const SWEEP_START = 0.15;
+      const SWEEP_END = 1.55; // 刷到底
+      const segDur = (SWEEP_END - SWEEP_START) / (N - 1);
+      for (let i = 1; i < N; i++) {
+        const p = i / (N - 1); // 0..1 進度
+        const rightInset = (1 - p) * 100; // 100% -> 0
+        // jitter 轉成右緣百分比抖動（讓毛邊忽進忽退一點）
+        const jpct = (jitter[i] / TEXT_W) * 100;
+        const at = SWEEP_START + segDur * (i - 1);
+        tl.to(
+          "#erase-text",
+          {
+            clipPath: `inset(-6% ${Math.max(0, rightInset - jpct)}% -6% -2%)`,
+            duration: segDur,
+            ease: i % 2 ? "power1.in" : "power1.out",
+          },
+          at
+        );
+      }
+
+      // ---------- 刷頭跟著右緣由左掃到右 ----------
+      tl.to("#erase-brush", { autoAlpha: 1, duration: 0.08 }, SWEEP_START);
+      tl.to("#erase-dust", { autoAlpha: 0.9, duration: 0.08 }, SWEEP_START);
+      // 刷頭 x：從字左緣掃到右緣（涵蓋整個文字寬 + overflow）
+      tl.fromTo(
+        "#erase-brush",
+        { x: -140 },
+        { x: TEXT_W - 60, duration: SWEEP_END - SWEEP_START, ease: "power1.inOut" },
+        SWEEP_START
+      );
+      tl.fromTo(
+        "#erase-dust",
+        { x: -120 },
+        { x: TEXT_W - 30, duration: SWEEP_END - SWEEP_START, ease: "power1.inOut" },
+        SWEEP_START
+      );
+      // 刷掃時刷頭上下微顫，強化手刷粗獷感（seeded keyframes，非隨機）
+      tl.to(
+        "#erase-brush",
+        {
+          keyframes: [
+            { y: -10, duration: 0.2 },
+            { y: 8, duration: 0.2 },
+            { y: -6, duration: 0.2 },
+            { y: 5, duration: 0.2 },
+            { y: -3, duration: 0.2 },
+            { y: 0, duration: 0.2 },
+          ],
+          ease: "sine.inOut",
+        },
+        SWEEP_START
+      );
+
+      // 刷頭到底後淡出離場
+      tl.to("#erase-brush", { autoAlpha: 0, x: TEXT_W + 120, duration: 0.18, ease: "power2.in" }, SWEEP_END);
+      tl.to("#erase-dust", { autoAlpha: 0, duration: 0.16, ease: "power2.in" }, SWEEP_END);
+
+      // ---------- 刷到底整體「輕彈一下」 ----------
+      // 先 overshoot 放大再回彈，帶一點角度回正，收尾停在 scale 1 / rotate 0(相對)
+      tl.fromTo(
+        "#erase-tilt",
+        { scale: 1, rotate: 0 },
+        { scale: 1.06, rotate: 1.5, duration: 0.12, ease: "power2.out" },
+        SWEEP_END - 0.02
+      );
+      tl.to(
+        "#erase-tilt",
+        { scale: 1, rotate: 0, duration: 0.5, ease: "elastic.out(1, 0.4)" },
+        SWEEP_END + 0.1
+      );
+
+      // 落定亮度脈衝（刷到底那一下的高光）
+      tl.fromTo(
+        "#erase-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(1.9)", duration: 0.06, ease: "none" },
+        SWEEP_END
+      );
+      tl.to("#erase-text", { filter: "brightness(1)", duration: 0.3, ease: "power1.out" }, SWEEP_END + 0.06);
+
+      // ---------- 收尾：定住輕微呼吸（結束於 scale 1）----------
+      tl.to(
+        "#erase-text",
+        { scale: 1.02, duration: 0.4, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        2.1
+      );
+
+      // ---------- register ----------
+      window.__timelines["baofxiao-06-erase"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

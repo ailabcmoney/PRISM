@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-red: #ff1a1a;
+        --c-red-deep: #b3000f;
+        --c-black: #0a0a0a;
+        --c-white: #ffffff;
+        --c-amber: #ffb200;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #alert-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #alert-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- red alert border frame (flashing) ---------- */
+      #alert-frame {
+        position: absolute;
+        left: 46px;
+        top: 46px;
+        right: 46px;
+        bottom: 46px;
+        border: 14px solid var(--c-red);
+        box-shadow:
+          0 0 0 6px rgba(0, 0, 0, 0.55) inset,
+          0 0 60px 8px rgba(255, 26, 26, 0.7),
+          0 0 60px 8px rgba(255, 26, 26, 0.7) inset;
+        pointer-events: none;
+      }
+
+      /* ---------- hazard-stripe top & bottom warning bars ---------- */
+      .alert-bar {
+        position: absolute;
+        left: 46px;
+        right: 46px;
+        height: 30px;
+        background: repeating-linear-gradient(
+          -45deg,
+          var(--c-black) 0px 26px,
+          var(--c-amber) 26px 52px
+        );
+        opacity: 0.92;
+      }
+      #alert-bar-top {
+        top: 46px;
+      }
+      #alert-bar-bottom {
+        bottom: 46px;
+      }
+
+      /* ---------- corner alert brackets (L-shaped, red) ---------- */
+      .alert-corner {
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        border: 12px solid var(--c-red);
+      }
+      #corner-tl {
+        left: 20px;
+        top: 20px;
+        border-right: none;
+        border-bottom: none;
+      }
+      #corner-tr {
+        right: 20px;
+        top: 20px;
+        border-left: none;
+        border-bottom: none;
+      }
+      #corner-bl {
+        left: 20px;
+        bottom: 20px;
+        border-right: none;
+        border-top: none;
+      }
+      #corner-br {
+        right: 20px;
+        bottom: 20px;
+        border-left: none;
+        border-top: none;
+      }
+
+      /* ---------- warning label chip above text ---------- */
+      #alert-label {
+        position: absolute;
+        left: 50%;
+        top: 210px;
+        transform: translateX(-50%);
+        background: var(--c-red);
+        color: var(--c-white);
+        font-weight: 900;
+        font-size: 46px;
+        letter-spacing: 22px;
+        padding: 12px 20px 12px 42px;
+        -webkit-text-stroke: 2px var(--c-black);
+        paint-order: stroke fill;
+        box-shadow: 0 0 26px rgba(255, 26, 26, 0.9);
+      }
+
+      /* ---------- red scan sweep band ---------- */
+      #alert-scan {
+        position: absolute;
+        left: 46px;
+        top: 46px;
+        width: calc(100% - 92px);
+        height: 220px;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 26, 26, 0) 0%,
+          rgba(255, 26, 26, 0.42) 50%,
+          rgba(255, 26, 26, 0) 100%
+        );
+        pointer-events: none;
+      }
+
+      /* ---------- main text: red/black alternating, heavy stroke ---------- */
+      #alert-tilt {
+        position: relative;
+        z-index: 5;
+      }
+      #alert-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-black);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 200px;
+        color: var(--c-red);
+        text-shadow:
+          8px 8px 0 var(--c-red-deep),
+          -6px -6px 0 rgba(0, 0, 0, 0.5),
+          0 0 40px rgba(255, 26, 26, 0.85);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jingxia-05-alert"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 紅色警報 · transparent background (no backdrop clip) -->
+      <div
+        id="alert"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="alert-wrap">
+          <div
+            id="alert-scan"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="alert-bar-top" class="alert-bar" data-layout-allow-occlusion="true"></div>
+          <div id="alert-bar-bottom" class="alert-bar" data-layout-allow-occlusion="true"></div>
+          <div id="alert-frame" data-layout-allow-occlusion="true"></div>
+          <div id="corner-tl" class="alert-corner" data-layout-allow-occlusion="true"></div>
+          <div id="corner-tr" class="alert-corner" data-layout-allow-occlusion="true"></div>
+          <div id="corner-bl" class="alert-corner" data-layout-allow-occlusion="true"></div>
+          <div id="corner-br" class="alert-corner" data-layout-allow-occlusion="true"></div>
+          <div id="alert-label" data-layout-allow-occlusion="true">警 報</div>
+          <div id="alert-content">
+            <div id="alert-tilt">
+              <div id="alert-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jingxia-05-alert — single-scene 紅色警報 (3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Motion: flashing red-alert border + red/black text alternation.
+      // Deterministic: no Date.now / Math.random (precomputed arrays).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- ENTRANCE: text slams in with an alert jolt ----
+      tl.fromTo(
+        "#alert-text",
+        { autoAlpha: 0, scale: 1.6, y: -30 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.28, ease: "back.out(2.2)" },
+        0.1
+      );
+
+      // warning label chip drops in
+      tl.fromTo(
+        "#alert-label",
+        { autoAlpha: 0, y: -40 },
+        { autoAlpha: 1, y: 0, duration: 0.24, ease: "back.out(2)" },
+        0.22
+      );
+
+      // corner brackets snap in (staggered, deterministic order)
+      tl.fromTo(
+        ["#corner-tl", "#corner-tr", "#corner-bl", "#corner-br"],
+        { autoAlpha: 0, scale: 0.5 },
+        { autoAlpha: 1, scale: 1, duration: 0.2, stagger: 0.04, ease: "back.out(3)" },
+        0.14
+      );
+
+      // hazard bars slide in
+      tl.fromTo("#alert-bar-top", { autoAlpha: 0, y: -30 }, { autoAlpha: 0.92, y: 0, duration: 0.24 }, 0.16);
+      tl.fromTo("#alert-bar-bottom", { autoAlpha: 0, y: 30 }, { autoAlpha: 0.92, y: 0, duration: 0.24 }, 0.16);
+
+      // ---- BORDER FRAME: red-alert flashing (precomputed on/off cycle) ----
+      // seek-safe: frame visibility driven by opacity keyframes, ends visible
+      tl.set("#alert-frame", { autoAlpha: 0 }, 0);
+      const frameFlash = [
+        { autoAlpha: 1, duration: 0.14 },
+        { autoAlpha: 0.15, duration: 0.14 },
+        { autoAlpha: 1, duration: 0.14 },
+        { autoAlpha: 0.2, duration: 0.14 },
+        { autoAlpha: 1, duration: 0.14 },
+        { autoAlpha: 0.25, duration: 0.14 },
+        { autoAlpha: 1, duration: 0.14 },
+        { autoAlpha: 0.3, duration: 0.14 },
+        { autoAlpha: 1, duration: 0.14 },
+      ];
+      tl.to("#alert-frame", { keyframes: frameFlash, ease: "none" }, 0.12);
+
+      // ---- TEXT COLOR: red <-> black alternation (precomputed, seek-safe) ----
+      // deterministic hard cuts between red-alert and black
+      const colorCycle = [
+        { color: "#0a0a0a", duration: 0.16 },
+        { color: "#ff1a1a", duration: 0.16 },
+        { color: "#0a0a0a", duration: 0.16 },
+        { color: "#ff1a1a", duration: 0.16 },
+        { color: "#0a0a0a", duration: 0.16 },
+        { color: "#ff1a1a", duration: 0.16 },
+        { color: "#0a0a0a", duration: 0.16 },
+        { color: "#ff1a1a", duration: 0.16 },
+      ];
+      tl.to("#alert-text", { keyframes: colorCycle, ease: "none" }, 0.4);
+
+      // tension shake synced to the flashing (short jitters, precomputed)
+      tl.to(
+        "#alert-wrap",
+        {
+          keyframes: [
+            { x: -14, y: 6, duration: 0.05 },
+            { x: 12, y: -5, duration: 0.05 },
+            { x: -9, y: 4, duration: 0.05 },
+            { x: 7, y: -3, duration: 0.05 },
+            { x: -4, y: 2, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        0.38
+      );
+      tl.to(
+        "#alert-wrap",
+        {
+          keyframes: [
+            { x: 10, y: -5, duration: 0.05 },
+            { x: -8, y: 4, duration: 0.05 },
+            { x: 6, y: -3, duration: 0.05 },
+            { x: -3, y: 2, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        1.1
+      );
+
+      // ---- SCAN BAND: red sweep top -> bottom, looping (deterministic) ----
+      tl.set("#alert-scan", { autoAlpha: 0.8, y: -260 }, 0);
+      tl.fromTo(
+        "#alert-scan",
+        { y: -260 },
+        { y: 940, duration: 1.3, ease: "none", repeat: 1 },
+        0.3
+      );
+
+      // ---- warning-label glow pulse (breathing red alert) ----
+      tl.to(
+        "#alert-label",
+        { boxShadow: "0 0 46px rgba(255,26,26,1)", duration: 0.4, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        0.6
+      );
+
+      // ---- text emphasis pulse near the end (ends at scale 1) ----
+      tl.to(
+        "#alert-text",
+        { scale: 1.04, duration: 0.34, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.7
+      );
+
+      // ---- EXIT SETTLE: lock text to red-alert, frame fully lit ----
+      tl.to("#alert-text", { color: "#ff1a1a", duration: 0.2, ease: "none" }, 2.6);
+      tl.to("#alert-scan", { autoAlpha: 0, duration: 0.25 }, 2.55);
+      tl.to("#alert-frame", { autoAlpha: 1, duration: 0.1, ease: "none" }, 2.7);
+
+      // ---------- register ----------
+      window.__timelines["jingxia-05-alert"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

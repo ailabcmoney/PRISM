@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-gold: #ffc83d;
+        --c-gold-hi: #fff2cf;
+        --c-gold-deep: #9c6a1f;
+        --c-gold-dark: #5e3d10;
+        --c-ink: #0a0a0a;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Serif TC", serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #jinju-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- vignette 抽暗: soft radial darkening toward edges ----------
+         Semi-transparent (never fully opaque) so the overlay stays composable.
+         Sets the jinju black-gold high-class mood. */
+      #jinju-vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 72% 64% at 50% 50%,
+          rgba(0, 0, 0, 0) 40%,
+          rgba(0, 0, 0, 0.34) 78%,
+          rgba(0, 0, 0, 0.54) 100%
+        );
+      }
+
+      #jinju-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 100px 160px;
+      }
+
+      /* ---------- DECORATION (this effect's own): 燙金印記 double foil rule ----------
+         Two slim embossed foil bars hugging the caption (above + below), each a
+         layered metallic gradient with a highlight lip + shadow lip so they read
+         as pressed hot-foil, plus four small foil-corner ticks. A specular sheen
+         band rides across the bars in lockstep with the text foil sweep.
+         NOT a sunburst. */
+      #jinju-foilframe {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1280px;
+        height: 430px;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+      .foil-rule {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        height: 10px;
+        border-radius: 5px;
+        /* layered foil: bright highlight lip on top, gold body, dark lip below */
+        background: linear-gradient(
+          180deg,
+          var(--c-gold-hi) 0%,
+          var(--c-gold) 34%,
+          var(--c-gold-deep) 72%,
+          var(--c-gold-dark) 100%
+        );
+        box-shadow:
+          0 1px 0 rgba(255, 246, 214, 0.6),
+          0 3px 12px rgba(0, 0, 0, 0.5),
+          0 0 18px rgba(255, 200, 61, 0.28);
+        overflow: hidden;
+      }
+      /* moving specular sheen inside each rule (a bright diagonal glint) */
+      .foil-rule::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 34%;
+        height: 100%;
+        background: linear-gradient(
+          105deg,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(255, 252, 240, 0.9) 48%,
+          rgba(255, 255, 255, 0) 100%
+        );
+        transform: translateX(var(--sheen, -140%));
+        filter: blur(1px);
+      }
+      #foil-top {
+        top: 0;
+      }
+      #foil-bot {
+        bottom: 0;
+      }
+      /* small foil corner ticks — four short vertical foil pins anchoring the rules */
+      .foil-tick {
+        position: absolute;
+        width: 4px;
+        height: 26px;
+        border-radius: 2px;
+        background: linear-gradient(
+          180deg,
+          var(--c-gold-hi),
+          var(--c-gold) 50%,
+          var(--c-gold-deep)
+        );
+        box-shadow: 0 0 8px rgba(255, 200, 61, 0.4);
+      }
+      #tick-tl {
+        left: 0;
+        top: -8px;
+      }
+      #tick-tr {
+        right: 0;
+        top: -8px;
+      }
+      #tick-bl {
+        left: 0;
+        bottom: -8px;
+      }
+      #tick-br {
+        right: 0;
+        bottom: -8px;
+      }
+
+      /* ---------- TEXT STACK ----------
+         The caption glyphs carry a multi-stop METALLIC foil gradient. A background
+         much wider than the text lets us slide the gradient horizontally so the
+         specular hot-spots travel across the letter faces — the "燙金反光斜掃".
+         A second clipped SHEEN layer adds a razor-bright reflection streak on top. */
+      #jinju-textstack {
+        position: relative;
+        display: inline-block;
+      }
+
+      .jinju-text {
+        font-weight: 900;
+        line-height: 1.18;
+        white-space: nowrap;
+        font-size: 178px;
+        letter-spacing: 0.02em;
+        text-align: center;
+      }
+
+      /* BASE foil layer: diagonal multi-band metallic gradient clipped to the glyphs.
+         --foil slides the gradient's horizontal origin so the metal reflection
+         sweeps across the letters. Oversized background = room to travel. */
+      #jinju-text {
+        position: relative;
+        color: var(--c-gold);
+        --foil: 0%;
+        background-image: linear-gradient(
+          100deg,
+          var(--c-gold-dark) 0%,
+          var(--c-gold-deep) 12%,
+          var(--c-gold) 24%,
+          var(--c-gold-hi) 32%,
+          #ffffff 36%,
+          var(--c-gold-hi) 40%,
+          var(--c-gold) 50%,
+          var(--c-gold-deep) 62%,
+          var(--c-gold-dark) 72%,
+          var(--c-gold-deep) 82%,
+          var(--c-gold) 92%,
+          var(--c-gold-hi) 100%
+        );
+        background-size: 260% 100%;
+        background-position: var(--foil) 50%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        -webkit-text-stroke: 2px rgba(10, 10, 10, 0.6);
+        paint-order: stroke fill;
+        filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.55))
+          drop-shadow(0 0 30px rgba(255, 200, 61, 0.26));
+      }
+
+      /* SHEEN layer: same glyphs, a razor diagonal near-white reflection revealed
+         only through a narrow moving mask window (--sweep). Sits over the base so
+         the surface flashes as the hot-spot passes — the glint of tilted foil. */
+      #jinju-sheen {
+        position: absolute;
+        left: 0;
+        top: 0;
+        --sweep: -25%;
+        color: #ffffff;
+        background: linear-gradient(
+          100deg,
+          rgba(255, 255, 255, 0) calc(var(--sweep) - 10%),
+          rgba(255, 253, 245, 0.85) calc(var(--sweep) - 3%),
+          #ffffff var(--sweep),
+          rgba(255, 249, 224, 0.9) calc(var(--sweep) + 3%),
+          rgba(255, 255, 255, 0) calc(var(--sweep) + 10%)
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        -webkit-mask-image: linear-gradient(
+          100deg,
+          rgba(0, 0, 0, 0) calc(var(--sweep) - 9%),
+          rgba(0, 0, 0, 1) var(--sweep),
+          rgba(0, 0, 0, 0) calc(var(--sweep) + 9%)
+        );
+        mask-image: linear-gradient(
+          100deg,
+          rgba(0, 0, 0, 0) calc(var(--sweep) - 9%),
+          rgba(0, 0, 0, 1) var(--sweep),
+          rgba(0, 0, 0, 0) calc(var(--sweep) + 9%)
+        );
+        filter: drop-shadow(0 0 16px rgba(255, 240, 200, 0.7));
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jinju-10-foil"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 燙金 · transparent background (no backdrop clip) -->
+      <div
+        id="jinju"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="jinju-wrap">
+          <div
+            id="jinju-vignette"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="jinju-content">
+            <!-- 燙金印記 double foil rule + corner ticks (this effect's decoration) -->
+            <div
+              id="jinju-foilframe"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            >
+              <span id="foil-top" class="foil-rule"></span>
+              <span id="foil-bot" class="foil-rule"></span>
+              <span id="tick-tl" class="foil-tick"></span>
+              <span id="tick-tr" class="foil-tick"></span>
+              <span id="tick-bl" class="foil-tick"></span>
+              <span id="tick-br" class="foil-tick"></span>
+            </div>
+            <!-- two-layer text: metallic foil base + swept sheen reflection -->
+            <div id="jinju-textstack">
+              <div id="jinju-text" class="jinju-text" data-layout-allow-occlusion="true">
+                __FX_TEXT__
+              </div>
+              <div id="jinju-sheen" class="jinju-text" aria-hidden="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jinju-10-foil — 金句「燙金」single-scene overlay (3s @30fps)
+      // FAMILY (jinju): 黑金高級感, Noto Serif TC 襯線, 金色 #FFC83D, vignette 抽暗,
+      //   慢而優雅, 無綜藝爆點.
+      // MOTION = foil (燙金): 字先柔和落定, 然後字表面的金屬漸層水平斜掃 —
+      //   --foil 把多段金屬漸層的原點從左推到右, 讓反光高點掠過每個字面 (華麗質感),
+      //   同時一道 razor sheen 由左掃到右閃過表面. 收尾金屬定住, 微微亮度呼吸.
+      //   Ornate metallic, NOT a 綜藝 slam.
+      // DECORATION (this effect's own): 上下兩條燙金細條 (highlight/shadow lip 的
+      //   壓箔感) + 四角金釘, 條上有 specular sheen 與字面同步掃過 —
+      //   NOT the seed's yellow radial sunburst.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (no randomness used at all).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // vignette 抽暗: slow, gentle darken-in.
+      tl.fromTo(
+        "#jinju-vignette",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.9, ease: "power1.out" },
+        0.0
+      );
+
+      // 燙金 rules press in from center-out (scaleX 0.7 -> 1) + fade — like foil stamped.
+      tl.fromTo(
+        "#jinju-foilframe",
+        { autoAlpha: 0, scaleX: 0.7 },
+        { autoAlpha: 1, scaleX: 1, duration: 0.75, ease: "power3.out" },
+        0.12
+      );
+      tl.fromTo(
+        ".foil-tick",
+        { autoAlpha: 0, scaleY: 0.3 },
+        { autoAlpha: 1, scaleY: 1, duration: 0.5, ease: "power2.out", stagger: 0.04 },
+        0.45
+      );
+
+      // BASE metallic text 定位: 柔和淡入 + 微上浮, blur 消散. Starts with the metal
+      // reflection parked off-left (--foil 0%) so the first big sweep reads clean.
+      tl.fromTo(
+        "#jinju-text",
+        {
+          autoAlpha: 0,
+          y: 26,
+          "--foil": "0%",
+          filter:
+            "blur(9px) drop-shadow(0 6px 20px rgba(0,0,0,0.55)) drop-shadow(0 0 30px rgba(255,200,61,0.26))",
+        },
+        {
+          autoAlpha: 1,
+          y: 0,
+          filter:
+            "blur(0px) drop-shadow(0 6px 20px rgba(0,0,0,0.55)) drop-shadow(0 0 30px rgba(255,200,61,0.26))",
+          duration: 0.8,
+          ease: "power2.out",
+        },
+        0.22
+      );
+
+      // sheen layer fades in aligned to the base; its reflection stays off-glyph
+      // (--sweep -25%) until the sweep drives it across.
+      tl.fromTo(
+        "#jinju-sheen",
+        { autoAlpha: 0, y: 26 },
+        { autoAlpha: 1, y: 0, duration: 0.8, ease: "power2.out" },
+        0.22
+      );
+
+      // ---------- MAIN FOIL SWEEP: 金屬反光斜掃過字面 ----------
+      // Slide the metallic gradient origin L->R so specular hot-spots travel across
+      // every glyph. Unhurried, luxe — the signature 燙金 motion.
+      tl.fromTo(
+        "#jinju-text",
+        { "--foil": "0%" },
+        { "--foil": "100%", duration: 1.25, ease: "power1.inOut" },
+        1.0
+      );
+
+      // razor sheen reflection sweeps L->R in lockstep, adding a bright glint streak.
+      tl.fromTo(
+        "#jinju-sheen",
+        { "--sweep": "-25%" },
+        { "--sweep": "125%", duration: 1.25, ease: "power1.inOut" },
+        1.0
+      );
+
+      // decoration sheen rides across both foil rules in sync with the text sweep.
+      tl.fromTo(
+        ".foil-rule",
+        { "--sheen": "-140%" },
+        { "--sheen": "420%", duration: 1.25, ease: "power1.inOut" },
+        1.0
+      );
+
+      // ---------- SETTLE + faint return polish ----------
+      // A softer, slower metal drift back leaves a warm highlight resting on the faces.
+      tl.to("#jinju-text", { "--foil": "58%", duration: 0.75, ease: "sine.inOut" }, 2.3);
+      tl.fromTo(
+        "#jinju-sheen",
+        { "--sweep": "125%" },
+        { "--sweep": "55%", duration: 0.7, ease: "sine.inOut" },
+        2.3
+      );
+      // park the razor sheen off-glyph at the very end so the resting frame is clean foil.
+      tl.set("#jinju-sheen", { "--sweep": "-25%" }, 2.999);
+
+      // subtle brightness breath on the metal (ends at rest) — luxe, not punchy.
+      tl.fromTo(
+        "#jinju-textstack",
+        { filter: "brightness(1)" },
+        { filter: "brightness(1.12)", duration: 0.55, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        1.15
+      );
+      // whole line drifts up a whisper and holds — keeps 上浮 alive, ends static.
+      tl.to("#jinju-textstack", { y: -5, duration: 0.9, ease: "sine.inOut" }, 1.9);
+
+      // ---------- register ----------
+      window.__timelines["jinju-10-foil"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

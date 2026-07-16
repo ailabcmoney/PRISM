@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* 懸念倒數 family palette: deep focus + cool cyan tension + gold reveal */
+        --c-cyan: #24e0ff;
+        --c-cyan-dim: #1aa7c0;
+        --c-gold: #ffcf3f;
+        --c-white: #ffffff;
+        --c-ink: #06090f;
+        --c-ink-soft: rgba(4, 8, 14, 0.92);
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #cd-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- 聚焦暗角 vignette: dark ring closing focus, transparent center ---------- */
+      /* Suspense "dim the room" — darkens edges/surround, keeps middle clear. */
+      #cd-vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 46% 52% at 50% 50%,
+          rgba(4, 8, 14, 0) 0%,
+          rgba(4, 8, 14, 0) 34%,
+          rgba(4, 8, 14, 0.55) 62%,
+          rgba(4, 8, 14, 0.9) 100%
+        );
+      }
+
+      /* ---------- center stage ---------- */
+      #cd-stage {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 820px;
+        height: 820px;
+        margin: -410px 0 0 -410px;
+      }
+
+      /* ---------- countdown timer dial (SVG stroke ring that sweeps) ---------- */
+      #cd-dial {
+        position: absolute;
+        inset: 0;
+      }
+      #cd-dial svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .cd-ring-track {
+        fill: none;
+        stroke: rgba(36, 224, 255, 0.16);
+        stroke-width: 10;
+      }
+      .cd-ring-sweep {
+        fill: none;
+        stroke: var(--c-cyan);
+        stroke-width: 12;
+        stroke-linecap: round;
+        filter: drop-shadow(0 0 14px rgba(36, 224, 255, 0.85));
+      }
+
+      /* ---------- corner focus ticks framing the number ---------- */
+      .cd-tick {
+        position: absolute;
+        width: 74px;
+        height: 74px;
+        border: 8px solid var(--c-cyan);
+        opacity: 0.9;
+        filter: drop-shadow(0 0 10px rgba(36, 224, 255, 0.6));
+      }
+      #cd-tick-tl {
+        left: 150px;
+        top: 150px;
+        border-right: none;
+        border-bottom: none;
+      }
+      #cd-tick-tr {
+        right: 150px;
+        top: 150px;
+        border-left: none;
+        border-bottom: none;
+      }
+      #cd-tick-bl {
+        left: 150px;
+        bottom: 150px;
+        border-right: none;
+        border-top: none;
+      }
+      #cd-tick-br {
+        right: 150px;
+        bottom: 150px;
+        border-left: none;
+        border-top: none;
+      }
+
+      /* ---------- big countdown numbers 3 / 2 / 1 ---------- */
+      .cd-num {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        font-weight: 900;
+        font-size: 460px;
+        line-height: 1;
+        color: var(--c-white);
+        -webkit-text-stroke: 10px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow:
+          0 0 40px rgba(36, 224, 255, 0.65),
+          0 0 90px rgba(36, 224, 255, 0.4),
+          0 18px 34px rgba(0, 0, 0, 0.55);
+      }
+
+      /* ---------- reveal text (the gift after the countdown) ---------- */
+      #cd-reveal {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 6;
+        white-space: nowrap;
+        font-weight: 900;
+        font-size: 200px;
+        line-height: 1.1;
+        color: var(--c-gold);
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow:
+          0 0 34px rgba(255, 207, 63, 0.7),
+          0 0 74px rgba(255, 207, 63, 0.42),
+          0 20px 30px rgba(0, 0, 0, 0.55);
+      }
+
+      /* ---------- reveal flash ring (single bright pulse on 0) ---------- */
+      #cd-flash {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 900px;
+        height: 900px;
+        margin: -450px 0 0 -450px;
+        border-radius: 50%;
+        border: 16px solid var(--c-white);
+        box-shadow:
+          0 0 60px rgba(255, 255, 255, 0.9),
+          inset 0 0 60px rgba(36, 224, 255, 0.7);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="xuannian-01-countdown"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 懸念倒數 · transparent background (no backdrop clip) -->
+      <div
+        id="cd"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="cd-wrap">
+          <div
+            id="cd-vignette"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <div id="cd-stage" data-layout-allow-overflow="true">
+            <!-- timer dial that sweeps each second -->
+            <div id="cd-dial" data-layout-allow-occlusion="true">
+              <svg viewBox="0 0 820 820" xmlns="http://www.w3.org/2000/svg">
+                <circle class="cd-ring-track" cx="410" cy="410" r="360" />
+                <circle
+                  id="cd-sweep"
+                  class="cd-ring-sweep"
+                  cx="410"
+                  cy="410"
+                  r="360"
+                  transform="rotate(-90 410 410)"
+                />
+              </svg>
+            </div>
+
+            <!-- corner focus ticks -->
+            <div id="cd-tick-tl" class="cd-tick" data-layout-allow-occlusion="true"></div>
+            <div id="cd-tick-tr" class="cd-tick" data-layout-allow-occlusion="true"></div>
+            <div id="cd-tick-bl" class="cd-tick" data-layout-allow-occlusion="true"></div>
+            <div id="cd-tick-br" class="cd-tick" data-layout-allow-occlusion="true"></div>
+
+            <!-- reveal flash ring -->
+            <div id="cd-flash" data-layout-allow-occlusion="true"></div>
+
+            <!-- countdown numbers -->
+            <div class="cd-num" id="cd-n3" data-layout-allow-occlusion="true">3</div>
+            <div class="cd-num" id="cd-n2" data-layout-allow-occlusion="true">2</div>
+            <div class="cd-num" id="cd-n1" data-layout-allow-occlusion="true">1</div>
+
+            <!-- final revealed caption -->
+            <div id="cd-reveal" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // xuannian-01-countdown — 懸念倒數 (3s @30fps)
+      // Big numbers 3→2→1 snap-scale down, timer dial sweeps each beat,
+      // then the caption is REVEALED with a bright flash. Suspense focus.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random. seek-safe autoAlpha.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // dial geometry: full circumference for the sweep stroke
+      const R = 360;
+      const CIRC = 2 * Math.PI * R; // ~2262
+      gsap.set("#cd-sweep", { strokeDasharray: CIRC, strokeDashoffset: CIRC });
+
+      // set initial hidden states (seek-safe)
+      gsap.set(["#cd-n3", "#cd-n2", "#cd-n1"], { autoAlpha: 0, scale: 2.4 });
+      gsap.set("#cd-reveal", { autoAlpha: 0, scale: 0.6 });
+      gsap.set("#cd-flash", { autoAlpha: 0, scale: 0.55 });
+      gsap.set(".cd-tick", { autoAlpha: 0, scale: 1.35 });
+      gsap.set("#cd-dial", { autoAlpha: 0 });
+
+      // --- vignette focus closes in (dim the room) ---
+      tl.fromTo(
+        "#cd-vignette",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.4, ease: "power2.out" },
+        0
+      );
+
+      // --- corner focus ticks snap in to frame the stage ---
+      tl.to(".cd-tick", { autoAlpha: 0.9, scale: 1, duration: 0.3, ease: "back.out(2)" }, 0.1);
+      // ticks breathe slightly inward through the countdown for held tension
+      tl.to(".cd-tick", { scale: 0.94, duration: 2.0, ease: "sine.inOut" }, 0.4);
+
+      // --- dial fades in ---
+      tl.to("#cd-dial", { autoAlpha: 1, duration: 0.25 }, 0.1);
+
+      // deterministic per-beat choreography for 3, 2, 1
+      const beats = [
+        { sel: "#cd-n3", at: 0.28 },
+        { sel: "#cd-n2", at: 0.95 },
+        { sel: "#cd-n1", at: 1.62 },
+      ];
+      const BEAT = 0.62; // visible duration of each number
+
+      beats.forEach(({ sel, at }, i) => {
+        // number snaps IN big -> settles to 1 (scale DOWN = the "counting down" feel)
+        tl.fromTo(
+          sel,
+          { autoAlpha: 0, scale: 2.4, filter: "blur(14px)" },
+          {
+            autoAlpha: 1,
+            scale: 1,
+            filter: "blur(0px)",
+            duration: 0.26,
+            ease: "back.out(1.7)",
+          },
+          at
+        );
+        // dial sweep resets to full then unwinds over this beat (timer draining)
+        tl.set("#cd-sweep", { strokeDashoffset: 0 }, at);
+        tl.to(
+          "#cd-sweep",
+          { strokeDashoffset: -CIRC, duration: BEAT, ease: "none" },
+          at
+        );
+        // number blurs + shrinks OUT to hand off to the next (or to the reveal)
+        tl.to(
+          sel,
+          {
+            autoAlpha: 0,
+            scale: 0.5,
+            filter: "blur(16px)",
+            duration: 0.2,
+            ease: "power2.in",
+          },
+          at + BEAT
+        );
+      });
+
+      // --- the "0" moment: bright flash ring bursts outward + fades ---
+      const REVEAL = 2.24;
+      tl.fromTo(
+        "#cd-flash",
+        { autoAlpha: 0.95, scale: 0.55 },
+        { autoAlpha: 0, scale: 1.5, duration: 0.5, ease: "power2.out" },
+        REVEAL
+      );
+      // dial + ticks retreat as the number chapter ends
+      tl.to("#cd-dial", { autoAlpha: 0, duration: 0.28, ease: "power1.out" }, REVEAL);
+
+      // --- caption REVEALED: scales up from small with an overshoot ---
+      tl.fromTo(
+        "#cd-reveal",
+        { autoAlpha: 0, scale: 0.6, filter: "blur(10px)" },
+        {
+          autoAlpha: 1,
+          scale: 1,
+          filter: "blur(0px)",
+          duration: 0.4,
+          ease: "back.out(2.2)",
+        },
+        REVEAL + 0.04
+      );
+      // brightness pop on landing (the "揭曉" pop) — starts after the reveal-in
+      // filter tween finishes (REVEAL+0.44) so the two never share `filter`.
+      tl.fromTo(
+        "#cd-reveal",
+        { filter: "brightness(1) blur(0px)" },
+        {
+          filter: "brightness(1.9) blur(0px)",
+          duration: 0.16,
+          ease: "power1.inOut",
+          yoyo: true,
+          repeat: 1,
+          overwrite: "auto",
+        },
+        REVEAL + 0.44
+      );
+      // settle breathe (ends at scale 1)
+      tl.to(
+        "#cd-reveal",
+        { scale: 1.03, duration: 0.28, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        REVEAL + 0.5
+      );
+
+      // ---------- register ----------
+      window.__timelines["xuannian-01-countdown"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

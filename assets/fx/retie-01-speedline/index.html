@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* 熱血賽事 family palette — 橘紅火焰 */
+        --c-orange: #ff7a00;
+        --c-red: #ff2d0f;
+        --c-amber: #ffc21c;
+        --c-white: #ffffff;
+        --c-ink: #140a04;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #speed-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #speed-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- 速度線 field: horizontal streaks that blast across ---------- */
+      #speed-lines {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 3200px;
+        height: 900px;
+        margin: -450px 0 0 -1600px;
+        /* horizontal repeating hard-edged streaks (fire palette), transparent gaps */
+        background: repeating-linear-gradient(
+          0deg,
+          rgba(255, 45, 15, 0) 0px,
+          rgba(255, 45, 15, 0) 26px,
+          rgba(255, 122, 0, 0.9) 26px,
+          rgba(255, 122, 0, 0.9) 30px,
+          rgba(255, 194, 28, 0.95) 30px,
+          rgba(255, 194, 28, 0.95) 33px,
+          rgba(255, 45, 15, 0) 33px,
+          rgba(255, 45, 15, 0) 62px
+        );
+        /* fade the streaks at left/right edges so they read as motion, not a grid */
+        -webkit-mask-image: linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 18%,
+          rgba(0, 0, 0, 1) 82%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        mask-image: linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 18%,
+          rgba(0, 0, 0, 1) 82%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        will-change: transform, opacity;
+      }
+
+      /* ---------- leading impact dash: a hot horizontal comet streak behind text ---------- */
+      #speed-dash {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1700px;
+        height: 300px;
+        margin: -150px 0 0 -850px;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 45, 15, 0) 0%,
+          rgba(255, 45, 15, 0.55) 30%,
+          rgba(255, 122, 0, 0.85) 60%,
+          rgba(255, 194, 28, 0.95) 82%,
+          rgba(255, 255, 255, 0.9) 100%
+        );
+        -webkit-mask-image: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 42%,
+          rgba(0, 0, 0, 1) 58%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        mask-image: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 42%,
+          rgba(0, 0, 0, 1) 58%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        filter: blur(2px);
+        will-change: transform, opacity;
+      }
+
+      /* ---------- forward chevrons: a burst of ›› at the leading edge ---------- */
+      #speed-chevrons {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        display: flex;
+        gap: 26px;
+        z-index: 6;
+        will-change: transform, opacity;
+      }
+      .chev {
+        width: 46px;
+        height: 130px;
+        background: linear-gradient(180deg, var(--c-amber), var(--c-red));
+        clip-path: polygon(0 0, 58% 0, 100% 50%, 58% 100%, 0 100%, 42% 50%);
+        filter: drop-shadow(0 0 10px rgba(255, 45, 15, 0.75));
+      }
+
+      /* ---------- main text: white body, black stroke, orange fire glow, motion tilt ---------- */
+      #speed-tilt {
+        transform: skewX(-9deg);
+        position: relative;
+        z-index: 8;
+      }
+      #speed-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-white);
+        text-shadow:
+          14px 0 0 var(--c-red),
+          -14px 0 0 var(--c-orange),
+          0 14px 0 var(--c-red),
+          0 -14px 0 var(--c-orange),
+          10px 10px 0 var(--c-red),
+          -10px 10px 0 var(--c-red),
+          10px -10px 0 var(--c-orange),
+          -10px -10px 0 var(--c-orange),
+          0 0 40px rgba(255, 122, 0, 0.85),
+          22px 26px 0 rgba(20, 10, 4, 0.5);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="retie-01-speedline"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 速度線 · transparent background (no backdrop clip) -->
+      <div
+        id="speed"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="speed-wrap">
+          <div
+            id="speed-lines"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="speed-dash"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="speed-content">
+            <div
+              id="speed-chevrons"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            >
+              <div class="chev"></div>
+              <div class="chev"></div>
+              <div class="chev"></div>
+            </div>
+            <div id="speed-tilt">
+              <div id="speed-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // retie-01-speedline — single-scene 速度線 (3s @30fps)
+      // 熱血賽事 family: 橘紅火焰 + 動感速度線.
+      // Choreography: 橫向速度線高速掠過，字隨速度感衝入定位.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (all values precomputed).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- 1) speed-line field blasts leftward across the frame (loop-like sweep) ----
+      // The streak pattern tile is ~62px tall; horizontal translate reads as pure speed.
+      tl.set("#speed-lines", { autoAlpha: 0, x: 900 });
+      tl.to("#speed-lines", { autoAlpha: 1, duration: 0.12, ease: "none" }, 0.0);
+      // fast horizontal blast, then it keeps drifting to sustain the motion field
+      tl.to("#speed-lines", { x: -520, duration: 0.5, ease: "power3.out" }, 0.0);
+      tl.to("#speed-lines", { x: -900, duration: 2.2, ease: "none" }, 0.5);
+      tl.to("#speed-lines", { autoAlpha: 0.35, duration: 0.5, ease: "power1.in" }, 0.6);
+
+      // ---- 2) leading comet dash rips across just before the text lands ----
+      tl.set("#speed-dash", { autoAlpha: 0, x: -1400, scaleX: 1.4 });
+      tl.to(
+        "#speed-dash",
+        { autoAlpha: 0.95, x: 200, duration: 0.26, ease: "power4.out" },
+        0.06
+      );
+      tl.to(
+        "#speed-dash",
+        { autoAlpha: 0, x: 1500, scaleX: 0.7, duration: 0.34, ease: "power2.in" },
+        0.32
+      );
+
+      // ---- 3) MAIN TEXT rushes in from the left riding the speed, over-shoots then snaps ----
+      // heavy horizontal offset + skew (motion smear) resolving to locked position.
+      tl.fromTo(
+        "#speed-text",
+        { autoAlpha: 0, x: -1500, scaleX: 1.45 },
+        { autoAlpha: 1, x: 46, scaleX: 1, duration: 0.34, ease: "power4.out" },
+        0.18
+      );
+      // snap-back overshoot correction into final resting spot
+      tl.to("#speed-text", { x: 0, duration: 0.16, ease: "back.out(3)" }, 0.52);
+      // un-skew the container as it settles (smear -> upright-ish sport tilt)
+      tl.fromTo(
+        "#speed-tilt",
+        { skewX: -26 },
+        { skewX: -9, duration: 0.36, ease: "power3.out" },
+        0.18
+      );
+
+      // ---- 4) landing heat pulse on the text (fire flare on impact) ----
+      tl.fromTo(
+        "#speed-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.2)", duration: 0.05, ease: "none" },
+        0.5
+      );
+      tl.to("#speed-text", { filter: "brightness(1)", duration: 0.24, ease: "power1.out" }, 0.55);
+
+      // ---- 5) forward chevrons streak past the leading edge on impact ----
+      // xPercent/yPercent handle centering (CSS transform removed to avoid GSAP overwrite).
+      tl.set("#speed-chevrons", {
+        xPercent: -50,
+        yPercent: -50,
+        autoAlpha: 0,
+        x: -760,
+        scaleX: 1.6,
+      });
+      tl.to(
+        "#speed-chevrons",
+        { autoAlpha: 1, x: -420, scaleX: 1, duration: 0.2, ease: "power4.out" },
+        0.2
+      );
+      tl.to(
+        "#speed-chevrons",
+        { autoAlpha: 0, x: 60, duration: 0.42, ease: "power2.in" },
+        0.42
+      );
+
+      // ---- 6) horizontal motion jolt on landing (frame kicks along the speed axis) ----
+      tl.to(
+        "#speed-wrap",
+        {
+          keyframes: [
+            { x: 22, y: 0, duration: 0.05 },
+            { x: -14, y: 4, duration: 0.05 },
+            { x: 9, y: -3, duration: 0.05 },
+            { x: -5, y: 2, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        0.5
+      );
+
+      // ---- 7) freeze + subtle forward-lean breathing (ends at rest) ----
+      tl.to(
+        "#speed-text",
+        { scaleX: 1.02, duration: 0.44, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        1.15
+      );
+
+      // ---------- register ----------
+      window.__timelines["retie-01-speedline"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* 電視雪花 palette: broadcast navy CRT + gold title, cyan power-on glow */
+        --c-gold: #ffd94a;
+        --c-gold-deep: #f4a623;
+        --c-cyan: #3fe6ff;
+        --c-navy: #17123a;
+        --c-white: #ffffff;
+        --c-ink: #0c0a20;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #tv-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #tv-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* ---------- CRT screen stage (the "television" the title powers on inside) ---------- */
+      #tv-screen {
+        position: relative;
+        width: 1500px;
+        height: 760px;
+        border-radius: 60px / 90px; /* rounded CRT tube corners */
+        overflow: hidden;
+        transform-origin: 50% 50%;
+        /* dark tube glass so snow + scanlines read as a real CRT, edges vignette to transparent */
+        background:
+          radial-gradient(
+            ellipse 80% 80% at 50% 46%,
+            rgba(23, 18, 58, 0) 40%,
+            rgba(12, 10, 32, 0.55) 82%,
+            rgba(12, 10, 32, 0.85) 100%
+          ),
+          linear-gradient(180deg, rgba(23, 18, 58, 0.62) 0%, rgba(12, 10, 32, 0.72) 100%);
+        box-shadow:
+          inset 0 0 90px rgba(63, 230, 255, 0.14),
+          0 0 60px 6px rgba(63, 230, 255, 0.32),
+          0 0 110px 22px rgba(23, 18, 58, 0.5);
+      }
+
+      /* ---------- SNOW: animated TV static (deterministic tiled noise) ---------- */
+      #tv-snow {
+        position: absolute;
+        inset: -20px;
+        z-index: 3;
+        mix-blend-mode: screen;
+        /* noise tile is set from JS as a repeating background-image; JS shifts its
+           background-position frame by frame so it looks like live static. */
+        image-rendering: pixelated;
+        opacity: 0.9;
+      }
+
+      /* horizontal scanline overlay (CRT line structure) */
+      #tv-scan {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.28) 0px,
+          rgba(0, 0, 0, 0.28) 2px,
+          rgba(0, 0, 0, 0) 2px,
+          rgba(0, 0, 0, 0) 5px
+        );
+        opacity: 0.55;
+      }
+
+      /* rolling horizontal tracking bar (the classic vertical-hold roll band) */
+      #tv-roll {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        height: 150px;
+        top: -160px;
+        z-index: 5;
+        pointer-events: none;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(255, 255, 255, 0.22) 45%,
+          rgba(255, 255, 255, 0.32) 55%,
+          rgba(255, 255, 255, 0) 100%
+        );
+        mix-blend-mode: screen;
+      }
+
+      /* ---------- POWER-ON flash: the bright "啪" snap when the picture locks in ---------- */
+      #tv-flash {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        pointer-events: none;
+        background: radial-gradient(
+          ellipse 120% 120% at 50% 50%,
+          rgba(255, 255, 255, 0.98) 0%,
+          rgba(63, 230, 255, 0.6) 45%,
+          rgba(63, 230, 255, 0) 78%
+        );
+      }
+
+      /* thin bright CRT power-on scanline that snaps open vertically (老電視開機那條白線) */
+      #tv-line {
+        position: absolute;
+        left: 6%;
+        top: 50%;
+        width: 88%;
+        height: 6px;
+        margin-top: -3px;
+        z-index: 9;
+        pointer-events: none;
+        border-radius: 4px;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(255, 255, 255, 1) 12%,
+          rgba(63, 230, 255, 1) 50%,
+          rgba(255, 255, 255, 1) 88%,
+          rgba(255, 255, 255, 0) 100%
+        );
+        box-shadow:
+          0 0 24px 8px rgba(63, 230, 255, 0.9),
+          0 0 60px 16px rgba(255, 255, 255, 0.7);
+        transform-origin: 50% 50%;
+      }
+
+      /* ---------- clean title inside the tube (revealed on power-on) ---------- */
+      #tv-textbox {
+        position: absolute;
+        inset: 0;
+        z-index: 7;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+      }
+      #tv-kicker {
+        font-weight: 700;
+        font-size: 38px;
+        letter-spacing: 18px;
+        padding-left: 18px;
+        color: var(--c-cyan);
+        text-shadow:
+          0 0 12px rgba(63, 230, 255, 0.9),
+          0 2px 0 rgba(12, 10, 32, 0.85);
+        white-space: nowrap;
+      }
+      #tv-titleStack {
+        position: relative;
+        display: inline-block;
+      }
+      #tv-text {
+        position: relative;
+        font-weight: 900;
+        -webkit-text-stroke: 11px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.05;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-gold);
+        background: linear-gradient(180deg, #fff6d0 0%, var(--c-gold) 46%, var(--c-gold-deep) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        text-shadow:
+          0 0 26px rgba(255, 217, 74, 0.5),
+          0 6px 0 rgba(12, 10, 32, 0.5);
+        transform-origin: 50% 50%;
+      }
+      /* cyan power-on glow duplicate that flares over the glyphs on the snap */
+      #tv-textGlow {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 8;
+        font-weight: 900;
+        line-height: 1.05;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-white);
+        pointer-events: none;
+        text-shadow:
+          0 0 22px rgba(255, 255, 255, 0.95),
+          0 0 46px rgba(63, 230, 255, 0.95),
+          0 0 78px rgba(63, 230, 255, 0.7);
+      }
+
+      /* subtle RGB chromatic-split ghosts, sit under the crisp title (signal-lock feel) */
+      #tv-ghostR,
+      #tv-ghostB {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 6;
+        font-weight: 900;
+        line-height: 1.05;
+        white-space: nowrap;
+        font-size: 190px;
+        pointer-events: none;
+        -webkit-text-stroke: 11px transparent;
+        paint-order: stroke fill;
+      }
+      #tv-ghostR { color: rgba(255, 61, 90, 0.85); }
+      #tv-ghostB { color: rgba(63, 230, 255, 0.85); }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="biaoti-04-tvsnow"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 電視雪花 · transparent background (no backdrop clip) -->
+      <div
+        id="tv"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="tv-wrap">
+          <div id="tv-content">
+            <div id="tv-screen" data-layout-allow-overflow="true">
+              <div id="tv-snow" data-layout-allow-occlusion="true"></div>
+              <div id="tv-scan"></div>
+              <div id="tv-roll"></div>
+              <div id="tv-textbox">
+                <div id="tv-kicker" data-layout-allow-occlusion="true">NOW ON AIR</div>
+                <div id="tv-titleStack">
+                  <div id="tv-ghostR" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+                  <div id="tv-ghostB" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+                  <div id="tv-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+                  <div id="tv-textGlow" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+                </div>
+              </div>
+              <div id="tv-flash"></div>
+              <div id="tv-line"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // biaoti-04-tvsnow — single-scene 電視雪花 (3s @30fps)
+      // TV-variety name card that boots like an old CRT: the tube fills
+      // with animated static/snow + scanlines + a rolling tracking band,
+      // then a bright "啪" power-on flash + a snapping horizontal line
+      // switch the picture to a crisp gold title (開機感).
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded snow, tied to tl time).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // ---------- deterministic snow tile (seeded LCG, no Math.random) ----------
+      // Build a small greyscale-noise PNG via canvas and tile it; JS shifts the
+      // background-position each frame (driven by an onUpdate proxy) so it looks
+      // like live TV static while staying fully deterministic per seek.
+      (function buildSnow() {
+        var host = document.getElementById("tv-snow");
+        if (!host) return;
+        var N = 96; // tile size
+        var cv = document.createElement("canvas");
+        cv.width = N;
+        cv.height = N;
+        var ctx = cv.getContext("2d");
+        var img = ctx.createImageData(N, N);
+        var seed = 1337 >>> 0;
+        function rnd() {
+          // deterministic 32-bit LCG
+          seed = (1664525 * seed + 1013904223) >>> 0;
+          return seed / 4294967296;
+        }
+        for (var i = 0; i < N * N; i++) {
+          var v = (rnd() * 255) | 0;
+          img.data[i * 4 + 0] = v;
+          img.data[i * 4 + 1] = v;
+          img.data[i * 4 + 2] = v;
+          img.data[i * 4 + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+        var url = cv.toDataURL("image/png");
+        host.style.backgroundImage = "url(" + url + ")";
+        host.style.backgroundRepeat = "repeat";
+      })();
+
+      // Precomputed deterministic per-"channel-tick" static offsets so the snow
+      // jitters in a fixed pattern (looks alive, identical every render).
+      var SNOW_STEPS = (function () {
+        var arr = [];
+        var s = 90210 >>> 0;
+        for (var i = 0; i < 240; i++) {
+          s = (1664525 * s + 1013904223) >>> 0;
+          var x = s % 96;
+          s = (1664525 * s + 1013904223) >>> 0;
+          var y = s % 96;
+          arr.push([x, y]);
+        }
+        return arr;
+      })();
+
+      var snowEl = document.getElementById("tv-snow");
+      var snowProxy = { t: 0 };
+      function applySnow() {
+        // step index advances every 1/30s of timeline time (per-frame static jump)
+        var idx = Math.floor(snowProxy.t * 30) % SNOW_STEPS.length;
+        if (idx < 0) idx += SNOW_STEPS.length;
+        var p = SNOW_STEPS[idx];
+        if (snowEl) snowEl.style.backgroundPosition = p[0] + "px " + p[1] + "px";
+      }
+      applySnow();
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // Master snow-driver: runs across the whole timeline; only the VISIBLE
+      // window (autoAlpha below) makes it show. Deterministic, seek-safe.
+      tl.to(
+        snowProxy,
+        { t: 3, duration: 3, ease: "none", onUpdate: applySnow },
+        0
+      );
+
+      // ---------- initial hidden state (seek-safe) ----------
+      tl.set(["#tv-textbox", "#tv-textGlow", "#tv-flash", "#tv-line"], { autoAlpha: 0 }, 0);
+      tl.set(["#tv-ghostR", "#tv-ghostB"], { autoAlpha: 0 }, 0);
+
+      // ---------- PHASE 1 (0.0 – 0.95): SNOW / no signal ----------
+      // Tube glass powers on with a faint vertical-open, snow blasts, roll band sweeps.
+      tl.fromTo(
+        "#tv-screen",
+        { autoAlpha: 0, scaleY: 0.02, scaleX: 1.04 },
+        { autoAlpha: 1, scaleY: 1, scaleX: 1, duration: 0.34, ease: "power3.out" },
+        0.0
+      );
+      tl.fromTo(
+        ["#tv-snow", "#tv-scan"],
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.14, ease: "power1.out" },
+        0.14
+      );
+
+      // rolling tracking band sweeps top->bottom twice during the snow phase
+      tl.fromTo(
+        "#tv-roll",
+        { autoAlpha: 0, y: -160 },
+        { autoAlpha: 1, duration: 0.1 },
+        0.18
+      );
+      tl.to("#tv-roll", { y: 800, duration: 0.32, ease: "none" }, 0.2);
+      tl.fromTo(
+        "#tv-roll",
+        { y: -160 },
+        { y: 800, duration: 0.42, ease: "none" },
+        0.53
+      );
+
+      // whole tube jitters (bad reception shake) through the snow phase
+      tl.to(
+        "#tv-screen",
+        {
+          keyframes: [
+            { x: -7, y: 3, duration: 0.06 },
+            { x: 6, y: -4, duration: 0.06 },
+            { x: -5, y: 2, duration: 0.06 },
+            { x: 4, y: -3, duration: 0.06 },
+            { x: -3, y: 2, duration: 0.06 },
+            { x: 5, y: -2, duration: 0.06 },
+            { x: -2, y: 1, duration: 0.06 },
+            { x: 0, y: 0, duration: 0.06 },
+          ],
+          ease: "none",
+        },
+        0.34
+      );
+
+      // ---------- PHASE 2 (~0.95): THE "啪" SNAP — power-on switch ----------
+      // Snow collapses to a horizontal line, a bright flash pops, then the
+      // line snaps open into the crisp picture (classic CRT power-on).
+      var SNAP = 0.95;
+
+      // snow + scan + roll crush out (picture collapse)
+      tl.to(
+        ["#tv-snow", "#tv-scan"],
+        { autoAlpha: 0, duration: 0.06, ease: "power2.in" },
+        SNAP - 0.02
+      );
+      tl.to("#tv-roll", { autoAlpha: 0, duration: 0.05 }, SNAP - 0.02);
+      // the tube momentarily squashes vertically (signal cut) ...
+      tl.to("#tv-screen", { scaleY: 0.04, duration: 0.06, ease: "power2.in" }, SNAP - 0.02);
+
+      // the bright power-on LINE flares in the middle ...
+      tl.fromTo(
+        "#tv-line",
+        { autoAlpha: 0, scaleX: 0.2, scaleY: 1 },
+        { autoAlpha: 1, scaleX: 1, duration: 0.06, ease: "power2.out" },
+        SNAP - 0.02
+      );
+
+      // ... then the FLASH "啪" and the tube snaps back open to full height
+      tl.to("#tv-flash", { autoAlpha: 1, duration: 0.04, ease: "none" }, SNAP + 0.02);
+      tl.to("#tv-screen", { scaleY: 1, duration: 0.14, ease: "back.out(3.2)", overwrite: "auto" }, SNAP + 0.02);
+      tl.to("#tv-line", { scaleY: 60, autoAlpha: 0, duration: 0.16, ease: "power2.out", overwrite: "auto" }, SNAP + 0.02);
+      tl.to("#tv-flash", { autoAlpha: 0, duration: 0.22, ease: "power2.in" }, SNAP + 0.08);
+
+      // ---------- PHASE 3 (~1.0+): CLEAR PICTURE — crisp title locks in ----------
+      // RGB ghosts converge into the crisp title (signal-lock), kicker fades up.
+      tl.fromTo(
+        "#tv-textbox",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.02, ease: "none" },
+        SNAP + 0.02
+      );
+
+      // chromatic ghosts start split then converge to 0 (locking in)
+      tl.fromTo(
+        "#tv-ghostR",
+        { autoAlpha: 0.9, x: -26, y: -3 },
+        { autoAlpha: 0, x: 0, y: 0, duration: 0.34, ease: "power2.out" },
+        SNAP + 0.04
+      );
+      tl.fromTo(
+        "#tv-ghostB",
+        { autoAlpha: 0.9, x: 26, y: 3 },
+        { autoAlpha: 0, x: 0, y: 0, duration: 0.34, ease: "power2.out" },
+        SNAP + 0.04
+      );
+
+      // crisp title snaps in from a slightly squashed scale (tube geometry pop)
+      tl.fromTo(
+        "#tv-text",
+        { autoAlpha: 0, scaleX: 1.12, scaleY: 0.7 },
+        { autoAlpha: 1, scaleX: 1, scaleY: 1, duration: 0.24, ease: "back.out(2.4)" },
+        SNAP + 0.04
+      );
+      // kicker slides up under the title
+      tl.fromTo(
+        "#tv-kicker",
+        { autoAlpha: 0, y: 22 },
+        { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.out" },
+        SNAP + 0.12
+      );
+
+      // cyan power-on glow flares over the glyphs then fades (the boot glow)
+      tl.fromTo(
+        "#tv-textGlow",
+        { autoAlpha: 0, scale: 1.06 },
+        { autoAlpha: 0.95, scale: 1, duration: 0.1, ease: "power2.out" },
+        SNAP + 0.05
+      );
+      tl.to("#tv-textGlow", { autoAlpha: 0, duration: 0.5, ease: "power2.in" }, SNAP + 0.24);
+
+      // title brightness kick to punctuate the lock-in
+      tl.fromTo(
+        "#tv-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(1.8)", duration: 0.08, ease: "none" },
+        SNAP + 0.05
+      );
+      tl.to("#tv-text", { filter: "brightness(1)", duration: 0.32, ease: "power1.out" }, SNAP + 0.14);
+
+      // ---------- PHASE 4 (hold): live CRT breathing to the end ----------
+      // scanlines flicker faintly + tube breathes so the picture feels "on air".
+      tl.fromTo(
+        "#tv-scan",
+        { autoAlpha: 0 },
+        { autoAlpha: 0.32, duration: 0.2, ease: "power1.out" },
+        SNAP + 0.3
+      );
+      tl.to(
+        "#tv-scan",
+        { autoAlpha: 0.16, duration: 0.4, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        SNAP + 0.5
+      );
+      tl.to(
+        "#tv-screen",
+        { scale: 1.008, duration: 0.55, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        SNAP + 0.4
+      );
+      // one faint late roll band drifts through (still-live signal)
+      tl.fromTo(
+        "#tv-roll",
+        { autoAlpha: 0, y: -160 },
+        { autoAlpha: 0.5, y: 800, duration: 0.7, ease: "none" },
+        2.0
+      );
+      tl.to("#tv-roll", { autoAlpha: 0, duration: 0.2 }, 2.7);
+
+      // ---------- register ----------
+      window.__timelines["biaoti-04-tvsnow"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

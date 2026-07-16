@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&family=Share+Tech+Mono&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* xuannian family: dark, focused, reveal-suspense palette */
+        --c-reveal: #ff2d55;        /* alert crimson — the decoded truth */
+        --c-glow: #ff5e7a;          /* crimson glow */
+        --c-cipher: #46e0c8;        /* teal cipher / scramble glyphs (蓄勢中) */
+        --c-cipher-dim: #1f6d63;    /* dim cipher */
+        --c-ink: #0a0a12;           /* near-black stroke */
+        --c-scan: #ff2d55;          /* decode scan crimson */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #dc-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #dc-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- focus vignette: dark spotlight pulling eyes to center ---------- */
+      #dc-vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 48% 42% at 50% 50%,
+          rgba(10, 10, 18, 0) 0%,
+          rgba(10, 10, 18, 0) 44%,
+          rgba(8, 8, 14, 0.5) 80%,
+          rgba(6, 6, 10, 0.8) 100%
+        );
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* ---------- decode stage ---------- */
+      #dc-stage {
+        position: relative;
+        z-index: 5;
+        transform: rotate(-2deg);
+      }
+      /* per-character line: cells laid out on a baseline row */
+      #dc-text {
+        display: flex;
+        align-items: baseline;
+        white-space: nowrap;
+      }
+
+      /* per-character cell — one box holding the stacked solved + cipher glyph */
+      .dc-cell {
+        position: relative;
+        display: inline-block;
+        line-height: 1.1;
+        will-change: transform, opacity;
+      }
+      .dc-glyph {
+        display: inline-block;
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        font-size: 200px;
+      }
+      /* solved (真字): crimson, glows on lock */
+      .dc-solved {
+        color: var(--c-reveal);
+        text-shadow:
+          0 0 40px rgba(255, 45, 85, 0.5),
+          0 0 12px rgba(255, 94, 122, 0.85),
+          10px 12px 0 rgba(0, 0, 0, 0.5);
+      }
+      /* cipher (亂碼): teal mono glyph flickering above, blown off once locked */
+      .dc-cipher {
+        position: absolute;
+        left: 0;
+        top: 0;
+        font-family: "Share Tech Mono", "Noto Sans TC", monospace;
+        color: var(--c-cipher);
+        -webkit-text-stroke: 9px var(--c-ink);
+        text-shadow:
+          0 0 22px rgba(70, 224, 200, 0.8),
+          0 0 8px rgba(70, 224, 200, 0.6);
+      }
+      /* whitespace cells keep width but render nothing */
+      .dc-cell.space .dc-glyph {
+        color: transparent;
+        -webkit-text-stroke: 0;
+        text-shadow: none;
+      }
+
+      /* ---------- decode ruler: thin crimson bar sweeping the word ---------- */
+      #dc-scan {
+        position: absolute;
+        top: -34px;
+        bottom: -34px;
+        width: 12px;
+        left: -30px;
+        z-index: 9;
+        pointer-events: none;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 45, 85, 0) 0%,
+          rgba(255, 94, 122, 0.95) 18%,
+          rgba(255, 255, 255, 0.95) 50%,
+          rgba(255, 94, 122, 0.95) 82%,
+          rgba(255, 45, 85, 0) 100%
+        );
+        box-shadow: 0 0 26px 6px rgba(255, 45, 85, 0.55);
+        mix-blend-mode: screen;
+      }
+
+      /* ---------- corner reticle brackets — "target locked / decoding" motif ---------- */
+      .dc-bracket {
+        position: absolute;
+        width: 74px;
+        height: 74px;
+        border: 8px solid var(--c-reveal);
+        z-index: 10;
+        filter: drop-shadow(0 0 10px rgba(255, 45, 85, 0.7));
+      }
+      .dc-bracket.tl { top: -50px; left: -44px; border-right: none; border-bottom: none; }
+      .dc-bracket.tr { top: -50px; right: -44px; border-left: none; border-bottom: none; }
+      .dc-bracket.bl { bottom: -50px; left: -44px; border-right: none; border-top: none; }
+      .dc-bracket.br { bottom: -50px; right: -44px; border-left: none; border-top: none; }
+
+      /* ---------- decode progress ticker under the word (蓄勢感) ---------- */
+      #dc-status {
+        position: absolute;
+        left: 0;
+        bottom: -70px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 30px;
+        letter-spacing: 6px;
+        color: var(--c-cipher);
+        text-shadow: 0 0 12px rgba(70, 224, 200, 0.7);
+        z-index: 10;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="xuannian-06-decode"
+      data-start="0"
+      data-duration="3.2"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 打碼解除 · transparent background (no backdrop clip) -->
+      <div
+        id="dc"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3.2"
+        data-track-index="1"
+      >
+        <div id="dc-wrap">
+          <div id="dc-vignette" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></div>
+          <div id="dc-content">
+            <div id="dc-stage">
+              <!-- literal caption text; JS splits into per-char decode cells -->
+              <div id="dc-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div id="dc-scan" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></div>
+              <div id="dc-status" data-layout-allow-overflow="true">DECODING&nbsp;&nbsp;[&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;]</div>
+              <div class="dc-bracket tl" data-layout-allow-overflow="true"></div>
+              <div class="dc-bracket tr" data-layout-allow-overflow="true"></div>
+              <div class="dc-bracket bl" data-layout-allow-overflow="true"></div>
+              <div class="dc-bracket br" data-layout-allow-overflow="true"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // xuannian-06-decode — 打碼解除 (3.2s @30fps)
+      // Every character starts as rapidly-flickering garbled cipher
+      // glyphs (teal mono). A crimson decode ruler sweeps left→right;
+      // as it reaches each cell the scramble freezes and the cell LOCKS
+      // into the correct 真字 (crimson, glow-punch). Left→right, one char
+      // at a time = a classic decode / decrypt reveal.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded LCG below).
+      // ============================================================
+
+      // ---- deterministic seeded PRNG (LCG) — NO Math.random ----
+      let __seed = 20260707;
+      function rnd() {
+        __seed = (__seed * 1664525 + 1013904223) % 4294967296;
+        return __seed / 4294967296;
+      }
+
+      // pool of garbled cipher glyphs to flicker through (katakana + digits +
+      // symbols + a few blocky CJK strokes) — fixed set, deterministic.
+      const CIPHER = (
+        "アカサタナハマヤラ0123456789#%&@$?※◆◇▲△█▓▒░ｦｧｨｩﾜﾝ乂彡卄丗ΞΨΩΣΔ"
+      ).split("");
+
+      // ---- split the literal caption text into decode cells ----
+      const textEl = document.getElementById("dc-text");
+      const source = (textEl.textContent || "").trim();
+      textEl.textContent = "";
+
+      const cells = []; // { cell, solved, cipherEl, char, isSpace }
+      for (let i = 0; i < source.length; i++) {
+        const ch = source[i];
+        const isSpace = ch === " " || ch === "　";
+        const cell = document.createElement("span");
+        cell.className = "dc-cell" + (isSpace ? " space" : "");
+
+        // solved (real) glyph — under the cipher, hidden until lock
+        const solved = document.createElement("span");
+        solved.className = "dc-glyph dc-solved";
+        solved.textContent = isSpace ? " " : ch;
+        cell.appendChild(solved);
+
+        let cipherEl = null;
+        if (!isSpace) {
+          cipherEl = document.createElement("span");
+          cipherEl.className = "dc-glyph dc-cipher";
+          cipherEl.textContent = CIPHER[Math.floor(rnd() * CIPHER.length)];
+          cell.appendChild(cipherEl);
+        }
+
+        textEl.appendChild(cell);
+        cells.push({ cell, solved, cipherEl, char: ch, isSpace });
+      }
+
+      const glyphCells = cells.filter((c) => !c.isSpace);
+      const N = glyphCells.length || 1;
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---------------------------------------------------------------
+      // 0.00 — initial state: 真字 hidden, cipher glyphs hidden then
+      // blink on (the 打碼 covering the truth). Stage fades up quickly.
+      // Seek-safe: every reveal uses autoAlpha via set/fromTo.
+      // ---------------------------------------------------------------
+      cells.forEach((c) => {
+        tl.set(c.solved, { autoAlpha: 0 }, 0);
+        if (c.cipherEl) tl.set(c.cipherEl, { autoAlpha: 0 }, 0);
+      });
+      tl.fromTo(
+        "#dc-stage",
+        { autoAlpha: 0, scale: 1.06 },
+        { autoAlpha: 1, scale: 1, duration: 0.28, ease: "power2.out" },
+        0
+      );
+
+      // cipher glyphs blink on immediately, left→right
+      glyphCells.forEach((c, i) => {
+        tl.to(c.cipherEl, { autoAlpha: 1, duration: 0.1, ease: "none" }, 0.04 + i * 0.012);
+      });
+
+      // reticle brackets pop + tiny "lock" tighten (decoding motif)
+      tl.fromTo(
+        ".dc-bracket",
+        { autoAlpha: 0, scale: 1.5 },
+        { autoAlpha: 1, scale: 1, duration: 0.3, ease: "back.out(2)", stagger: 0.03 },
+        0.1
+      );
+      // status ticker fades in
+      tl.fromTo("#dc-status", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.25, ease: "none" }, 0.15);
+
+      // ---------------------------------------------------------------
+      // SCRAMBLE PHASE (蓄勢): each cipher glyph rapidly hops through the
+      // pool via a proxy tween's onUpdate — deterministic (seeded pool,
+      // index derived from tween progress, no time-based randomness).
+      // Each cell scrambles until its own lockTime, then LOCKS.
+      // ---------------------------------------------------------------
+      const SCRAMBLE_START = 0.16;
+      const LOCK_START = 0.62; // first char locks
+      const LOCK_STEP = Math.min(0.14, 1.4 / N); // spacing between locks
+      const SCRAMBLE_SPEED = 22; // glyph swaps per second while scrambling
+
+      glyphCells.forEach((c, i) => {
+        const lockTime = LOCK_START + i * LOCK_STEP;
+        const scrambleDur = Math.max(0.12, lockTime - SCRAMBLE_START);
+        // precompute a deterministic sequence of pool indices for this cell
+        const steps = Math.max(1, Math.round(scrambleDur * SCRAMBLE_SPEED));
+        const seq = [];
+        for (let s = 0; s < steps; s++) seq.push(Math.floor(rnd() * CIPHER.length));
+
+        const proxy = { p: 0 };
+        tl.to(
+          proxy,
+          {
+            p: 1,
+            duration: scrambleDur,
+            ease: "none",
+            onUpdate: function () {
+              const idx = Math.min(seq.length - 1, Math.floor(proxy.p * seq.length));
+              c.cipherEl.textContent = CIPHER[seq[idx]];
+            },
+          },
+          SCRAMBLE_START
+        );
+
+        // nervous jitter on the cipher while scrambling (蓄勢抖動)
+        tl.to(
+          c.cipherEl,
+          {
+            keyframes: [
+              { x: -3, y: 2, duration: scrambleDur * 0.25 },
+              { x: 3, y: -2, duration: scrambleDur * 0.25 },
+              { x: -2, y: 1, duration: scrambleDur * 0.25 },
+              { x: 0, y: 0, duration: scrambleDur * 0.25 },
+            ],
+            ease: "none",
+          },
+          SCRAMBLE_START
+        );
+
+        // ----- LOCK: cipher blows off, 真字 snaps in with a punch + flash -----
+        tl.to(
+          c.cipherEl,
+          { autoAlpha: 0, scale: 1.5, duration: 0.12, ease: "power2.in" },
+          lockTime
+        );
+        tl.fromTo(
+          c.solved,
+          { autoAlpha: 0, scale: 1.45, y: -6 },
+          { autoAlpha: 1, scale: 1, y: 0, duration: 0.22, ease: "back.out(2.6)" },
+          lockTime
+        );
+        // crimson lock-flash on the freshly decoded字
+        tl.fromTo(
+          c.solved,
+          { filter: "brightness(2.6)" },
+          { filter: "brightness(1)", duration: 0.24, ease: "power1.out" },
+          lockTime
+        );
+      });
+
+      // ---------------------------------------------------------------
+      // DECODE RULER: thin crimson ruler sweeps left→right across the
+      // word, arriving at each cell right as it locks (visual cause).
+      // ---------------------------------------------------------------
+      const LAST_LOCK = LOCK_START + (N - 1) * LOCK_STEP;
+      tl.fromTo(
+        "#dc-scan",
+        { autoAlpha: 0, left: "-30px" },
+        { autoAlpha: 1, duration: 0.12, ease: "none" },
+        SCRAMBLE_START
+      );
+      tl.fromTo(
+        "#dc-scan",
+        { left: "-30px" },
+        { left: "100%", duration: Math.max(0.3, LAST_LOCK + 0.14 - SCRAMBLE_START), ease: "none" },
+        SCRAMBLE_START
+      );
+      tl.to("#dc-scan", { autoAlpha: 0, duration: 0.18, ease: "none" }, LAST_LOCK + 0.14);
+
+      // ---------------------------------------------------------------
+      // status ticker fills its progress bar in step with the locks,
+      // then flips to DECODED at completion.
+      // ---------------------------------------------------------------
+      const statusEl = document.getElementById("dc-status");
+      const barProxy = { v: 0 };
+      tl.to(
+        barProxy,
+        {
+          v: 1,
+          duration: Math.max(0.3, LAST_LOCK - SCRAMBLE_START),
+          ease: "none",
+          onUpdate: function () {
+            const filled = Math.round(barProxy.v * 10);
+            statusEl.textContent =
+              "DECODING  [" + "█".repeat(filled) + " ".repeat(10 - filled) + "]";
+          },
+        },
+        SCRAMBLE_START
+      );
+      tl.call(
+        function () {
+          statusEl.textContent = "DECODED  [" + "█".repeat(10) + "]";
+        },
+        null,
+        LAST_LOCK + 0.02
+      );
+      tl.to(
+        "#dc-status",
+        {
+          color: "#ff2d55",
+          textShadow: "0 0 14px rgba(255,45,85,0.85)",
+          duration: 0.2,
+          ease: "none",
+        },
+        LAST_LOCK + 0.02
+      );
+
+      // ---------------------------------------------------------------
+      // DECODE COMPLETE PUNCH: whole word does a tiny scale overshoot +
+      // full-frame shake, brackets snap outward (target confirmed).
+      // ---------------------------------------------------------------
+      const DONE = LAST_LOCK + 0.16;
+      tl.fromTo(
+        "#dc-stage",
+        { scale: 0.97 },
+        { scale: 1, duration: 0.3, ease: "back.out(2.4)" },
+        DONE
+      );
+      tl.to(
+        "#dc-wrap",
+        {
+          keyframes: [
+            { x: -12, y: 6, duration: 0.05 },
+            { x: 10, y: -5, duration: 0.05 },
+            { x: -7, y: 4, duration: 0.05 },
+            { x: 4, y: -2, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        DONE
+      );
+      tl.to(".dc-bracket.tl", { x: -10, y: -10, duration: 0.5, ease: "power2.out" }, DONE);
+      tl.to(".dc-bracket.tr", { x: 10, y: -10, duration: 0.5, ease: "power2.out" }, DONE);
+      tl.to(".dc-bracket.bl", { x: -10, y: 10, duration: 0.5, ease: "power2.out" }, DONE);
+      tl.to(".dc-bracket.br", { x: 10, y: 10, duration: 0.5, ease: "power2.out" }, DONE);
+
+      // held breathing pulse on the decoded字 (ends at scale 1)
+      tl.to(
+        glyphCells.map((c) => c.solved),
+        { scale: 1.025, duration: 0.45, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        DONE + 0.4
+      );
+      // brackets settle to a calm hold
+      tl.to(".dc-bracket", { autoAlpha: 0.55, duration: 0.4, ease: "power1.out" }, DONE + 0.6);
+
+      // ---------- register ----------
+      window.__timelines["xuannian-06-decode"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

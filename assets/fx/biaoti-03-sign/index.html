@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* 霓虹招牌 palette — KTV cyan + hot magenta on dark tube */
+        --neon-cyan: #22f0ff;
+        --neon-pink: #ff2d95;
+        --neon-white: #eafcff;
+        --tube-off: #0d2b33;
+        --frame-brass: #ffcf5c;
+        --frame-dark: #1a1130;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #sign-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* ---------- decorative neon signboard frame (NOT a sunburst) ---------- */
+      #sign-board {
+        position: relative;
+        padding: 70px 120px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      /* outer brass/dark mounting plate with rounded corners */
+      #sign-plate {
+        position: absolute;
+        inset: 0;
+        border-radius: 44px;
+        border: 6px solid rgba(255, 207, 92, 0.28);
+        background: radial-gradient(
+          120% 120% at 50% 30%,
+          rgba(26, 17, 48, 0.32) 0%,
+          rgba(13, 43, 51, 0.18) 55%,
+          rgba(13, 43, 51, 0) 100%
+        );
+        box-shadow:
+          inset 0 0 60px rgba(34, 240, 255, 0.12),
+          0 0 0 2px rgba(255, 45, 149, 0.18);
+      }
+      /* twin neon tube border that traces the board */
+      #sign-tube {
+        position: absolute;
+        inset: 18px;
+        border-radius: 34px;
+        border: 5px solid var(--tube-off);
+        box-shadow: none;
+      }
+      /* corner mounting bolts (decorative) */
+      .bolt {
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #fff2c8, var(--frame-brass) 55%, #7a5410);
+        box-shadow: 0 0 8px rgba(255, 207, 92, 0.5);
+        z-index: 6;
+      }
+      .bolt.tl { left: 30px; top: 30px; }
+      .bolt.tr { right: 30px; top: 30px; }
+      .bolt.bl { left: 30px; bottom: 30px; }
+      .bolt.br { right: 30px; bottom: 30px; }
+
+      /* ---------- neon main text: per-segment tubes lighting up ---------- */
+      #sign-text {
+        position: relative;
+        z-index: 5;
+        display: flex;
+        white-space: nowrap;
+        font-weight: 900;
+        font-size: 210px;
+        line-height: 1;
+        letter-spacing: 4px;
+      }
+      /* each glyph is its own neon tube segment (starts dark/off) */
+      .seg {
+        display: inline-block;
+        color: var(--tube-off);
+        -webkit-text-stroke: 3px rgba(34, 240, 255, 0.12);
+        paint-order: stroke fill;
+        text-shadow: none;
+        will-change: color, text-shadow, opacity;
+      }
+      /* alternating tube colour so the sign reads like a real 招牌 */
+      .seg.alt { -webkit-text-stroke-color: rgba(255, 45, 149, 0.12); }
+
+      /* buzzing glow overlay behind the whole sign (revealed on full power) */
+      #sign-halo {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1400px;
+        height: 620px;
+        margin: -310px 0 0 -700px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse 50% 50% at 50% 50%,
+          rgba(34, 240, 255, 0.22) 0%,
+          rgba(255, 45, 149, 0.12) 40%,
+          rgba(34, 240, 255, 0) 72%
+        );
+        z-index: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="biaoti-03-sign"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 霓虹招牌 · transparent background (no backdrop clip) -->
+      <div
+        id="sign"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="sign-wrap">
+          <div
+            id="sign-halo"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="sign-board">
+            <div id="sign-plate"></div>
+            <div id="sign-tube"></div>
+            <span class="bolt tl"></span>
+            <span class="bolt tr"></span>
+            <span class="bolt bl"></span>
+            <span class="bolt br"></span>
+            <div id="sign-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // biaoti-03-sign — 霓虹招牌 (neon sign) single-scene overlay (3s @30fps)
+      // Choreography: tube lights up segment by segment (like a sign getting
+      // power), each ignition flickers, then the whole board buzzes to full glow.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random — seeded/precomputed arrays.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // ---- split literal main text into per-glyph neon segments ----
+      // (deterministic: derived only from the literal __FX_TEXT__ content)
+      (function splitSegments() {
+        var host = document.getElementById("sign-text");
+        var raw = host.textContent;
+        host.textContent = "";
+        var chars = Array.from(raw);
+        chars.forEach(function (ch, i) {
+          var span = document.createElement("span");
+          span.className = "seg" + (i % 2 === 1 ? " alt" : "");
+          // keep spaces from collapsing into zero-width tube gaps
+          span.innerHTML = ch === " " ? "&nbsp;" : ch;
+          span.setAttribute("data-seg", String(i));
+          host.appendChild(span);
+        });
+      })();
+
+      var segs = Array.from(document.querySelectorAll("#sign-text .seg"));
+      var N = segs.length || 1;
+
+      // precomputed (seeded) per-segment glow strings so lit tubes read as neon.
+      // cyan tubes on even index, magenta on odd — matches the .alt stroke.
+      var CY = "#22f0ff", PK = "#ff2d95", WT = "#eafcff";
+      function litGlow(color) {
+        return (
+          "0 0 6px " + WT + ", 0 0 14px " + color + ", 0 0 30px " + color +
+          ", 0 0 60px " + color + ", 0 0 96px " + color
+        );
+      }
+      // dim mid-flicker glow (tube half-struck)
+      function dimGlow(color) {
+        return "0 0 4px " + color + ", 0 0 12px " + color;
+      }
+
+      var tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // (0) board plate + tube frame fade in first (the sign "arrives" unlit)
+      tl.fromTo(
+        "#sign-board",
+        { autoAlpha: 0, scale: 0.92 },
+        { autoAlpha: 1, scale: 1, duration: 0.35, ease: "back.out(1.4)" },
+        0
+      );
+
+      // (1) IGNITION — each glyph tube strikes on, staggered left→right, with a
+      //     characteristic neon flicker (off → dim blink → dim off → full strike).
+      var STRIKE_START = 0.42; // first tube fires after the board settles
+      var STRIKE_GAP = 0.16; // spacing between successive tubes powering on
+      segs.forEach(function (seg, i) {
+        var color = i % 2 === 1 ? PK : CY;
+        var lit = i % 2 === 1 ? PK : CY;
+        var t = STRIKE_START + i * STRIKE_GAP;
+
+        // flicker blink 1 (dim, quick)
+        tl.to(seg, { color: lit, textShadow: dimGlow(color), duration: 0.04, ease: "none" }, t);
+        // drop back to off (the stutter)
+        tl.to(seg, { color: "var(--tube-off)", textShadow: "none", duration: 0.05, ease: "none" }, t + 0.05);
+        // flicker blink 2 (dim again)
+        tl.to(seg, { color: lit, textShadow: dimGlow(color), duration: 0.03, ease: "none" }, t + 0.11);
+        // full strike ON — settles bright with an overshoot pop
+        tl.to(
+          seg,
+          { color: lit, textShadow: litGlow(color), duration: 0.14, ease: "back.out(2.2)" },
+          t + 0.15
+        );
+        // tiny scale kick as the tube energises (seek-safe, returns to 1)
+        tl.fromTo(
+          seg,
+          { scale: 1.14 },
+          { scale: 1, duration: 0.22, ease: "power3.out" },
+          t + 0.15
+        );
+      });
+
+      // moment the last tube lights = the sign is fully powered
+      var FULL_ON = STRIKE_START + (N - 1) * STRIKE_GAP + 0.29;
+
+      // (2) POWER SURGE — halo blooms behind the board as it reaches full glow
+      tl.fromTo(
+        "#sign-halo",
+        { autoAlpha: 0, scale: 0.7 },
+        { autoAlpha: 1, scale: 1, duration: 0.4, ease: "power2.out" },
+        FULL_ON - 0.18
+      );
+      // tube border energises (off → cyan glow) in sync with full power
+      tl.to(
+        "#sign-tube",
+        {
+          borderColor: CY,
+          boxShadow:
+            "0 0 8px " + CY + ", 0 0 22px " + CY + ", inset 0 0 20px " + PK + ", inset 0 0 8px " + CY,
+          duration: 0.3,
+          ease: "power2.out",
+        },
+        FULL_ON - 0.14
+      );
+
+      // (3) BUZZ — subtle whole-sign electric flicker + halo breathing to the end.
+      // Precomputed opacity keyframes (deterministic) mimic a neon tube buzzing.
+      tl.to(
+        "#sign-text",
+        {
+          keyframes: [
+            { opacity: 0.86, duration: 0.03 },
+            { opacity: 1, duration: 0.05 },
+            { opacity: 0.92, duration: 0.03 },
+            { opacity: 1, duration: 0.06 },
+          ],
+          ease: "none",
+        },
+        FULL_ON + 0.02
+      );
+      tl.to(
+        "#sign-halo",
+        { opacity: 0.72, duration: 0.5, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        FULL_ON + 0.1
+      );
+      // final gentle board breathe so it ends alive but settled (ends at scale 1)
+      tl.to(
+        "#sign-board",
+        { scale: 1.012, duration: 0.4, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        FULL_ON + 0.15
+      );
+
+      // ---------- register ----------
+      window.__timelines["biaoti-03-sign"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

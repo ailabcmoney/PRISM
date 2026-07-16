@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* chaofeng family — 便利貼黃底 + 紅筆批改 */
+        --c-note: #ffe14d;       /* sticky-note yellow */
+        --c-note-deep: #f7c81f;  /* note lower gradient */
+        --c-red: #e23b2e;        /* red-pen ink */
+        --c-red-dark: #b21f16;   /* deeper red for stroke */
+        --c-ink: #2b2620;        /* handwritten near-black */
+        --c-tape: rgba(255, 255, 255, 0.55); /* frosted washi tape */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #note-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #note-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* ---------- pivot so the note swings in from a corner as it slaps ---------- */
+      #note-pivot {
+        position: relative;
+        transform-origin: 70% 8%; /* top-right, where the tape holds it */
+        will-change: transform, opacity;
+      }
+
+      /* ---------- the sticky note itself (歪斜黃底便利貼) ---------- */
+      #note-card {
+        position: relative;
+        transform: rotate(-3.5deg);
+        padding: 96px 150px 118px;
+        background: linear-gradient(168deg, var(--c-note) 0%, var(--c-note-deep) 100%);
+        /* soft paper edge + drop shadow of a slapped note */
+        box-shadow:
+          0 2px 0 rgba(255, 255, 255, 0.5) inset,
+          0 -26px 46px -20px rgba(150, 110, 0, 0.35) inset,
+          34px 40px 0 rgba(0, 0, 0, 0.22),
+          0 30px 60px -18px rgba(0, 0, 0, 0.4);
+        /* very slight top-edge curl feel via asymmetric radius */
+        border-radius: 4px 10px 8px 6px;
+        will-change: transform;
+      }
+      /* torn / peeling bottom-right corner of the note */
+      #note-card::after {
+        content: "";
+        position: absolute;
+        right: -2px;
+        bottom: -2px;
+        width: 120px;
+        height: 120px;
+        background: linear-gradient(135deg, transparent 0 50%, rgba(0, 0, 0, 0.16) 50% 58%, var(--c-note-deep) 58% 100%);
+        border-radius: 0 0 6px 0;
+        transform: rotate(0.5deg);
+      }
+
+      /* ---------- washi-tape strips holding the note (top-left & top-right) ---------- */
+      .tape {
+        position: absolute;
+        top: -30px;
+        width: 220px;
+        height: 74px;
+        background:
+          repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.0) 0 16px,
+            rgba(255, 255, 255, 0.28) 16px 20px
+          ),
+          var(--c-tape);
+        box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.35);
+        /* jagged torn tape ends */
+        -webkit-mask-image: linear-gradient(90deg, transparent 0 6px, #000 6px calc(100% - 6px), transparent calc(100% - 6px));
+        mask-image: linear-gradient(90deg, transparent 0 6px, #000 6px calc(100% - 6px), transparent calc(100% - 6px));
+        will-change: transform, opacity;
+      }
+      #tape-l {
+        left: 40px;
+        transform: rotate(-24deg);
+      }
+      #tape-r {
+        right: 60px;
+        transform: rotate(19deg);
+      }
+
+      /* ---------- red-pen 批改 decoration: circle + arrow + underline ---------- */
+      #note-marks {
+        position: absolute;
+        inset: -70px -90px;
+        pointer-events: none;
+        overflow: visible;
+      }
+      #note-marks svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .pen {
+        fill: none;
+        stroke: var(--c-red);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* ---------- main text: handwritten red-pen scrawl on the note ---------- */
+      #note-text {
+        position: relative;
+        z-index: 3;
+        font-weight: 900;
+        color: var(--c-ink);
+        -webkit-text-stroke: 3px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.12;
+        white-space: nowrap;
+        font-size: 176px;
+        letter-spacing: 2px;
+        /* slight double-ink offset = red-pen批改 tint under the black */
+        text-shadow:
+          6px 7px 0 rgba(226, 59, 46, 0.9),
+          10px 12px 0 rgba(0, 0, 0, 0.16);
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="chaofeng-01-note"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 便利貼 · transparent background (no backdrop clip) -->
+      <div
+        id="note"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="note-wrap">
+          <div id="note-content">
+            <div id="note-pivot" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">
+              <div id="note-card">
+                <div id="tape-l" class="tape"></div>
+                <div id="tape-r" class="tape"></div>
+                <div id="note-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              </div>
+              <!-- red-pen 批改 marks drawn over the whole card -->
+              <div id="note-marks" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">
+                <svg viewBox="0 0 1000 620" preserveAspectRatio="none">
+                  <!-- sloppy circle around the note -->
+                  <path
+                    id="mark-circle"
+                    class="pen"
+                    stroke-width="11"
+                    d="M120 300
+                       C90 150 300 70 520 66
+                       C760 62 930 150 918 320
+                       C905 470 700 560 470 556
+                       C250 552 108 470 130 300"
+                  />
+                  <!-- red underline swoosh under the text -->
+                  <path
+                    id="mark-underline"
+                    class="pen"
+                    stroke-width="14"
+                    d="M215 470 C360 452 640 452 800 476"
+                  />
+                  <!-- pointing arrow from the corner -->
+                  <path
+                    id="mark-arrow"
+                    class="pen"
+                    stroke-width="12"
+                    d="M965 120 C905 175 855 210 812 250"
+                  />
+                  <path
+                    id="mark-arrowhead"
+                    class="pen"
+                    stroke-width="12"
+                    d="M812 250 L858 246 M812 250 L826 208"
+                  />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // chaofeng-01-note — 便利貼 (sticky-note slap) · 3s @30fps
+      // 嘲諷吐槽家族：歪斜黃底便利貼啪貼入 + 膠帶 + 紅筆批改。
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } });
+
+      // stroke-dash setup for the red-pen 批改 marks (draw-on effect)
+      const marks = [
+        { sel: "#mark-circle", len: 2900 },
+        { sel: "#mark-underline", len: 700 },
+        { sel: "#mark-arrow", len: 320 },
+        { sel: "#mark-arrowhead", len: 160 },
+      ];
+      marks.forEach((m) => {
+        gsap.set(m.sel, { strokeDasharray: m.len, strokeDashoffset: m.len, autoAlpha: 1 });
+      });
+
+      // ---------- 1) note SLAPS in: swings down from top-right pivot + slight overshoot ----------
+      tl.fromTo(
+        "#note-pivot",
+        { autoAlpha: 0, rotation: -22, scale: 1.18, y: -70 },
+        { autoAlpha: 1, rotation: 0, scale: 1, y: 0, duration: 0.34, ease: "back.out(2.2)" },
+        0.06
+      );
+
+      // squash-on-impact: card flattens a touch then rebounds (啪 貼上的觸地感)
+      tl.fromTo(
+        "#note-card",
+        { scaleY: 1 },
+        { scaleY: 0.9, duration: 0.06, ease: "power2.in" },
+        0.30
+      );
+      tl.to("#note-card", { scaleY: 1, duration: 0.28, ease: "elastic.out(1.1, 0.45)" }, 0.36);
+
+      // ---------- 2) tape strips snap on just after the note lands ----------
+      tl.fromTo(
+        "#tape-l",
+        { autoAlpha: 0, scale: 0.4, rotation: -50 },
+        { autoAlpha: 1, scale: 1, rotation: -24, duration: 0.18, ease: "back.out(3)" },
+        0.34
+      );
+      tl.fromTo(
+        "#tape-r",
+        { autoAlpha: 0, scale: 0.4, rotation: 46 },
+        { autoAlpha: 1, scale: 1, rotation: 19, duration: 0.18, ease: "back.out(3)" },
+        0.40
+      );
+
+      // ---------- 3) full-frame slap shake on landing ----------
+      tl.to(
+        "#note-wrap",
+        {
+          keyframes: [
+            { x: -20, y: 12, duration: 0.05 },
+            { x: 16, y: -9, duration: 0.05 },
+            { x: -11, y: 6, duration: 0.05 },
+            { x: 7, y: -4, duration: 0.05 },
+            { x: -3, y: 2, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        0.30
+      );
+
+      // text jitters in with the impact (settles onto the note)
+      tl.fromTo(
+        "#note-text",
+        { autoAlpha: 0, scale: 1.14, rotation: -2 },
+        { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.24, ease: "back.out(2)" },
+        0.30
+      );
+
+      // ---------- 4) red-pen 批改 draws on (circle → underline → arrow) ----------
+      tl.to("#mark-circle", { strokeDashoffset: 0, duration: 0.5, ease: "power1.inOut" }, 0.52);
+      tl.to("#mark-underline", { strokeDashoffset: 0, duration: 0.24, ease: "power2.out" }, 0.78);
+      tl.to("#mark-arrow", { strokeDashoffset: 0, duration: 0.2, ease: "power2.out" }, 0.98);
+      tl.to("#mark-arrowhead", { strokeDashoffset: 0, duration: 0.12, ease: "power2.out" }, 1.16);
+
+      // ---------- 5) settle: tiny paper wobble, ends cleanly at rest (rotation 0) ----------
+      // yoyo+even-repeat returns to the start value (0) at 1.3 + 0.4*4 = 2.9s, so no
+      // extra reset tween is needed (avoids overlapping tweens on #note-pivot).
+      tl.to(
+        "#note-pivot",
+        { rotation: 1.4, duration: 0.4, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        1.3
+      );
+
+      // ---------- register ----------
+      window.__timelines["chaofeng-01-note"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

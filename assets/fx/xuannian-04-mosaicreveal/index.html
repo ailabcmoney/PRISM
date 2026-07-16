@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* xuannian family: dark, focused, reveal-suspense palette */
+        --c-reveal: #ff2d55;      /* alert crimson — the revealed truth */
+        --c-glow: #ff5e7a;        /* crimson glow */
+        --c-ink: #0a0a12;         /* near-black stroke */
+        --c-mosaic-a: #14141f;    /* dark tile */
+        --c-mosaic-b: #1e1e2e;    /* darker tile */
+        --c-mosaic-edge: #2a2a3d; /* tile edge */
+        --c-scan: #ff2d55;        /* countdown scan crimson */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #mr-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #mr-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- focus vignette: dark spotlight pulling eyes to center ---------- */
+      #mr-vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 46% 40% at 50% 50%,
+          rgba(10, 10, 18, 0) 0%,
+          rgba(10, 10, 18, 0) 42%,
+          rgba(8, 8, 14, 0.55) 78%,
+          rgba(6, 6, 10, 0.82) 100%
+        );
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* ---------- reveal stage ---------- */
+      #mr-stage {
+        position: relative;
+        z-index: 5;
+        transform: rotate(-2deg);
+      }
+
+      /* the real caption text (revealed underneath the mosaic) */
+      #mr-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 200px;
+        color: var(--c-reveal);
+        text-shadow:
+          0 0 40px rgba(255, 45, 85, 0.55),
+          0 0 12px rgba(255, 94, 122, 0.9),
+          10px 12px 0 rgba(0, 0, 0, 0.5);
+      }
+
+      /* mosaic-tile grid sits exactly over the text, hiding it until dissolve */
+      #mr-mosaic {
+        position: absolute;
+        inset: -18px -10px;
+        display: grid;
+        z-index: 8;
+        pointer-events: none;
+      }
+      .mr-tile {
+        background: var(--c-mosaic-a);
+        box-shadow: inset 0 0 0 1px var(--c-mosaic-edge);
+        will-change: transform, opacity;
+      }
+      .mr-tile.alt {
+        background: var(--c-mosaic-b);
+      }
+
+      /* sweeping "de-censor" scan bar that crosses the mosaic as it dissolves */
+      #mr-scan {
+        position: absolute;
+        top: -30px;
+        bottom: -30px;
+        width: 220px;
+        left: -240px;
+        z-index: 9;
+        pointer-events: none;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 45, 85, 0) 0%,
+          rgba(255, 45, 85, 0.15) 35%,
+          rgba(255, 94, 122, 0.85) 50%,
+          rgba(255, 45, 85, 0.15) 65%,
+          rgba(255, 45, 85, 0) 100%
+        );
+        mix-blend-mode: screen;
+        filter: blur(1px);
+      }
+
+      /* corner reticle brackets — "target locked / decoding" motif */
+      .mr-bracket {
+        position: absolute;
+        width: 74px;
+        height: 74px;
+        border: 8px solid var(--c-reveal);
+        z-index: 10;
+        filter: drop-shadow(0 0 10px rgba(255, 45, 85, 0.7));
+      }
+      .mr-bracket.tl { top: -46px; left: -40px; border-right: none; border-bottom: none; }
+      .mr-bracket.tr { top: -46px; right: -40px; border-left: none; border-bottom: none; }
+      .mr-bracket.bl { bottom: -46px; left: -40px; border-right: none; border-top: none; }
+      .mr-bracket.br { bottom: -46px; right: -40px; border-left: none; border-top: none; }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="xuannian-04-mosaicreveal"
+      data-start="0"
+      data-duration="3.2"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 馬賽克揭曉 · transparent background (no backdrop clip) -->
+      <div
+        id="mr"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3.2"
+        data-track-index="1"
+      >
+        <div id="mr-wrap">
+          <div id="mr-vignette" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></div>
+          <div id="mr-content">
+            <div id="mr-stage">
+              <div id="mr-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div id="mr-mosaic" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></div>
+              <div id="mr-scan" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></div>
+              <div class="mr-bracket tl" data-layout-allow-overflow="true"></div>
+              <div class="mr-bracket tr" data-layout-allow-overflow="true"></div>
+              <div class="mr-bracket bl" data-layout-allow-overflow="true"></div>
+              <div class="mr-bracket br" data-layout-allow-overflow="true"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // xuannian-04-mosaicreveal — 馬賽克揭曉 (3.2s @30fps)
+      // Text is fully mosaicked; mosaic tiles dissolve in a seeded
+      // scatter order to reveal the real caption underneath.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded LCG below).
+      // ============================================================
+
+      // ---- deterministic seeded PRNG (LCG) — NO Math.random ----
+      let __seed = 1337;
+      function rnd() {
+        // numerical recipe LCG constants; returns [0,1)
+        __seed = (__seed * 1664525 + 1013904223) % 4294967296;
+        return __seed / 4294967296;
+      }
+
+      // ---- build the mosaic tile grid ----
+      const COLS = 20;
+      const ROWS = 6;
+      const N = COLS * ROWS;
+      const mosaic = document.getElementById("mr-mosaic");
+      mosaic.style.gridTemplateColumns = "repeat(" + COLS + ", 1fr)";
+      mosaic.style.gridTemplateRows = "repeat(" + ROWS + ", 1fr)";
+
+      const tiles = [];
+      for (let i = 0; i < N; i++) {
+        const t = document.createElement("div");
+        t.className = "mr-tile" + ((i + Math.floor(i / COLS)) % 2 === 0 ? " alt" : "");
+        mosaic.appendChild(t);
+        tiles.push(t);
+      }
+
+      // seeded dissolve order (Fisher–Yates with the seeded PRNG)
+      const order = tiles.map((_, i) => i);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        const tmp = order[i];
+        order[i] = order[j];
+        order[j] = tmp;
+      }
+      // precompute per-tile dissolve delay + jitter (deterministic)
+      const tileDelay = new Array(N);
+      const tileJx = new Array(N);
+      const tileJy = new Array(N);
+      for (let k = 0; k < N; k++) {
+        const i = order[k];
+        tileDelay[i] = (k / N) * 0.95;           // spread dissolve across ~0.95s
+        tileJx[i] = (rnd() - 0.5) * 24;          // small settle jitter
+        tileJy[i] = (rnd() - 0.5) * 24;
+      }
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // 0.00 — real text pre-placed but fully hidden by the mosaic; keep it dim/soft first
+      tl.set("#mr-text", { autoAlpha: 1, filter: "brightness(0.7) blur(1px)" }, 0);
+
+      // 0.00 — mosaic block snaps in (censor bar drops over the text)
+      tl.fromTo(
+        "#mr-mosaic",
+        { autoAlpha: 0, scale: 1.12 },
+        { autoAlpha: 1, scale: 1, duration: 0.26, ease: "back.out(1.7)" },
+        0.05
+      );
+
+      // 0.00 — reticle brackets pop + tiny "lock" tighten (decoding motif)
+      tl.fromTo(
+        ".mr-bracket",
+        { autoAlpha: 0, scale: 1.5 },
+        { autoAlpha: 1, scale: 1, duration: 0.3, ease: "back.out(2)", stagger: 0.03 },
+        0.12
+      );
+
+      // 0.35 — tiles flicker/agitate briefly (蓄勢) before dissolving
+      tiles.forEach((t, i) => {
+        tl.to(
+          t,
+          { opacity: 0.5, duration: 0.08, yoyo: true, repeat: 1, ease: "none" },
+          0.32 + (i % COLS) * 0.006
+        );
+      });
+
+      // 0.55 — de-censor scan bar sweeps left→right across the mosaic
+      tl.fromTo(
+        "#mr-scan",
+        { autoAlpha: 0, x: 0 },
+        { autoAlpha: 1, duration: 0.12, ease: "none" },
+        0.55
+      );
+      tl.to("#mr-scan", { x: 1600, duration: 1.0, ease: "sine.inOut" }, 0.55);
+      tl.to("#mr-scan", { autoAlpha: 0, duration: 0.2, ease: "none" }, 1.42);
+
+      // 0.60 — MOSAIC DISSOLVE: each tile shrinks + fades in seeded scatter order,
+      // progressively uncovering the real字. Seek-safe (autoAlpha reveals).
+      const DISS_START = 0.6;
+      tiles.forEach((t, i) => {
+        tl.to(
+          t,
+          {
+            autoAlpha: 0,
+            scale: 0.15,
+            x: tileJx[i],
+            y: tileJy[i],
+            duration: 0.34,
+            ease: "power2.in",
+          },
+          DISS_START + tileDelay[i]
+        );
+      });
+
+      // 1.55 — text sharpens as it is uncovered (blur/brightness resolve to真字)
+      tl.to(
+        "#mr-text",
+        { filter: "brightness(1) blur(0px)", duration: 0.5, ease: "power2.out" },
+        1.35
+      );
+
+      // 1.62 — reveal punch: quick scale overshoot + crimson flash (揭曉!)
+      tl.fromTo(
+        "#mr-text",
+        { scale: 0.94 },
+        { scale: 1, duration: 0.34, ease: "back.out(2.4)" },
+        1.55
+      );
+      tl.fromTo(
+        "#mr-text",
+        { textShadow: "0 0 40px rgba(255,45,85,0.55), 0 0 12px rgba(255,94,122,0.9), 10px 12px 0 rgba(0,0,0,0.5)" },
+        { textShadow: "0 0 90px rgba(255,45,85,0.95), 0 0 26px rgba(255,255,255,0.9), 10px 12px 0 rgba(0,0,0,0.5)", duration: 0.12, ease: "none" },
+        1.6
+      );
+      tl.to(
+        "#mr-text",
+        { textShadow: "0 0 44px rgba(255,45,85,0.6), 0 0 12px rgba(255,94,122,0.9), 10px 12px 0 rgba(0,0,0,0.5)", duration: 0.4, ease: "power1.out" },
+        1.74
+      );
+
+      // 1.6 — reveal shake on the whole stage (impact of the揭曉)
+      tl.to(
+        "#mr-wrap",
+        {
+          keyframes: [
+            { x: -14, y: 7, duration: 0.05 },
+            { x: 12, y: -6, duration: 0.05 },
+            { x: -8, y: 4, duration: 0.05 },
+            { x: 5, y: -3, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        1.6
+      );
+
+      // 1.7 — brackets snap outward slightly (target confirmed) then settle
+      tl.to(".mr-bracket.tl", { x: -10, y: -10, duration: 0.5, ease: "power2.out" }, 1.66);
+      tl.to(".mr-bracket.tr", { x: 10, y: -10, duration: 0.5, ease: "power2.out" }, 1.66);
+      tl.to(".mr-bracket.bl", { x: -10, y: 10, duration: 0.5, ease: "power2.out" }, 1.66);
+      tl.to(".mr-bracket.br", { x: 10, y: 10, duration: 0.5, ease: "power2.out" }, 1.66);
+
+      // 2.2 — held breathing pulse on the revealed字 (ends at scale 1)
+      tl.to(
+        "#mr-text",
+        { scale: 1.03, duration: 0.45, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        2.2
+      );
+
+      // 2.6 — brackets fade to a calm hold (keep them faintly on to end)
+      tl.to(".mr-bracket", { autoAlpha: 0.55, duration: 0.4, ease: "power1.out" }, 2.6);
+
+      // ---------- register ----------
+      window.__timelines["xuannian-04-mosaicreveal"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

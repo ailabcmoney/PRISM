@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* 熱血賽事 family palette — orange-red fire + speed */
+        --c-flame: #ff6a00;
+        --c-orange: #ff8c1a;
+        --c-red: #e02200;
+        --c-white: #ffffff;
+        --c-ink: #1a0a00;
+        --c-gold: #ffd24a;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #rf-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #rf-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ============================================================
+         DECORATION — 漫畫放射聚焦線 (manga radial focus lines)
+         White + orange straight speed-lines drawn as a thin conic
+         wedge ring, masked so the CENTER is clear (focus point) and
+         the lines only live in the outer field, pointing inward.
+         This is a FOCUS ring, NOT the seed's soft sunburst glow.
+         ============================================================ */
+      #rf-lines-white,
+      #rf-lines-orange {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 2400px;
+        height: 2400px;
+        margin: -1200px 0 0 -1200px;
+        border-radius: 50%;
+        transform-origin: 50% 50%;
+        will-change: transform, opacity;
+      }
+      /* fine WHITE focus lines — many thin wedges */
+      #rf-lines-white {
+        background: repeating-conic-gradient(
+          from 0deg,
+          rgba(255, 255, 255, 0.95) 0deg 0.7deg,
+          rgba(255, 255, 255, 0) 0.7deg 4deg
+        );
+        /* clear the center (focus), lines only in ring 30%..90% */
+        -webkit-mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 0) 30%,
+          rgba(0, 0, 0, 1) 55%,
+          rgba(0, 0, 0, 1) 88%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 0) 30%,
+          rgba(0, 0, 0, 1) 55%,
+          rgba(0, 0, 0, 1) 88%,
+          rgba(0, 0, 0, 0) 100%
+        );
+      }
+      /* bolder ORANGE focus lines — fewer, thicker wedges, offset angle */
+      #rf-lines-orange {
+        background: repeating-conic-gradient(
+          from 2.5deg,
+          rgba(255, 106, 0, 0.92) 0deg 1.4deg,
+          rgba(255, 106, 0, 0) 1.4deg 11deg
+        );
+        -webkit-mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 0) 26%,
+          rgba(0, 0, 0, 1) 52%,
+          rgba(0, 0, 0, 1) 90%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 0) 26%,
+          rgba(0, 0, 0, 1) 52%,
+          rgba(0, 0, 0, 1) 90%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        mix-blend-mode: screen;
+      }
+
+      /* focal hot-spot — small orange glow that flares as text lands */
+      #rf-focus {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 900px;
+        height: 900px;
+        margin: -450px 0 0 -450px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle closest-side,
+          rgba(255, 210, 74, 0.9) 0%,
+          rgba(255, 106, 0, 0.55) 26%,
+          rgba(255, 106, 0, 0) 62%
+        );
+        mix-blend-mode: screen;
+        will-change: transform, opacity;
+      }
+
+      /* impact ring — a single expanding orange stroke on landing */
+      #rf-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 520px;
+        height: 520px;
+        margin: -260px 0 0 -260px;
+        border-radius: 50%;
+        border: 14px solid var(--c-flame);
+        box-shadow: 0 0 40px rgba(255, 106, 0, 0.7);
+        will-change: transform, opacity;
+      }
+
+      /* ---------- main text: 熱血 orange/gold, black stroke, red drop ---------- */
+      #rf-tilt {
+        transform: rotate(-3deg);
+        position: relative;
+        z-index: 5;
+      }
+      #rf-text {
+        font-weight: 900;
+        -webkit-text-stroke: 13px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 195px;
+        color: var(--c-gold);
+        background: linear-gradient(180deg, var(--c-gold) 0%, var(--c-flame) 62%, var(--c-red) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        text-shadow:
+          18px 0 0 var(--c-red),
+          -18px 0 0 var(--c-red),
+          0 18px 0 var(--c-red),
+          0 -18px 0 var(--c-red),
+          13px 13px 0 var(--c-red),
+          -13px 13px 0 var(--c-red),
+          13px -13px 0 var(--c-red),
+          -13px -13px 0 var(--c-red),
+          26px 30px 0 rgba(0, 0, 0, 0.5);
+        will-change: transform, opacity, filter;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="retie-05-radialfocus"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 聚焦放射 · transparent background (no backdrop clip) -->
+      <div
+        id="rf"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="rf-wrap">
+          <div
+            id="rf-lines-white"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="rf-lines-orange"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="rf-focus"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="rf-ring"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="rf-content">
+            <div id="rf-tilt">
+              <div id="rf-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // retie-05-radialfocus — 聚焦放射 (radial focus) · 3s @30fps
+      // Family: 熱血賽事 (orange-red fire + speed-lines).
+      // MOTION: manga radial focus lines (white/orange) sweep INWARD
+      //   and tighten toward center, the focal hot-spot flares, and
+      //   the caption BURSTS into the focus point with an impact ring.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // --- FOCUS LINES converge: start huge + soft, scale DOWN to tighten
+      //     toward the center (the "聚焦" pull), counter-rotating pair. ---
+      tl.fromTo(
+        "#rf-lines-white",
+        { autoAlpha: 0, scale: 2.1, rotation: -14 },
+        { autoAlpha: 0.9, scale: 1, rotation: 0, duration: 0.5, ease: "power3.out" },
+        0.0
+      );
+      tl.fromTo(
+        "#rf-lines-orange",
+        { autoAlpha: 0, scale: 2.4, rotation: 16 },
+        { autoAlpha: 0.85, scale: 1, rotation: 0, duration: 0.5, ease: "power3.out" },
+        0.02
+      );
+
+      // --- focal hot-spot builds as the lines close in ---
+      tl.fromTo(
+        "#rf-focus",
+        { autoAlpha: 0, scale: 0.4 },
+        { autoAlpha: 0.85, scale: 1, duration: 0.42, ease: "power2.out" },
+        0.16
+      );
+
+      // --- TEXT BURSTS into the focus point: from tiny+blurred at the
+      //     focal center, exploding out to full size on the beat. ---
+      tl.fromTo(
+        "#rf-text",
+        { autoAlpha: 0, scale: 0.12, filter: "blur(14px) brightness(2.4)" },
+        {
+          autoAlpha: 1,
+          scale: 1,
+          filter: "blur(0px) brightness(1)",
+          duration: 0.34,
+          ease: "back.out(2.2)",
+        },
+        0.4
+      );
+
+      // --- IMPACT RING snaps out on the exact landing beat ---
+      tl.fromTo(
+        "#rf-ring",
+        { autoAlpha: 0.95, scale: 0.35 },
+        { autoAlpha: 0, scale: 2.6, duration: 0.5, ease: "power2.out" },
+        0.44
+      );
+
+      // --- focal flare pulse on landing (screen glow punches up) ---
+      tl.to("#rf-focus", { autoAlpha: 1, scale: 1.18, duration: 0.06, ease: "none", overwrite: "auto" }, 0.46);
+      tl.to("#rf-focus", { autoAlpha: 0.5, scale: 1, duration: 0.4, ease: "power1.out", overwrite: "auto" }, 0.52);
+
+      // --- convergence shake: quick punch as everything lands center ---
+      tl.to(
+        "#rf-wrap",
+        {
+          keyframes: [
+            { x: -16, y: 8, duration: 0.05 },
+            { x: 13, y: -6, duration: 0.05 },
+            { x: -9, y: 4, duration: 0.05 },
+            { x: 6, y: -3, duration: 0.05 },
+            { x: -3, y: 1, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        0.42
+      );
+
+      // --- lines keep tightening slightly (continuous inward pull) then
+      //     settle — sells the sustained "focus" hold. counter spin. ---
+      tl.to("#rf-lines-white", { scale: 0.94, rotation: 4, duration: 2.0, ease: "sine.out" }, 0.6);
+      tl.to("#rf-lines-orange", { scale: 0.96, rotation: -3, duration: 2.0, ease: "sine.out" }, 0.6);
+
+      // --- text hold: subtle focus breathing (ends at scale 1) ---
+      tl.to(
+        "#rf-text",
+        { scale: 1.03, duration: 0.44, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        1.1
+      );
+
+      // --- EXIT: lines relax outward + fade as the hold releases ---
+      tl.to("#rf-lines-white", { autoAlpha: 0.55, scale: 1.06, duration: 0.5, ease: "power1.inOut", overwrite: "auto" }, 2.55);
+      tl.to("#rf-lines-orange", { autoAlpha: 0.5, scale: 1.08, duration: 0.5, ease: "power1.inOut", overwrite: "auto" }, 2.55);
+
+      // ---------- register ----------
+      window.__timelines["retie-05-radialfocus"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

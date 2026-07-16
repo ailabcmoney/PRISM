@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-red: #ff2a24;
+        --c-red-deep: #b3060a;
+        --c-cyan: #17f0ff;
+        --c-white: #ffffff;
+        --c-ink: #0a0a0a;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #sig-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #sig-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- signal-interference band that sweeps vertically ---------- */
+      #sig-scan {
+        position: absolute;
+        left: 0;
+        top: -46%;
+        width: 100%;
+        height: 46%;
+        opacity: 0;
+        pointer-events: none;
+        /* red-alert scanline slab: dense horizontal noise stripes + red glow edges */
+        background:
+          repeating-linear-gradient(
+            0deg,
+            rgba(255, 42, 36, 0.0) 0px,
+            rgba(255, 42, 36, 0.28) 2px,
+            rgba(23, 240, 255, 0.22) 4px,
+            rgba(255, 255, 255, 0.14) 5px,
+            rgba(255, 42, 36, 0.0) 8px
+          ),
+          linear-gradient(
+            180deg,
+            rgba(255, 42, 36, 0) 0%,
+            rgba(255, 42, 36, 0.35) 12%,
+            rgba(10, 10, 10, 0.28) 50%,
+            rgba(23, 240, 255, 0.3) 88%,
+            rgba(23, 240, 255, 0) 100%
+          );
+        mix-blend-mode: screen;
+      }
+
+      /* ---------- static / TV-noise speckle field (masked to text band) ---------- */
+      #sig-static {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1500px;
+        height: 620px;
+        margin: -310px 0 0 -750px;
+        opacity: 0;
+        pointer-events: none;
+        mix-blend-mode: screen;
+        /* precomputed speckle via layered repeating gradients (deterministic, no image) */
+        background-image:
+          repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.16) 0 3px,
+            rgba(255, 42, 36, 0.0) 3px 7px,
+            rgba(23, 240, 255, 0.14) 7px 9px,
+            rgba(255, 42, 36, 0.0) 9px 13px
+          ),
+          repeating-linear-gradient(
+            0deg,
+            rgba(255, 42, 36, 0.12) 0 2px,
+            rgba(255, 42, 36, 0.0) 2px 6px
+          );
+        -webkit-mask-image: linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 14%,
+          rgba(0, 0, 0, 1) 86%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        mask-image: linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 14%,
+          rgba(0, 0, 0, 1) 86%,
+          rgba(0, 0, 0, 0) 100%
+        );
+      }
+
+      /* ---------- main text stack: red-alert glitch with RGB-split ghosts ---------- */
+      #sig-tilt {
+        position: relative;
+        z-index: 5;
+      }
+      .sig-layer {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        text-align: center;
+        font-weight: 900;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      /* ghost channels — offset colour separations behind the main fill */
+      #sig-ghost-cyan {
+        color: var(--c-cyan);
+        opacity: 0.9;
+        mix-blend-mode: screen;
+      }
+      #sig-ghost-red {
+        color: var(--c-red);
+        opacity: 0.9;
+        mix-blend-mode: screen;
+      }
+      /* main body — white fill, heavy ink stroke, red-alert glow. Kept in
+         normal flow so it defines the stack's box; ghosts are absolute over it. */
+      #sig-text {
+        position: relative;
+        color: var(--c-white);
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow:
+          0 0 22px rgba(255, 42, 36, 0.85),
+          0 0 6px rgba(255, 42, 36, 0.9),
+          14px 16px 0 var(--c-red-deep),
+          -3px 0 0 rgba(23, 240, 255, 0.5),
+          3px 0 0 rgba(255, 42, 36, 0.5);
+      }
+      #sig-text.sig-layer {
+        position: relative;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jingxia-09-signal"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 訊號干擾 · transparent background (no backdrop clip) -->
+      <div
+        id="sig"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="sig-wrap">
+          <div
+            id="sig-static"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="sig-content">
+            <div id="sig-tilt">
+              <div class="sig-layer" id="sig-ghost-cyan" data-layout-allow-occlusion="true">
+                __FX_TEXT__
+              </div>
+              <div class="sig-layer" id="sig-ghost-red" data-layout-allow-occlusion="true">
+                __FX_TEXT__
+              </div>
+              <div class="sig-layer" id="sig-text" data-layout-allow-occlusion="true">
+                __FX_TEXT__
+              </div>
+            </div>
+          </div>
+          <div
+            id="sig-scan"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jingxia-09-signal — 訊號干擾 (signal interference) overlay (3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Motion: TV-noise / interference bands sweep, text flickers
+      // in-and-out (RGB-split glitch), then locks to a stable frame.
+      // Deterministic: no Date.now / Math.random — seeded arrays only.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "none" } });
+
+      // ---- precomputed (seeded) jitter tables — deterministic glitch ----
+      // flicker opacities for the unstable "reception" phase
+      const FLICK = [0, 1, 0, 0.85, 0, 1, 0.2, 0.95, 0, 0.7, 1, 0.35, 1];
+      // horizontal glitch tear offsets (px) applied to the whole text stack
+      const TEARX = [0, 34, -22, 40, -12, 28, -36, 18, -8, 22, -4, 0];
+      // ghost-channel separation distances (px) — shrink toward 0 as it locks
+      const SPLIT = [26, -30, 22, -28, 16, -18, 10, -6, 3, 0];
+
+      // ---------- 1) interference band sweeps top -> bottom (twice, fast) ----------
+      tl.fromTo(
+        "#sig-scan",
+        { yPercent: 0, opacity: 0.9 },
+        { yPercent: 320, duration: 0.36, ease: "power1.in" },
+        0.0
+      );
+      tl.to("#sig-scan", { opacity: 0, duration: 0.05 }, 0.36);
+      tl.fromTo(
+        "#sig-scan",
+        { yPercent: 0, opacity: 0.8 },
+        { yPercent: 320, duration: 0.3, ease: "power1.in" },
+        0.55
+      );
+      tl.to("#sig-scan", { opacity: 0, duration: 0.05 }, 0.85);
+
+      // ---------- 2) TV static field pulses during reception ----------
+      tl.fromTo(
+        "#sig-static",
+        { autoAlpha: 0, backgroundPositionY: "0px" },
+        { autoAlpha: 0.85, backgroundPositionY: "40px", duration: 0.14, ease: "none" },
+        0.02
+      );
+      tl.to(
+        "#sig-static",
+        {
+          keyframes: [
+            { autoAlpha: 0.35, backgroundPositionY: "18px", duration: 0.1 },
+            { autoAlpha: 0.8, backgroundPositionY: "52px", duration: 0.1 },
+            { autoAlpha: 0.25, backgroundPositionY: "30px", duration: 0.1 },
+            { autoAlpha: 0.6, backgroundPositionY: "66px", duration: 0.1 },
+          ],
+          ease: "none",
+        },
+        0.16
+      );
+      tl.to("#sig-static", { autoAlpha: 0, duration: 0.3, ease: "power1.out" }, 0.9);
+
+      // ---------- 3) text flickers in-and-out (bad reception) ----------
+      // seek-safe reveal: start hidden, drive whole stack opacity through the table
+      gsap.set("#sig-tilt", { autoAlpha: 0 });
+      FLICK.forEach((op, i) => {
+        tl.to(
+          "#sig-tilt",
+          { autoAlpha: op, duration: 0.001, ease: "none" },
+          0.1 + i * 0.06
+        );
+      });
+      // after the flicker table, hold visible and stable
+      tl.to("#sig-tilt", { autoAlpha: 1, duration: 0.12, ease: "power1.out" }, 0.9);
+
+      // ---------- 4) horizontal glitch tears on the text stack ----------
+      TEARX.forEach((tx, i) => {
+        tl.to(
+          "#sig-tilt",
+          { x: tx, skewX: tx * 0.12, duration: 0.045, ease: "none" },
+          0.12 + i * 0.06
+        );
+      });
+      // settle tear to zero as signal locks
+      tl.to("#sig-tilt", { x: 0, skewX: 0, duration: 0.16, ease: "power2.out" }, 0.86);
+
+      // ---------- 5) RGB-split ghosts separate, then converge on lock ----------
+      SPLIT.forEach((sx, i) => {
+        tl.to("#sig-ghost-cyan", { x: sx, y: -sx * 0.3, duration: 0.05, ease: "none" }, 0.12 + i * 0.07);
+        tl.to("#sig-ghost-red", { x: -sx, y: sx * 0.3, duration: 0.05, ease: "none" }, 0.12 + i * 0.07);
+      });
+      // ghosts fully converge (channels realign) once stable
+      tl.to("#sig-ghost-cyan", { x: 0, y: 0, duration: 0.2, ease: "power2.out" }, 0.86);
+      tl.to("#sig-ghost-red", { x: 0, y: 0, duration: 0.2, ease: "power2.out" }, 0.86);
+
+      // ---------- 6) locked-signal confirmation flash + brightness snap ----------
+      tl.fromTo(
+        "#sig-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.4)", duration: 0.05, ease: "none" },
+        0.92
+      );
+      tl.to("#sig-text", { filter: "brightness(1)", duration: 0.24, ease: "power1.out" }, 0.98);
+
+      // ---------- 7) faint residual sync-flicker while held (never fully out) ----------
+      tl.to(
+        "#sig-tilt",
+        {
+          keyframes: [
+            { opacity: 0.92, duration: 0.16 },
+            { opacity: 1, duration: 0.16 },
+            { opacity: 0.96, duration: 0.16 },
+            { opacity: 1, duration: 0.16 },
+          ],
+          ease: "sine.inOut",
+        },
+        1.5
+      );
+
+      // ---------- register ----------
+      window.__timelines["jingxia-09-signal"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

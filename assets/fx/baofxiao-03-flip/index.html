@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-yellow: #ffd400;
+        --c-red: #ff3b30;
+        --c-white: #ffffff;
+        --c-ink: #111111;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #flip-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #flip-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+        /* 3D perspective for the 翻牌 flip */
+        perspective: 800px;
+        perspective-origin: 50% 50%;
+      }
+
+      /* ---------- 集中線 rays (yellow burst, transparent gaps) ---------- */
+      #flip-rays {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1500px;
+        height: 1500px;
+        margin: -750px 0 0 -750px;
+        border-radius: 50%;
+        background: repeating-conic-gradient(
+          from 0deg,
+          rgba(255, 212, 0, 0.85) 0deg 5deg,
+          rgba(255, 212, 0, 0) 5deg 14deg
+        );
+        -webkit-mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 1) 18%,
+          rgba(0, 0, 0, 0) 72%
+        );
+        mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 1) 18%,
+          rgba(0, 0, 0, 0) 72%
+        );
+      }
+
+      /* ---------- flip card: the element that rotates on X ---------- */
+      #flip-tilt {
+        position: relative;
+        z-index: 5;
+        transform: rotate(-4deg);
+      }
+      /* the 3D-rotated card holder; hinge at the top edge like a 看板 flap */
+      #flip-card {
+        transform-style: preserve-3d;
+        transform-origin: 50% 0%;
+        backface-visibility: hidden;
+      }
+
+      /* ---------- main text: 黃字黑描邊紅陰影 ---------- */
+      #flip-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-yellow);
+        text-shadow:
+          20px 0 0 var(--c-red),
+          -20px 0 0 var(--c-red),
+          0 20px 0 var(--c-red),
+          0 -20px 0 var(--c-red),
+          14px 14px 0 var(--c-red),
+          -14px 14px 0 var(--c-red),
+          14px -14px 0 var(--c-red),
+          -14px -14px 0 var(--c-red),
+          24px 28px 0 rgba(0, 0, 0, 0.45);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="baofxiao-03-flip"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 大字報 · 翻牌 · transparent background (no backdrop clip) -->
+      <div
+        id="flip"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="flip-wrap">
+          <div
+            id="flip-rays"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="flip-content">
+            <div id="flip-tilt">
+              <div id="flip-card">
+                <div id="flip-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // baofxiao-03-flip — single-scene 翻牌大字報 (3s @30fps)
+      // 3D 翻牌翻入：容器 perspective(800px)，字沿 rotateX 從 -90deg
+      // 翻正到 0（back.out），像看板翻牌；翻正瞬間亮度閃一下。
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // 翻牌翻入：card rotateX -90deg -> 0deg with back.out overshoot (看板翻牌)
+      tl.fromTo(
+        "#flip-card",
+        { autoAlpha: 0, rotationX: -90 },
+        { autoAlpha: 1, rotationX: 0, duration: 0.5, ease: "back.out(1.9)" },
+        0.12
+      );
+
+      // 翻正瞬間亮度閃一下 — brightness snap as the card locks upright (~lands at 0.62)
+      tl.fromTo(
+        "#flip-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.8)", duration: 0.06, ease: "none" },
+        0.56
+      );
+      tl.to(
+        "#flip-text",
+        { filter: "brightness(1)", duration: 0.24, ease: "power1.out" },
+        0.63
+      );
+
+      // tiny settle wobble on the hinge after it snaps upright (看板回彈)
+      tl.fromTo(
+        "#flip-card",
+        { rotationX: 0 },
+        {
+          keyframes: [
+            { rotationX: 7, duration: 0.08 },
+            { rotationX: -3, duration: 0.08 },
+            { rotationX: 1.4, duration: 0.08 },
+            { rotationX: 0, duration: 0.08 },
+          ],
+          ease: "none",
+        },
+        0.62
+      );
+
+      // burst rays pop + slow spin (fires as the card lands)
+      tl.fromTo(
+        "#flip-rays",
+        { autoAlpha: 0, scale: 0.35, rotation: 0 },
+        { autoAlpha: 0.95, scale: 1, duration: 0.3, ease: "back.out(1.6)" },
+        0.58
+      );
+      tl.to("#flip-rays", { rotation: 12, duration: 2.2, ease: "none" }, 0.9);
+
+      // freeze + breathing scale_pulse on the tilt wrapper (ends at scale 1)
+      tl.to(
+        "#flip-tilt",
+        { scale: 1.035, duration: 0.42, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        1.25
+      );
+
+      // ---------- register ----------
+      window.__timelines["baofxiao-03-flip"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

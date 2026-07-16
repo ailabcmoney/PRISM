@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-gold: #f4c445;
+        --c-gold-hi: #ffe9a8;
+        --c-amber: #b8791a;
+        --c-cream: #f6efdd;
+        --c-ink: #1a1712;
+        --c-red: #d43b2f;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #film-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- film sprocket strips (top + bottom), scrolling ---------- */
+      .sprockets {
+        position: absolute;
+        left: -80px;
+        right: -80px;
+        height: 96px;
+        background:
+          /* the perforation holes */
+          repeating-linear-gradient(
+            90deg,
+            transparent 0 40px,
+            rgba(246, 239, 221, 0.92) 40px 82px,
+            transparent 82px 122px
+          ),
+          /* dark film base band */
+          linear-gradient(
+            180deg,
+            rgba(26, 23, 18, 0.0) 0%,
+            rgba(26, 23, 18, 0.82) 14%,
+            rgba(26, 23, 18, 0.82) 86%,
+            rgba(26, 23, 18, 0.0) 100%
+          );
+        -webkit-mask-image: linear-gradient(
+          90deg,
+          transparent 0,
+          #000 8%,
+          #000 92%,
+          transparent 100%
+        );
+        mask-image: linear-gradient(
+          90deg,
+          transparent 0,
+          #000 8%,
+          #000 92%,
+          transparent 100%
+        );
+      }
+      /* carve rounded perforation windows over the holes band */
+      .sprockets::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 30px;
+        height: 36px;
+        background: repeating-linear-gradient(
+          90deg,
+          rgba(246, 239, 221, 0.95) 0 44px,
+          transparent 44px 122px
+        );
+        border-radius: 8px;
+      }
+      #sprockets-top {
+        top: 0;
+      }
+      #sprockets-bot {
+        bottom: 0;
+      }
+
+      /* ---------- SVG countdown leader ring ---------- */
+      #leader {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 760px;
+        height: 760px;
+        margin: -380px 0 0 -380px;
+      }
+      #leader svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      /* ---------- countdown digit inside the ring ---------- */
+      #count-num {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        font-weight: 900;
+        font-size: 340px;
+        line-height: 1;
+        color: var(--c-cream);
+        -webkit-text-stroke: 8px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow: 0 0 40px rgba(26, 23, 18, 0.6);
+      }
+
+      /* ---------- film grain / scratch overlay ---------- */
+      #grain {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(90deg, rgba(26, 23, 18, 0.28) 0 2px, transparent 2px 100%),
+          linear-gradient(90deg, rgba(246, 239, 221, 0.22) 0 2px, transparent 2px 100%),
+          linear-gradient(90deg, rgba(26, 23, 18, 0.2) 0 3px, transparent 3px 100%);
+        background-size: 900px 100%, 1340px 100%, 610px 100%;
+        background-position: 300px 0, 980px 0, 1600px 0;
+        mix-blend-mode: multiply;
+      }
+
+      /* ---------- premiere title card (film-head reveal) ---------- */
+      #title-stage {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 140px;
+      }
+      #title-box {
+        position: relative;
+        padding: 40px 76px;
+      }
+      /* decorative double marquee frame (drawn, not sunburst) */
+      #title-box::before,
+      #title-box::after {
+        content: "";
+        position: absolute;
+        border: 6px solid var(--c-gold);
+        border-radius: 10px;
+      }
+      #title-box::before {
+        inset: -18px;
+        box-shadow: 0 0 0 3px rgba(26, 23, 18, 0.55);
+      }
+      #title-box::after {
+        inset: -34px;
+        border-width: 3px;
+        border-color: rgba(244, 196, 69, 0.55);
+      }
+      /* corner registration ticks — film-head alignment marks */
+      .tick {
+        position: absolute;
+        width: 34px;
+        height: 34px;
+        border: 5px solid var(--c-gold-hi);
+      }
+      .tick.tl {
+        left: -34px;
+        top: -34px;
+        border-right: none;
+        border-bottom: none;
+      }
+      .tick.tr {
+        right: -34px;
+        top: -34px;
+        border-left: none;
+        border-bottom: none;
+      }
+      .tick.bl {
+        left: -34px;
+        bottom: -34px;
+        border-right: none;
+        border-top: none;
+      }
+      .tick.br {
+        right: -34px;
+        bottom: -34px;
+        border-left: none;
+        border-top: none;
+      }
+
+      #film-text {
+        font-weight: 900;
+        -webkit-text-stroke: 11px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.08;
+        white-space: nowrap;
+        font-size: 180px;
+        color: var(--c-gold);
+        background: linear-gradient(180deg, var(--c-gold-hi) 0%, var(--c-gold) 46%, var(--c-amber) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        text-shadow:
+          10px 10px 0 rgba(26, 23, 18, 0.55),
+          0 0 46px rgba(244, 196, 69, 0.45);
+      }
+      /* light sweep bar that wipes across the title on reveal */
+      #sweep {
+        position: absolute;
+        top: -40px;
+        bottom: -40px;
+        width: 220px;
+        left: -260px;
+        background: linear-gradient(
+          100deg,
+          transparent 0%,
+          rgba(255, 233, 168, 0.0) 30%,
+          rgba(255, 233, 168, 0.85) 50%,
+          rgba(255, 233, 168, 0.0) 70%,
+          transparent 100%
+        );
+        transform: skewX(-16deg);
+        mix-blend-mode: screen;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="biaoti-05-filmhead"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 膠捲片頭 · transparent background (no backdrop clip) -->
+      <div
+        id="film"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="film-wrap">
+          <!-- scrolling film sprocket strips -->
+          <div
+            id="sprockets-top"
+            class="sprockets"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="sprockets-bot"
+            class="sprockets"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <!-- SVG countdown leader ring + rotating sweep hand + crosshair -->
+          <div id="leader" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">
+            <svg viewBox="0 0 760 760" xmlns="http://www.w3.org/2000/svg">
+              <!-- outer ring -->
+              <circle cx="380" cy="380" r="352" fill="none"
+                stroke="rgba(26,23,18,0.55)" stroke-width="26" />
+              <circle cx="380" cy="380" r="352" fill="none"
+                stroke="#f4c445" stroke-width="12" />
+              <!-- inner ring -->
+              <circle cx="380" cy="380" r="300" fill="none"
+                stroke="rgba(244,196,69,0.5)" stroke-width="4" />
+              <!-- full-frame crosshair lines -->
+              <line x1="380" y1="12" x2="380" y2="748"
+                stroke="rgba(246,239,221,0.6)" stroke-width="4" />
+              <line x1="12" y1="380" x2="748" y2="380"
+                stroke="rgba(246,239,221,0.6)" stroke-width="4" />
+              <!-- tick marks around the dial (12 hours) -->
+              <g id="ticks" stroke="#f6efdd" stroke-width="6">
+                <!-- generated deterministically below via transform group; static fallback ticks -->
+              </g>
+              <!-- rotating sweep hand (the film-leader wiper) -->
+              <g id="sweep-hand">
+                <line x1="380" y1="380" x2="380" y2="40"
+                  stroke="#ffe9a8" stroke-width="10" stroke-linecap="round" />
+                <circle cx="380" cy="380" r="20" fill="#ffe9a8" />
+                <circle cx="380" cy="380" r="9" fill="#1a1712" />
+              </g>
+            </svg>
+          </div>
+
+          <!-- countdown digit -->
+          <div id="count-num" data-layout-allow-occlusion="true">3</div>
+
+          <!-- film grain / scratch pass -->
+          <div id="grain" data-layout-allow-occlusion="true"></div>
+
+          <!-- premiere title card -->
+          <div id="title-stage">
+            <div id="title-box">
+              <span class="tick tl"></span>
+              <span class="tick tr"></span>
+              <span class="tick bl"></span>
+              <span class="tick br"></span>
+              <div id="film-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div id="sweep"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // biaoti-05-filmhead — 膠捲片頭 (film-leader countdown → title)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded arrays only).
+      // ============================================================
+
+      // --- deterministically build dial tick marks around the ring ---
+      (function buildTicks() {
+        const g = document.getElementById("ticks");
+        if (!g) return;
+        const cx = 380,
+          cy = 380,
+          rOuter = 338,
+          rInner = 312;
+        const NS = "http://www.w3.org/2000/svg";
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+          const x1 = cx + Math.cos(a) * rInner;
+          const y1 = cy + Math.sin(a) * rInner;
+          const x2 = cx + Math.cos(a) * rOuter;
+          const y2 = cy + Math.sin(a) * rOuter;
+          const ln = document.createElementNS(NS, "line");
+          ln.setAttribute("x1", x1.toFixed(1));
+          ln.setAttribute("y1", y1.toFixed(1));
+          ln.setAttribute("x2", x2.toFixed(1));
+          ln.setAttribute("y2", y2.toFixed(1));
+          g.appendChild(ln);
+        }
+      })();
+
+      // set transform origins for rotation-centered elements
+      gsap.set("#sweep-hand", { transformOrigin: "380px 380px" });
+      gsap.set("#leader", { transformOrigin: "50% 50%" });
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- PHASE 1 (0.0–1.35s): the film countdown leader ----
+      // leader ring + crosshair fade in with a slight scale settle
+      tl.fromTo(
+        "#leader",
+        { autoAlpha: 0, scale: 0.86 },
+        { autoAlpha: 1, scale: 1, duration: 0.3, ease: "power2.out" },
+        0.0
+      );
+      // sprocket strips slide in from the edges
+      tl.fromTo(
+        "#sprockets-top",
+        { autoAlpha: 0, y: -70 },
+        { autoAlpha: 1, y: 0, duration: 0.3, ease: "power3.out" },
+        0.02
+      );
+      tl.fromTo(
+        "#sprockets-bot",
+        { autoAlpha: 0, y: 70 },
+        { autoAlpha: 1, y: 0, duration: 0.3, ease: "power3.out" },
+        0.02
+      );
+      // sprocket perforations scroll horizontally (film running) across whole timeline
+      tl.fromTo(
+        "#sprockets-top",
+        { backgroundPositionX: "0px, 0px" },
+        { backgroundPositionX: "-244px, 0px", duration: 3.0, ease: "none" },
+        0.0
+      );
+      tl.fromTo(
+        "#sprockets-bot",
+        { backgroundPositionX: "0px, 0px" },
+        { backgroundPositionX: "-244px, 0px", duration: 3.0, ease: "none" },
+        0.0
+      );
+
+      // the sweep hand rotates like a projector leader: one full turn per count
+      tl.fromTo(
+        "#sweep-hand",
+        { rotation: 0 },
+        { rotation: 360, duration: 0.42, ease: "none" },
+        0.0
+      );
+      tl.to("#sweep-hand", { rotation: 720, duration: 0.42, ease: "none" }, 0.42);
+      tl.to("#sweep-hand", { rotation: 1080, duration: 0.42, ease: "none" }, 0.84);
+
+      // countdown digits flip 3 → 2 → 1 in sync with each sweep pass
+      tl.fromTo(
+        "#count-num",
+        { autoAlpha: 0, scale: 1.4 },
+        { autoAlpha: 1, scale: 1, duration: 0.16, ease: "back.out(2)" },
+        0.06
+      );
+      // 3 -> 2
+      tl.to("#count-num", { autoAlpha: 0, scale: 0.7, duration: 0.1, ease: "power1.in" }, 0.4);
+      tl.call(() => { document.getElementById("count-num").textContent = "2"; }, null, 0.5);
+      tl.fromTo(
+        "#count-num",
+        { autoAlpha: 0, scale: 1.4 },
+        { autoAlpha: 1, scale: 1, duration: 0.14, ease: "back.out(2)" },
+        0.5
+      );
+      // 2 -> 1
+      tl.to("#count-num", { autoAlpha: 0, scale: 0.7, duration: 0.1, ease: "power1.in" }, 0.82);
+      tl.call(() => { document.getElementById("count-num").textContent = "1"; }, null, 0.92);
+      tl.fromTo(
+        "#count-num",
+        { autoAlpha: 0, scale: 1.4 },
+        { autoAlpha: 1, scale: 1, duration: 0.14, ease: "back.out(2)" },
+        0.92
+      );
+      // grain flicker throughout the leader (seeded brightness steps, deterministic)
+      const flick = [1, 0.86, 1.08, 0.92, 1.14, 0.9, 1.05, 0.95, 1.1, 0.88, 1, 0.94];
+      tl.set("#grain", { autoAlpha: 0.55 }, 0.0);
+      flick.forEach((v, i) => {
+        tl.to("#grain", { autoAlpha: 0.28 * v + 0.18, duration: 0.09, ease: "none" }, i * 0.1);
+      });
+
+      // ---- TRANSITION (1.25–1.55s): leader iris-collapses away ----
+      tl.to("#count-num", { autoAlpha: 0, scale: 2.6, duration: 0.18, ease: "power2.in" }, 1.2);
+      tl.to(
+        "#leader",
+        { autoAlpha: 0, scale: 1.35, rotation: 40, duration: 0.28, ease: "power2.in" },
+        1.24
+      );
+      tl.to("#grain", { autoAlpha: 0.14, duration: 0.3, ease: "power1.out" }, 1.3);
+
+      // ---- PHASE 2 (1.5–3.0s): title emerges like a premiere film-head card ----
+      // title box pops up from the projector "gate"
+      tl.fromTo(
+        "#title-box",
+        { autoAlpha: 0, scale: 0.4, y: 60 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.34, ease: "back.out(1.7)" },
+        1.42
+      );
+      // text itself flickers in like film catching the frame, then holds
+      tl.fromTo(
+        "#film-text",
+        { autoAlpha: 0, filter: "brightness(2.4)" },
+        { autoAlpha: 1, filter: "brightness(1)", duration: 0.24, ease: "power2.out" },
+        1.5
+      );
+      // registration ticks snap outward
+      tl.fromTo(
+        ".tick",
+        { autoAlpha: 0, scale: 0.4 },
+        { autoAlpha: 1, scale: 1, duration: 0.2, stagger: 0.03, ease: "back.out(2)" },
+        1.62
+      );
+      // light sweep wipes across the title
+      tl.fromTo(
+        "#sweep",
+        { xPercent: 0, autoAlpha: 0 },
+        { xPercent: 0, autoAlpha: 1, duration: 0.02, ease: "none" },
+        1.72
+      );
+      tl.fromTo(
+        "#sweep",
+        { x: 0 },
+        { x: 900, duration: 0.6, ease: "power1.inOut" },
+        1.72
+      );
+      tl.to("#sweep", { autoAlpha: 0, duration: 0.14, ease: "power1.out" }, 2.26);
+
+      // settle: gentle marquee breathing to end (lands back at scale 1)
+      tl.to(
+        "#title-box",
+        { scale: 1.028, duration: 0.36, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.95
+      );
+
+      // ---------- register ----------
+      window.__timelines["biaoti-05-filmhead"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

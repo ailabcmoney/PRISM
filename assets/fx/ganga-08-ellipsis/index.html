@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* ganga family: muted gray-blue, cold, quiet, low-saturation, 留白.
+           ellipsis: the awkward silence made visible. Three dots hesitate,
+           hop one at a time, wait... and only then does the caption reluctantly
+           surface. Nothing pops. Everything is slow, cold, and unsure. */
+        --c-slate: #8a97a6;
+        --c-slate-deep: #56636f;
+        --c-ink: #2b3138;
+        --c-fog: #d3dae1;
+        --c-dot: #7c8a99;
+        --c-dot-deep: #4d5966;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #el-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #el-content {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+        gap: 46px;
+      }
+
+      /* ============================================================
+         DECORATION — the three ellipsis dots ARE the hero (not a sunburst).
+         A row of three cold gray-blue dots that hop in one at a time, the
+         literal "⋯" of an awkward pause. Below the caption, a thin baseline
+         hesitantly extends — like a cursor unsure whether to keep going.
+         Everything muted, low-saturation, quiet.
+         ============================================================ */
+      #el-dots {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+        gap: 54px;
+        height: 120px;
+        will-change: transform;
+      }
+      .el-dot {
+        width: 74px;
+        height: 74px;
+        border-radius: 50%;
+        will-change: transform, opacity;
+        background: radial-gradient(
+          circle at 40% 34%,
+          var(--c-dot) 0%,
+          var(--c-dot-deep) 68%,
+          rgba(77, 89, 102, 0) 100%
+        );
+        box-shadow:
+          0 10px 22px rgba(43, 49, 56, 0.28),
+          inset 0 0 0 4px rgba(43, 49, 56, 0.22);
+      }
+      /* soft cold shadow-blot each dot casts on the (invisible) floor */
+      .el-shadow {
+        position: absolute;
+        bottom: -10px;
+        width: 68px;
+        height: 16px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse at center,
+          rgba(43, 49, 56, 0.3) 0%,
+          rgba(43, 49, 56, 0) 72%
+        );
+        will-change: transform, opacity;
+      }
+      .el-sh1 { left: calc(50% - 128px - 34px); }
+      .el-sh2 { left: calc(50% - 34px); }
+      .el-sh3 { left: calc(50% + 128px - 34px); }
+
+      /* ---------- main text — reluctant, cold gray-fog caption ---------- */
+      #el-tilt {
+        position: relative;
+        z-index: 5;
+        will-change: filter, transform;
+      }
+      #el-text {
+        font-weight: 900;
+        -webkit-text-stroke: 10px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 176px;
+        letter-spacing: 3px;
+        text-align: center;
+        color: var(--c-fog);
+        text-shadow:
+          6px 8px 0 rgba(43, 49, 56, 0.5),
+          0 0 42px rgba(86, 99, 111, 0.2);
+      }
+
+      /* the hesitant baseline under the caption (draws in slowly) */
+      #el-rule {
+        width: 560px;
+        height: 7px;
+        border-radius: 4px;
+        transform-origin: 0% 50%;
+        background: linear-gradient(
+          to right,
+          rgba(124, 138, 153, 0) 0%,
+          var(--c-slate) 18%,
+          var(--c-slate-deep) 50%,
+          var(--c-slate) 82%,
+          rgba(124, 138, 153, 0) 100%
+        );
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ganga-08-ellipsis"
+      data-start="0"
+      data-duration="3.2"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 尷尬冷場·省略號跳 · transparent background (no backdrop clip) -->
+      <div
+        id="el"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3.2"
+        data-track-index="1"
+      >
+        <div id="el-wrap">
+          <div id="el-content">
+            <!-- decoration hero: the three hopping ellipsis dots -->
+            <div
+              id="el-dots"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            >
+              <div class="el-shadow el-sh1"></div>
+              <div class="el-shadow el-sh2"></div>
+              <div class="el-shadow el-sh3"></div>
+              <div class="el-dot" id="el-dot1"></div>
+              <div class="el-dot" id="el-dot2"></div>
+              <div class="el-dot" id="el-dot3"></div>
+            </div>
+
+            <div id="el-tilt">
+              <div id="el-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+
+            <div id="el-rule" data-layout-allow-overflow="true"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ganga-08-ellipsis — 尷尬冷場·省略號跳 (3.2s @30fps)
+      // Choreography: three「⋯」dots hop in sequence (light, cold little
+      // bounces), an awkward pause holds the silence, and only THEN does the
+      // caption reluctantly surface from below — no pop, no slam. A hesitant
+      // baseline draws in under it. Cold gray-blue, quiet, slow, with 留白.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (precomputed timings only).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      var dots = ["#el-dot1", "#el-dot2", "#el-dot3"];
+      var shadows = [".el-sh1", ".el-sh2", ".el-sh3"];
+      // each dot enters one beat apart — the ticking of an awkward pause
+      var dotIn = [0.18, 0.58, 0.98];
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---------- 1) THE DOTS HOP IN, ONE AT A TIME ----------
+      // Each dot appears (autoAlpha) already mid-air then drops onto the line
+      // with a small cold bounce. Sequential — this IS the "⋯" building up.
+      dots.forEach(function (sel, i) {
+        var t = dotIn[i];
+        // reveal + settle onto the baseline with a soft bounce
+        tl.fromTo(
+          sel,
+          { autoAlpha: 0, y: -70, scale: 0.82 },
+          { autoAlpha: 1, y: 0, scale: 1, duration: 0.34, ease: "bounce.out" },
+          t
+        );
+        // a second, smaller resettle hop so the bounce reads as a real "跳"
+        tl.to(sel, { y: -20, duration: 0.16, ease: "power2.out" }, t + 0.34);
+        tl.to(sel, { y: 0, duration: 0.2, ease: "bounce.out" }, t + 0.5);
+
+        // shadow blot reacts under each dot (tight when grounded, faint mid-hop)
+        var sh = shadows[i];
+        tl.fromTo(
+          sh,
+          { autoAlpha: 0, scaleX: 0.5 },
+          { autoAlpha: 1, scaleX: 1, duration: 0.34, ease: "power2.out" },
+          t
+        );
+        tl.to(sh, { scaleX: 0.72, autoAlpha: 0.6, duration: 0.16, ease: "power2.out" }, t + 0.34);
+        tl.to(sh, { scaleX: 1, autoAlpha: 1, duration: 0.2, ease: "power2.out" }, t + 0.5);
+      });
+
+      // ---------- 2) THE AWKWARD PAUSE ----------
+      // After the third dot lands (~1.2s) nothing happens for a beat. The dots
+      // give one barely-there breathing bob together — the silence sitting there.
+      tl.to(
+        "#el-dots",
+        { y: 4, duration: 0.42, ease: "sine.inOut" },
+        1.34
+      );
+      tl.to(
+        "#el-dots",
+        { y: 0, duration: 0.42, ease: "sine.inOut" },
+        1.76
+      );
+
+      // ---------- 3) THE TEXT RELUCTANTLY SURFACES ----------
+      // Only after the pause does the caption ease up from below and fade in.
+      // Slow, low-energy, no overshoot — it "prevailed" its way out (勉強出現).
+      tl.fromTo(
+        "#el-text",
+        { autoAlpha: 0, y: 48, filter: "blur(6px) brightness(0.9)" },
+        {
+          autoAlpha: 1,
+          y: 0,
+          filter: "blur(0px) brightness(1)",
+          duration: 0.72,
+          ease: "power2.out",
+        },
+        1.82
+      );
+
+      // as the text rises, the dots drift up to sit just above it (still the ⋯)
+      tl.to("#el-dots", { y: -14, duration: 0.7, ease: "power2.out", overwrite: "auto" }, 1.86);
+
+      // ---------- 4) HESITANT BASELINE DRAWS IN ----------
+      // A thin rule extends under the caption, unsure — a slow left-to-right wipe.
+      tl.fromTo(
+        "#el-rule",
+        { autoAlpha: 0, scaleX: 0 },
+        { autoAlpha: 1, scaleX: 1, duration: 0.66, ease: "power1.inOut" },
+        2.12
+      );
+
+      // ---------- 5) COLD SETTLE ----------
+      // A single almost-invisible brightness dip on the whole caption — the flat,
+      // deflated cold-open beat. Dots give one last tiny resigned bob. Ends calm.
+      tl.to(
+        "#el-text",
+        { filter: "brightness(0.95)", duration: 0.4, ease: "sine.inOut" },
+        2.55
+      );
+      tl.to(
+        "#el-text",
+        { filter: "brightness(1)", duration: 0.4, ease: "sine.inOut" },
+        2.95
+      );
+      tl.to("#el-dots", { y: -8, duration: 0.4, ease: "sine.inOut", overwrite: "auto" }, 2.55);
+      tl.to("#el-dots", { y: -14, duration: 0.4, ease: "sine.inOut", overwrite: "auto" }, 2.95);
+
+      // ---------- register ----------
+      window.__timelines["ganga-08-ellipsis"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

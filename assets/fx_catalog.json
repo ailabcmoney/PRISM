@@ -1,0 +1,1335 @@
+{
+  "version": 1,
+  "effects": [
+    {
+      "id": "baofxiao-01-slam",
+      "family": "baofxiao",
+      "name": "爆笑大字報·砸落",
+      "tags": [
+        "爆笑"
+      ],
+      "motion": [
+        "slam"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baofxiao-01-slam"
+    },
+    {
+      "id": "baofxiao-02-bounce",
+      "family": "baofxiao",
+      "name": "爆笑大字報·彈跳",
+      "tags": [
+        "爆笑"
+      ],
+      "motion": [
+        "bounce"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baofxiao-02-bounce"
+    },
+    {
+      "id": "baofxiao-03-flip",
+      "family": "baofxiao",
+      "name": "爆笑大字報·翻牌",
+      "tags": [
+        "爆笑"
+      ],
+      "motion": [
+        "flip"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baofxiao-03-flip"
+    },
+    {
+      "id": "baofxiao-04-shake",
+      "family": "baofxiao",
+      "name": "爆笑大字報·抖動",
+      "tags": [
+        "爆笑"
+      ],
+      "motion": [
+        "shake"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baofxiao-04-shake"
+    },
+    {
+      "id": "baofxiao-05-burst",
+      "family": "baofxiao",
+      "name": "爆笑大字報·爆炸框",
+      "tags": [
+        "爆笑"
+      ],
+      "motion": [
+        "burst"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baofxiao-05-burst"
+    },
+    {
+      "id": "baofxiao-06-erase",
+      "family": "baofxiao",
+      "name": "爆笑大字報·擦出",
+      "tags": [
+        "爆笑"
+      ],
+      "motion": [
+        "erase"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baofxiao-06-erase"
+    },
+    {
+      "id": "baofxiao-07-spring",
+      "family": "baofxiao",
+      "name": "爆笑大字報·彈簧",
+      "tags": [
+        "爆笑"
+      ],
+      "motion": [
+        "spring"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baofxiao-07-spring"
+    },
+    {
+      "id": "baofxiao-08-typebang",
+      "family": "baofxiao",
+      "name": "爆笑大字報·打字爆字",
+      "tags": [
+        "爆笑"
+      ],
+      "motion": [
+        "typebang"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baofxiao-08-typebang"
+    },
+    {
+      "id": "baofxiao-09-squash",
+      "family": "baofxiao",
+      "name": "爆笑大字報·擠壓",
+      "tags": [
+        "爆笑"
+      ],
+      "motion": [
+        "squash"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baofxiao-09-squash"
+    },
+    {
+      "id": "baofxiao-10-whip",
+      "family": "baofxiao",
+      "name": "爆笑大字報·甩入",
+      "tags": [
+        "爆笑"
+      ],
+      "motion": [
+        "whip"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baofxiao-10-whip"
+    },
+    {
+      "id": "ktv-01-wipe",
+      "family": "ktv",
+      "name": "KTV逐字·掃色",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "wipe"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ktv-01-wipe"
+    },
+    {
+      "id": "ktv-02-colorjump",
+      "family": "ktv",
+      "name": "KTV逐字·跳色",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "colorjump"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ktv-02-colorjump"
+    },
+    {
+      "id": "ktv-03-wave",
+      "family": "ktv",
+      "name": "KTV逐字·波浪",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "wave"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ktv-03-wave"
+    },
+    {
+      "id": "ktv-04-neon",
+      "family": "ktv",
+      "name": "KTV逐字·霓虹描邊",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "neon"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ktv-04-neon"
+    },
+    {
+      "id": "ktv-05-bubble",
+      "family": "ktv",
+      "name": "KTV逐字·氣泡",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "bubble"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ktv-05-bubble"
+    },
+    {
+      "id": "ktv-06-ktvball",
+      "family": "ktv",
+      "name": "KTV逐字·卡拉球跳",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "ktvball"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ktv-06-ktvball"
+    },
+    {
+      "id": "ktv-07-charzoom",
+      "family": "ktv",
+      "name": "KTV逐字·逐字放大",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "charzoom"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ktv-07-charzoom"
+    },
+    {
+      "id": "ktv-08-rainbow",
+      "family": "ktv",
+      "name": "KTV逐字·彩虹掃",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "rainbow"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ktv-08-rainbow"
+    },
+    {
+      "id": "ktv-09-twinkle",
+      "family": "ktv",
+      "name": "KTV逐字·閃爍",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "twinkle"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ktv-09-twinkle"
+    },
+    {
+      "id": "ktv-10-strokegrow",
+      "family": "ktv",
+      "name": "KTV逐字·描邊擴張",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "strokegrow"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ktv-10-strokegrow"
+    },
+    {
+      "id": "baochong-01-count",
+      "family": "baochong",
+      "name": "暴衝計數·連擊數字",
+      "tags": [
+        "暴衝"
+      ],
+      "motion": [
+        "count"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baochong-01-count"
+    },
+    {
+      "id": "baochong-02-scoreboard",
+      "family": "baochong",
+      "name": "暴衝計數·比分板",
+      "tags": [
+        "暴衝"
+      ],
+      "motion": [
+        "scoreboard"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baochong-02-scoreboard"
+    },
+    {
+      "id": "baochong-03-rocket",
+      "family": "baochong",
+      "name": "暴衝計數·火箭噴發",
+      "tags": [
+        "暴衝"
+      ],
+      "motion": [
+        "rocket"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baochong-03-rocket"
+    },
+    {
+      "id": "baochong-04-coinrain",
+      "family": "baochong",
+      "name": "暴衝計數·金幣雨",
+      "tags": [
+        "暴衝"
+      ],
+      "motion": [
+        "coinrain"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baochong-04-coinrain"
+    },
+    {
+      "id": "baochong-05-progressburst",
+      "family": "baochong",
+      "name": "暴衝計數·進度爆滿",
+      "tags": [
+        "暴衝"
+      ],
+      "motion": [
+        "progressburst"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baochong-05-progressburst"
+    },
+    {
+      "id": "baochong-06-combo",
+      "family": "baochong",
+      "name": "暴衝計數·倍率",
+      "tags": [
+        "暴衝"
+      ],
+      "motion": [
+        "combo"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baochong-06-combo"
+    },
+    {
+      "id": "baochong-07-firework",
+      "family": "baochong",
+      "name": "暴衝計數·煙火",
+      "tags": [
+        "暴衝"
+      ],
+      "motion": [
+        "firework"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baochong-07-firework"
+    },
+    {
+      "id": "baochong-08-trophy",
+      "family": "baochong",
+      "name": "暴衝計數·獎盃彈出",
+      "tags": [
+        "暴衝"
+      ],
+      "motion": [
+        "trophy"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baochong-08-trophy"
+    },
+    {
+      "id": "baochong-09-screenshake",
+      "family": "baochong",
+      "name": "暴衝計數·震屏數字",
+      "tags": [
+        "暴衝"
+      ],
+      "motion": [
+        "screenshake"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baochong-09-screenshake"
+    },
+    {
+      "id": "baochong-10-giftstack",
+      "family": "baochong",
+      "name": "暴衝計數·禮物堆疊",
+      "tags": [
+        "暴衝"
+      ],
+      "motion": [
+        "giftstack"
+      ],
+      "stickers": [],
+      "template": "videos/fx/baochong-10-giftstack"
+    },
+    {
+      "id": "jinju-01-fade",
+      "family": "jinju",
+      "name": "金句抽暗·襯線浮字",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "fade"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jinju-01-fade"
+    },
+    {
+      "id": "jinju-02-shimmer",
+      "family": "jinju",
+      "name": "金句抽暗·掃光",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "shimmer"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jinju-02-shimmer"
+    },
+    {
+      "id": "jinju-03-spotlight",
+      "family": "jinju",
+      "name": "金句抽暗·聚光",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "spotlight"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jinju-03-spotlight"
+    },
+    {
+      "id": "jinju-04-ink",
+      "family": "jinju",
+      "name": "金句抽暗·墨暈",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "ink"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jinju-04-ink"
+    },
+    {
+      "id": "jinju-05-typewriter",
+      "family": "jinju",
+      "name": "金句抽暗·逐字打字",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "typewriter"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jinju-05-typewriter"
+    },
+    {
+      "id": "jinju-06-bloom",
+      "family": "jinju",
+      "name": "金句抽暗·光暈",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "bloom"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jinju-06-bloom"
+    },
+    {
+      "id": "jinju-07-ruleline",
+      "family": "jinju",
+      "name": "金句抽暗·拉線劃出",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "ruleline"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jinju-07-ruleline"
+    },
+    {
+      "id": "jinju-08-feather",
+      "family": "jinju",
+      "name": "金句抽暗·羽化",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "feather"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jinju-08-feather"
+    },
+    {
+      "id": "jinju-09-unfold",
+      "family": "jinju",
+      "name": "金句抽暗·紙張攤開",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "unfold"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jinju-09-unfold"
+    },
+    {
+      "id": "jinju-10-foil",
+      "family": "jinju",
+      "name": "金句抽暗·燙金",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "foil"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jinju-10-foil"
+    },
+    {
+      "id": "jingxia-01-zoompunch",
+      "family": "jingxia",
+      "name": "驚嚇衝擊·猛推近",
+      "tags": [
+        "爆笑",
+        "暴衝"
+      ],
+      "motion": [
+        "zoompunch"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jingxia-01-zoompunch"
+    },
+    {
+      "id": "jingxia-02-crack",
+      "family": "jingxia",
+      "name": "驚嚇衝擊·裂frame",
+      "tags": [
+        "爆笑",
+        "暴衝"
+      ],
+      "motion": [
+        "crack"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jingxia-02-crack"
+    },
+    {
+      "id": "jingxia-03-lightning",
+      "family": "jingxia",
+      "name": "驚嚇衝擊·閃電",
+      "tags": [
+        "爆笑",
+        "暴衝"
+      ],
+      "motion": [
+        "lightning"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jingxia-03-lightning"
+    },
+    {
+      "id": "jingxia-04-glitch",
+      "family": "jingxia",
+      "name": "驚嚇衝擊·故障",
+      "tags": [
+        "爆笑",
+        "暴衝"
+      ],
+      "motion": [
+        "glitch"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jingxia-04-glitch"
+    },
+    {
+      "id": "jingxia-05-alert",
+      "family": "jingxia",
+      "name": "驚嚇衝擊·紅色警報",
+      "tags": [
+        "爆笑",
+        "暴衝"
+      ],
+      "motion": [
+        "alert"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jingxia-05-alert"
+    },
+    {
+      "id": "jingxia-06-impact",
+      "family": "jingxia",
+      "name": "驚嚇衝擊·震動衝擊",
+      "tags": [
+        "爆笑",
+        "暴衝"
+      ],
+      "motion": [
+        "impact"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jingxia-06-impact"
+    },
+    {
+      "id": "jingxia-07-bwflash",
+      "family": "jingxia",
+      "name": "驚嚇衝擊·黑白閃",
+      "tags": [
+        "爆笑",
+        "暴衝"
+      ],
+      "motion": [
+        "bwflash"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jingxia-07-bwflash"
+    },
+    {
+      "id": "jingxia-08-shatter",
+      "family": "jingxia",
+      "name": "驚嚇衝擊·碎裂",
+      "tags": [
+        "爆笑",
+        "暴衝"
+      ],
+      "motion": [
+        "shatter"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jingxia-08-shatter"
+    },
+    {
+      "id": "jingxia-09-signal",
+      "family": "jingxia",
+      "name": "驚嚇衝擊·訊號干擾",
+      "tags": [
+        "爆笑",
+        "暴衝"
+      ],
+      "motion": [
+        "signal"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jingxia-09-signal"
+    },
+    {
+      "id": "jingxia-10-exclaim",
+      "family": "jingxia",
+      "name": "驚嚇衝擊·驚嘆放大",
+      "tags": [
+        "爆笑",
+        "暴衝"
+      ],
+      "motion": [
+        "exclaim"
+      ],
+      "stickers": [],
+      "template": "videos/fx/jingxia-10-exclaim"
+    },
+    {
+      "id": "ganga-01-typesilent",
+      "family": "ganga",
+      "name": "尷尬冷場·打字機沉默",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "typesilent"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ganga-01-typesilent"
+    },
+    {
+      "id": "ganga-02-crow",
+      "family": "ganga",
+      "name": "尷尬冷場·烏鴉飛過",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "crow"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ganga-02-crow"
+    },
+    {
+      "id": "ganga-03-tumbleweed",
+      "family": "ganga",
+      "name": "尷尬冷場·風滾草",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "tumbleweed"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ganga-03-tumbleweed"
+    },
+    {
+      "id": "ganga-04-dotsfall",
+      "family": "ganga",
+      "name": "尷尬冷場·句點滿天",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "dotsfall"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ganga-04-dotsfall"
+    },
+    {
+      "id": "ganga-05-grayfade",
+      "family": "ganga",
+      "name": "尷尬冷場·灰階褪色",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "grayfade"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ganga-05-grayfade"
+    },
+    {
+      "id": "ganga-06-slowdrop",
+      "family": "ganga",
+      "name": "尷尬冷場·慢速下墜",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "slowdrop"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ganga-06-slowdrop"
+    },
+    {
+      "id": "ganga-07-question",
+      "family": "ganga",
+      "name": "尷尬冷場·問號飄",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "question"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ganga-07-question"
+    },
+    {
+      "id": "ganga-08-ellipsis",
+      "family": "ganga",
+      "name": "尷尬冷場·省略號跳",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "ellipsis"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ganga-08-ellipsis"
+    },
+    {
+      "id": "ganga-09-coldsweat",
+      "family": "ganga",
+      "name": "尷尬冷場·冷汗滴",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "coldsweat"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ganga-09-coldsweat"
+    },
+    {
+      "id": "ganga-10-clocktick",
+      "family": "ganga",
+      "name": "尷尬冷場·時鐘滴答",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "clocktick"
+      ],
+      "stickers": [],
+      "template": "videos/fx/ganga-10-clocktick"
+    },
+    {
+      "id": "chaofeng-01-note",
+      "family": "chaofeng",
+      "name": "嘲諷吐槽·便利貼",
+      "tags": [
+        "爆笑",
+        "一般"
+      ],
+      "motion": [
+        "note"
+      ],
+      "stickers": [],
+      "template": "videos/fx/chaofeng-01-note"
+    },
+    {
+      "id": "chaofeng-02-circlearrow",
+      "family": "chaofeng",
+      "name": "嘲諷吐槽·紅圈箭頭",
+      "tags": [
+        "爆笑",
+        "一般"
+      ],
+      "motion": [
+        "circlearrow"
+      ],
+      "stickers": [],
+      "template": "videos/fx/chaofeng-02-circlearrow"
+    },
+    {
+      "id": "chaofeng-03-danmaku",
+      "family": "chaofeng",
+      "name": "嘲諷吐槽·彈幕圍剿",
+      "tags": [
+        "爆笑",
+        "一般"
+      ],
+      "motion": [
+        "danmaku"
+      ],
+      "stickers": [],
+      "template": "videos/fx/chaofeng-03-danmaku"
+    },
+    {
+      "id": "chaofeng-04-questionrain",
+      "family": "chaofeng",
+      "name": "嘲諷吐槽·問號雨",
+      "tags": [
+        "爆笑",
+        "一般"
+      ],
+      "motion": [
+        "questionrain"
+      ],
+      "stickers": [],
+      "template": "videos/fx/chaofeng-04-questionrain"
+    },
+    {
+      "id": "chaofeng-05-highlight",
+      "family": "chaofeng",
+      "name": "嘲諷吐槽·畫重點",
+      "tags": [
+        "爆笑",
+        "一般"
+      ],
+      "motion": [
+        "highlight"
+      ],
+      "stickers": [],
+      "template": "videos/fx/chaofeng-05-highlight"
+    },
+    {
+      "id": "chaofeng-06-rejectstamp",
+      "family": "chaofeng",
+      "name": "嘲諷吐槽·蓋章",
+      "tags": [
+        "爆笑",
+        "一般"
+      ],
+      "motion": [
+        "rejectstamp"
+      ],
+      "stickers": [],
+      "template": "videos/fx/chaofeng-06-rejectstamp"
+    },
+    {
+      "id": "chaofeng-07-magnify",
+      "family": "chaofeng",
+      "name": "嘲諷吐槽·放大鏡",
+      "tags": [
+        "爆笑",
+        "一般"
+      ],
+      "motion": [
+        "magnify"
+      ],
+      "stickers": [],
+      "template": "videos/fx/chaofeng-07-magnify"
+    },
+    {
+      "id": "chaofeng-08-speechbox",
+      "family": "chaofeng",
+      "name": "嘲諷吐槽·吐槽框",
+      "tags": [
+        "爆笑",
+        "一般"
+      ],
+      "motion": [
+        "speechbox"
+      ],
+      "stickers": [],
+      "template": "videos/fx/chaofeng-08-speechbox"
+    },
+    {
+      "id": "chaofeng-09-lightningshake",
+      "family": "chaofeng",
+      "name": "嘲諷吐槽·閃電抖",
+      "tags": [
+        "爆笑",
+        "一般"
+      ],
+      "motion": [
+        "lightningshake"
+      ],
+      "stickers": [],
+      "template": "videos/fx/chaofeng-09-lightningshake"
+    },
+    {
+      "id": "chaofeng-10-mosaic",
+      "family": "chaofeng",
+      "name": "嘲諷吐槽·馬賽克遮",
+      "tags": [
+        "爆笑",
+        "一般"
+      ],
+      "motion": [
+        "mosaic"
+      ],
+      "stickers": [],
+      "template": "videos/fx/chaofeng-10-mosaic"
+    },
+    {
+      "id": "retie-01-speedline",
+      "family": "retie",
+      "name": "熱血賽事·速度線",
+      "tags": [
+        "暴衝",
+        "一般"
+      ],
+      "motion": [
+        "speedline"
+      ],
+      "stickers": [],
+      "template": "videos/fx/retie-01-speedline"
+    },
+    {
+      "id": "retie-02-dash",
+      "family": "retie",
+      "name": "熱血賽事·衝刺入",
+      "tags": [
+        "暴衝",
+        "一般"
+      ],
+      "motion": [
+        "dash"
+      ],
+      "stickers": [],
+      "template": "videos/fx/retie-02-dash"
+    },
+    {
+      "id": "retie-03-scorerise",
+      "family": "retie",
+      "name": "熱血賽事·比分升",
+      "tags": [
+        "暴衝",
+        "一般"
+      ],
+      "motion": [
+        "scorerise"
+      ],
+      "stickers": [],
+      "template": "videos/fx/retie-03-scorerise"
+    },
+    {
+      "id": "retie-04-flame",
+      "family": "retie",
+      "name": "熱血賽事·火焰",
+      "tags": [
+        "暴衝",
+        "一般"
+      ],
+      "motion": [
+        "flame"
+      ],
+      "stickers": [],
+      "template": "videos/fx/retie-04-flame"
+    },
+    {
+      "id": "retie-05-radialfocus",
+      "family": "retie",
+      "name": "熱血賽事·聚焦放射",
+      "tags": [
+        "暴衝",
+        "一般"
+      ],
+      "motion": [
+        "radialfocus"
+      ],
+      "stickers": [],
+      "template": "videos/fx/retie-05-radialfocus"
+    },
+    {
+      "id": "retie-06-shockwave",
+      "family": "retie",
+      "name": "熱血賽事·衝擊波",
+      "tags": [
+        "暴衝",
+        "一般"
+      ],
+      "motion": [
+        "shockwave"
+      ],
+      "stickers": [],
+      "template": "videos/fx/retie-06-shockwave"
+    },
+    {
+      "id": "retie-07-medal",
+      "family": "retie",
+      "name": "熱血賽事·獎牌",
+      "tags": [
+        "暴衝",
+        "一般"
+      ],
+      "motion": [
+        "medal"
+      ],
+      "stickers": [],
+      "template": "videos/fx/retie-07-medal"
+    },
+    {
+      "id": "retie-08-flag",
+      "family": "retie",
+      "name": "熱血賽事·應援旗",
+      "tags": [
+        "暴衝",
+        "一般"
+      ],
+      "motion": [
+        "flag"
+      ],
+      "stickers": [],
+      "template": "videos/fx/retie-08-flag"
+    },
+    {
+      "id": "retie-09-heartbeat",
+      "family": "retie",
+      "name": "熱血賽事·脈搏",
+      "tags": [
+        "暴衝",
+        "一般"
+      ],
+      "motion": [
+        "heartbeat"
+      ],
+      "stickers": [],
+      "template": "videos/fx/retie-09-heartbeat"
+    },
+    {
+      "id": "retie-10-victory",
+      "family": "retie",
+      "name": "熱血賽事·勝利V",
+      "tags": [
+        "暴衝",
+        "一般"
+      ],
+      "motion": [
+        "victory"
+      ],
+      "stickers": [],
+      "template": "videos/fx/retie-10-victory"
+    },
+    {
+      "id": "xuannian-01-countdown",
+      "family": "xuannian",
+      "name": "懸念倒數·倒數",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "countdown"
+      ],
+      "stickers": [],
+      "template": "videos/fx/xuannian-01-countdown"
+    },
+    {
+      "id": "xuannian-02-curtain",
+      "family": "xuannian",
+      "name": "懸念倒數·拉幕",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "curtain"
+      ],
+      "stickers": [],
+      "template": "videos/fx/xuannian-02-curtain"
+    },
+    {
+      "id": "xuannian-03-focus",
+      "family": "xuannian",
+      "name": "懸念倒數·聚焦",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "focus"
+      ],
+      "stickers": [],
+      "template": "videos/fx/xuannian-03-focus"
+    },
+    {
+      "id": "xuannian-04-mosaicreveal",
+      "family": "xuannian",
+      "name": "懸念倒數·馬賽克揭曉",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "mosaicreveal"
+      ],
+      "stickers": [],
+      "template": "videos/fx/xuannian-04-mosaicreveal"
+    },
+    {
+      "id": "xuannian-05-lightup",
+      "family": "xuannian",
+      "name": "懸念倒數·燈光漸亮",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "lightup"
+      ],
+      "stickers": [],
+      "template": "videos/fx/xuannian-05-lightup"
+    },
+    {
+      "id": "xuannian-06-decode",
+      "family": "xuannian",
+      "name": "懸念倒數·打碼解除",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "decode"
+      ],
+      "stickers": [],
+      "template": "videos/fx/xuannian-06-decode"
+    },
+    {
+      "id": "xuannian-07-scroll",
+      "family": "xuannian",
+      "name": "懸念倒數·捲軸展開",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "scroll"
+      ],
+      "stickers": [],
+      "template": "videos/fx/xuannian-07-scroll"
+    },
+    {
+      "id": "xuannian-08-blinkq",
+      "family": "xuannian",
+      "name": "懸念倒數·閃問號",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "blinkq"
+      ],
+      "stickers": [],
+      "template": "videos/fx/xuannian-08-blinkq"
+    },
+    {
+      "id": "xuannian-09-heartrace",
+      "family": "xuannian",
+      "name": "懸念倒數·心跳加速",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "heartrace"
+      ],
+      "stickers": [],
+      "template": "videos/fx/xuannian-09-heartrace"
+    },
+    {
+      "id": "xuannian-10-scanlight",
+      "family": "xuannian",
+      "name": "懸念倒數·聚光掃描",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "scanlight"
+      ],
+      "stickers": [],
+      "template": "videos/fx/xuannian-10-scanlight"
+    },
+    {
+      "id": "biaoti-01-namecard",
+      "family": "biaoti",
+      "name": "開場標題·節目名卡",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "namecard"
+      ],
+      "stickers": [],
+      "template": "videos/fx/biaoti-01-namecard"
+    },
+    {
+      "id": "biaoti-02-marquee",
+      "family": "biaoti",
+      "name": "開場標題·跑馬燈",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "marquee"
+      ],
+      "stickers": [],
+      "template": "videos/fx/biaoti-02-marquee"
+    },
+    {
+      "id": "biaoti-03-sign",
+      "family": "biaoti",
+      "name": "開場標題·霓虹招牌",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "sign"
+      ],
+      "stickers": [],
+      "template": "videos/fx/biaoti-03-sign"
+    },
+    {
+      "id": "biaoti-04-tvsnow",
+      "family": "biaoti",
+      "name": "開場標題·電視雪花",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "tvsnow"
+      ],
+      "stickers": [],
+      "template": "videos/fx/biaoti-04-tvsnow"
+    },
+    {
+      "id": "biaoti-05-filmhead",
+      "family": "biaoti",
+      "name": "開場標題·膠捲片頭",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "filmhead"
+      ],
+      "stickers": [],
+      "template": "videos/fx/biaoti-05-filmhead"
+    },
+    {
+      "id": "biaoti-06-unfurl",
+      "family": "biaoti",
+      "name": "開場標題·旗幟展開",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "unfurl"
+      ],
+      "stickers": [],
+      "template": "videos/fx/biaoti-06-unfurl"
+    },
+    {
+      "id": "biaoti-07-lowerthird",
+      "family": "biaoti",
+      "name": "開場標題·字幕條",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "lowerthird"
+      ],
+      "stickers": [],
+      "template": "videos/fx/biaoti-07-lowerthird"
+    },
+    {
+      "id": "biaoti-08-titleburst",
+      "family": "biaoti",
+      "name": "開場標題·爆入標題",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "titleburst"
+      ],
+      "stickers": [],
+      "template": "videos/fx/biaoti-08-titleburst"
+    },
+    {
+      "id": "biaoti-09-scanin",
+      "family": "biaoti",
+      "name": "開場標題·掃描登場",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "scanin"
+      ],
+      "stickers": [],
+      "template": "videos/fx/biaoti-09-scanin"
+    },
+    {
+      "id": "biaoti-10-logobuild",
+      "family": "biaoti",
+      "name": "開場標題·組字登場",
+      "tags": [
+        "一般"
+      ],
+      "motion": [
+        "logobuild"
+      ],
+      "stickers": [],
+      "template": "videos/fx/biaoti-10-logobuild"
+    }
+  ]
+}

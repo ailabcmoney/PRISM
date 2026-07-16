@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* ganga family: 尷尬冷場 — muted gray-blue, cold, quiet, slow, 留白.
+           clocktick: an awkward silence you can HEAR. A cold clock hangs above
+           the caption; its second hand steps forward tick... tock... in hard
+           discrete jumps while the text drifts up one small nudge per tick,
+           reluctant and deflated. No pop, no burst, no colour. Time just
+           dragging in the dead air. */
+        --c-slate: #8a97a6;
+        --c-slate-deep: #56636f;
+        --c-ink: #2b3138;
+        --c-fog: #d3dae1;
+        --c-face: #aab4bf;
+        --c-face-deep: #7c8896;
+        --c-hand: #4d5966;
+        --c-tick: #6b7783;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #ct-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #ct-content {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 90px 140px;
+        gap: 40px;
+      }
+
+      /* ============================================================
+         DECORATION — the CLOCK is the hero (not a sunburst).
+         A cold gray-blue analog clock: rim, dial ticks, an hour hand that
+         barely creeps, and a second hand that STEPS in hard discrete jumps
+         (the 滴答). A faint sweep arc trails the second hand. Everything
+         low-saturation, quiet — time dragging through the awkward silence.
+         ============================================================ */
+      #ct-clock {
+        position: relative;
+        width: 300px;
+        height: 300px;
+        will-change: transform, opacity;
+      }
+      #ct-clock svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .ct-hand-sec {
+        transform-origin: 150px 150px;
+        will-change: transform;
+      }
+      .ct-hand-hour {
+        transform-origin: 150px 150px;
+        will-change: transform;
+      }
+      .ct-sweep {
+        transform-origin: 150px 150px;
+        will-change: transform, opacity;
+      }
+
+      /* ---------- main text — reluctant, cold gray-fog caption ---------- */
+      #ct-tilt {
+        position: relative;
+        z-index: 5;
+        will-change: filter, transform;
+      }
+      #ct-text {
+        font-weight: 900;
+        -webkit-text-stroke: 10px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 176px;
+        letter-spacing: 3px;
+        text-align: center;
+        color: var(--c-fog);
+        text-shadow:
+          6px 8px 0 rgba(43, 49, 56, 0.5),
+          0 0 42px rgba(86, 99, 111, 0.2);
+      }
+
+      /* the cold baseline under the caption — a metronome track the text hangs from */
+      #ct-rule {
+        position: relative;
+        width: 640px;
+        height: 7px;
+        border-radius: 4px;
+        transform-origin: 50% 50%;
+        background: linear-gradient(
+          to right,
+          rgba(124, 138, 153, 0) 0%,
+          var(--c-slate) 18%,
+          var(--c-slate-deep) 50%,
+          var(--c-slate) 82%,
+          rgba(124, 138, 153, 0) 100%
+        );
+        will-change: transform, opacity;
+      }
+      /* a tiny cold pendulum bob riding the baseline — swings with each tick */
+      #ct-bob {
+        position: absolute;
+        top: -6px;
+        left: 50%;
+        margin-left: -10px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        transform-origin: center;
+        background: radial-gradient(
+          circle at 38% 32%,
+          var(--c-slate) 0%,
+          var(--c-slate-deep) 70%,
+          rgba(77, 89, 102, 0) 100%
+        );
+        box-shadow: 0 4px 10px rgba(43, 49, 56, 0.3);
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ganga-10-clocktick"
+      data-start="0"
+      data-duration="3.2"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 尷尬冷場·時鐘滴答 · transparent background (no backdrop clip) -->
+      <div
+        id="ct"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3.2"
+        data-track-index="1"
+      >
+        <div id="ct-wrap">
+          <div id="ct-content">
+            <!-- decoration hero: the cold ticking clock -->
+            <div
+              id="ct-clock"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            >
+              <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+                <!-- outer rim -->
+                <circle cx="150" cy="150" r="140" fill="none"
+                  stroke="var(--c-face-deep)" stroke-width="10" />
+                <circle cx="150" cy="150" r="128" fill="none"
+                  stroke="var(--c-face)" stroke-width="4" opacity="0.55" />
+                <!-- 12 dial ticks (precomputed, no random) -->
+                <g stroke="var(--c-tick)" stroke-width="6" stroke-linecap="round">
+                  <line x1="150" y1="26"  x2="150" y2="46" />
+                  <line x1="212" y1="42"  x2="202" y2="59" />
+                  <line x1="258" y1="88"  x2="241" y2="98" />
+                  <line x1="274" y1="150" x2="254" y2="150" />
+                  <line x1="258" y1="212" x2="241" y2="202" />
+                  <line x1="212" y1="258" x2="202" y2="241" />
+                  <line x1="150" y1="274" x2="150" y2="254" />
+                  <line x1="88"  y1="258" x2="98"  y2="241" />
+                  <line x1="42"  y1="212" x2="59"  y2="202" />
+                  <line x1="26"  y1="150" x2="46"  y2="150" />
+                  <line x1="42"  y1="88"  x2="59"  y2="98" />
+                  <line x1="88"  y1="42"  x2="98"  y2="59" />
+                </g>
+                <!-- faint sweep arc trailing the second hand -->
+                <path class="ct-sweep" d="M150 40 A110 110 0 0 1 260 150"
+                  fill="none" stroke="var(--c-slate)" stroke-width="7"
+                  stroke-linecap="round" opacity="0" />
+                <!-- hour hand: barely creeps -->
+                <line class="ct-hand-hour" x1="150" y1="150" x2="150" y2="92"
+                  stroke="var(--c-hand)" stroke-width="12" stroke-linecap="round" />
+                <!-- second hand: STEPS in discrete jumps (the 滴答) -->
+                <line class="ct-hand-sec" x1="150" y1="164" x2="150" y2="48"
+                  stroke="var(--c-slate-deep)" stroke-width="6" stroke-linecap="round" />
+                <!-- center cap -->
+                <circle cx="150" cy="150" r="13" fill="var(--c-hand)" />
+                <circle cx="150" cy="150" r="6" fill="var(--c-face)" />
+              </svg>
+            </div>
+
+            <div id="ct-tilt">
+              <div id="ct-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+
+            <div id="ct-rule" data-layout-allow-overflow="true">
+              <div id="ct-bob"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ganga-10-clocktick — 尷尬冷場·時鐘滴答 (3.2s @30fps)
+      // Choreography: a cold analog clock fades in above the caption. Its
+      // second hand STEPS forward in hard discrete jumps — tick... tock... —
+      // and on every tick the caption drifts up one small reluctant nudge and
+      // the pendulum bob swings under the baseline. No pop, no burst, no colour.
+      // The awkward silence made audible: time just dragging through dead air.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (precomputed step arrays only).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---------- 1) THE CLOCK FADES IN (cold, quiet) ----------
+      // No slam — it just surfaces, slightly small, and settles. Sets the mood.
+      tl.fromTo(
+        "#ct-clock",
+        { autoAlpha: 0, scale: 0.9, y: -14 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.6, ease: "power2.out" },
+        0.1
+      );
+
+      // the baseline metronome track wipes in under where the text will land
+      tl.fromTo(
+        "#ct-rule",
+        { autoAlpha: 0, scaleX: 0 },
+        { autoAlpha: 0.9, scaleX: 1, duration: 0.5, ease: "power1.inOut" },
+        0.2
+      );
+      tl.fromTo(
+        "#ct-bob",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.3, ease: "power1.out" },
+        0.5
+      );
+
+      // caption reveal — reluctant surface, blurred → sharp, low energy
+      tl.fromTo(
+        "#ct-text",
+        { autoAlpha: 0, y: 30, filter: "blur(6px) brightness(0.92)" },
+        {
+          autoAlpha: 1,
+          y: 0,
+          filter: "blur(0px) brightness(1)",
+          duration: 0.6,
+          ease: "power2.out",
+        },
+        0.4
+      );
+
+      // ---------- 2) THE SECOND HAND STEPS — tick... tock... ----------
+      // Discrete 30° jumps, NOT a smooth sweep. Each jump is fast then dead-still
+      // (the hallmark of a ticking clock). Precomputed angles — deterministic.
+      // 6 ticks across the hold; the hand overshoots a hair and snaps back so
+      // each tick reads as a hard mechanical "答".
+      const tickTimes = [0.75, 1.15, 1.55, 1.95, 2.35, 2.75];
+      const tickAngle = 30; // degrees per tick
+      tickTimes.forEach(function (t, i) {
+        var to = tickAngle * (i + 1);
+        var over = to + 4; // tiny mechanical overshoot
+        // fast snap to the overshoot...
+        tl.to(
+          ".ct-hand-sec",
+          { rotation: over, duration: 0.08, ease: "power3.out", overwrite: "auto" },
+          t
+        );
+        // ...then settle back and hold dead-still until the next tick
+        tl.to(
+          ".ct-hand-sec",
+          { rotation: to, duration: 0.1, ease: "power2.out" },
+          t + 0.08
+        );
+
+        // hour hand creeps a hair on each tick (cold, near-imperceptible)
+        tl.to(
+          ".ct-hand-hour",
+          { rotation: (i + 1) * 2.2, duration: 0.18, ease: "power2.out" },
+          t
+        );
+
+        // faint sweep arc blinks in behind the hand on each step, then fades
+        tl.fromTo(
+          ".ct-sweep",
+          { autoAlpha: 0.28, rotation: to - 30 },
+          { autoAlpha: 0, rotation: to, duration: 0.34, ease: "power1.out" },
+          t
+        );
+
+        // ---- the caption reacts to EVERY tick: one small reluctant nudge up
+        var lift = -6 - i * 1.5; // creeps a touch higher each tick (deflating)
+        tl.to("#ct-text", { y: lift, duration: 0.08, ease: "power3.out", overwrite: "auto" }, t);
+        tl.to("#ct-text", { y: lift + 2, duration: 0.16, ease: "sine.out" }, t + 0.08);
+
+        // a cold micro brightness dip on the tick — flat, no sparkle
+        tl.to("#ct-text", { filter: "brightness(0.96)", duration: 0.06, ease: "none", overwrite: "auto" }, t);
+        tl.to("#ct-text", { filter: "brightness(1)", duration: 0.16, ease: "sine.out" }, t + 0.06);
+
+        // pendulum bob swings side to side with each tick (alternating direction)
+        var dir = i % 2 === 0 ? 26 : -26;
+        tl.to("#ct-bob", { x: dir, duration: 0.09, ease: "power2.out", overwrite: "auto" }, t);
+        tl.to("#ct-bob", { x: 0, duration: 0.28, ease: "sine.inOut" }, t + 0.09);
+
+        // the whole clock gives a tiny cold recoil on each tick
+        tl.to("#ct-clock", { rotation: i % 2 === 0 ? -0.8 : 0.8, duration: 0.07, ease: "power2.out", overwrite: "auto" }, t);
+        tl.to("#ct-clock", { rotation: 0, duration: 0.2, ease: "sine.out" }, t + 0.07);
+      });
+
+      // ---------- 3) COLD SETTLE ----------
+      // After the last tick the frame goes dead-still — the silence just sits
+      // there. One last barely-there resigned bob on the clock. Ends flat.
+      tl.to("#ct-clock", { y: 3, duration: 0.22, ease: "sine.inOut" }, 3.0);
+      tl.to("#ct-clock", { y: 0, duration: 0.2, ease: "sine.inOut" }, 3.0 + 0.22);
+
+      // ---------- register ----------
+      window.__timelines["ganga-10-clocktick"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

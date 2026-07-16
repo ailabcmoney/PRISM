@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-cyan: #45e6ff;
+        --c-cyan-deep: #0aa6c4;
+        --c-gold: #ffd94a;
+        --c-navy: #0c1436;
+        --c-white: #ffffff;
+        --c-ink: #06122b;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #scan-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #scan-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ================= DECORATION (scanin, TV title-card) ================= */
+      /* This effect's OWN decoration — a broadcast title panel that gets
+         "scanned/printed" into existence. NOT the seed's yellow sunburst. */
+
+      /* The stage holds the panel, corner brackets, grid + the sweeping scan bar. */
+      #scan-stage {
+        position: relative;
+        width: 1360px;
+        height: 460px;
+        transform-origin: 50% 50%;
+      }
+
+      /* semi-transparent navy broadcast panel (rounded, cyan edge glow) */
+      #scan-panel {
+        position: absolute;
+        inset: 0;
+        border-radius: 22px;
+        background: linear-gradient(
+          180deg,
+          rgba(12, 20, 54, 0.62) 0%,
+          rgba(6, 14, 40, 0.72) 100%
+        );
+        border: 3px solid rgba(69, 230, 255, 0.55);
+        box-shadow:
+          0 0 40px 4px rgba(69, 230, 255, 0.28),
+          inset 0 0 60px rgba(10, 166, 196, 0.18);
+      }
+
+      /* faint horizontal scan-grid lines inside the panel (CRT / print feel) */
+      #scan-grid {
+        position: absolute;
+        inset: 0;
+        border-radius: 22px;
+        overflow: hidden;
+        background-image: repeating-linear-gradient(
+          0deg,
+          rgba(69, 230, 255, 0.09) 0px,
+          rgba(69, 230, 255, 0.09) 2px,
+          rgba(69, 230, 255, 0) 2px,
+          rgba(69, 230, 255, 0) 12px
+        );
+        pointer-events: none;
+      }
+
+      /* four corner brackets — classic broadcast title framing */
+      .bracket {
+        position: absolute;
+        width: 74px;
+        height: 74px;
+        border: 6px solid var(--c-gold);
+        filter: drop-shadow(0 0 8px rgba(255, 217, 74, 0.6));
+      }
+      .bracket.tl {
+        left: -14px;
+        top: -14px;
+        border-right: none;
+        border-bottom: none;
+        border-top-left-radius: 10px;
+      }
+      .bracket.tr {
+        right: -14px;
+        top: -14px;
+        border-left: none;
+        border-bottom: none;
+        border-top-right-radius: 10px;
+      }
+      .bracket.bl {
+        left: -14px;
+        bottom: -14px;
+        border-right: none;
+        border-top: none;
+        border-bottom-left-radius: 10px;
+      }
+      .bracket.br {
+        right: -14px;
+        bottom: -14px;
+        border-left: none;
+        border-top: none;
+        border-bottom-right-radius: 10px;
+      }
+
+      /* the bright scan bar that sweeps top -> bottom, "printing" the title */
+      #scan-bar {
+        position: absolute;
+        left: -6px;
+        right: -6px;
+        top: 0;
+        height: 26px;
+        border-radius: 4px;
+        background: linear-gradient(
+          180deg,
+          rgba(69, 230, 255, 0) 0%,
+          rgba(69, 230, 255, 0.95) 45%,
+          rgba(255, 255, 255, 0.98) 55%,
+          rgba(69, 230, 255, 0) 100%
+        );
+        box-shadow:
+          0 0 26px 8px rgba(69, 230, 255, 0.75),
+          0 0 60px 20px rgba(69, 230, 255, 0.35);
+        pointer-events: none;
+        mix-blend-mode: screen;
+      }
+
+      /* ---------- main title: cyan/gold TV-title, top->bottom scan reveal ---------- */
+      #scan-title {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 0 60px;
+      }
+      #scan-text {
+        font-weight: 900;
+        -webkit-text-stroke: 10px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 172px;
+        letter-spacing: 4px;
+        color: var(--c-cyan);
+        background: linear-gradient(
+          180deg,
+          #eaffff 0%,
+          var(--c-cyan) 55%,
+          var(--c-cyan-deep) 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-shadow:
+          0 6px 0 rgba(6, 18, 43, 0.55),
+          0 0 30px rgba(69, 230, 255, 0.5);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="biaoti-09-scanin"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 掃描登場 title card · transparent background (no backdrop clip) -->
+      <div
+        id="scan"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="scan-wrap">
+          <div id="scan-content">
+            <div id="scan-stage" data-layout-allow-overflow="true">
+              <div id="scan-panel" data-layout-allow-occlusion="true"></div>
+              <div id="scan-grid" data-layout-allow-occlusion="true"></div>
+              <div id="scan-title">
+                <div id="scan-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              </div>
+              <div class="bracket tl" data-layout-allow-overflow="true"></div>
+              <div class="bracket tr" data-layout-allow-overflow="true"></div>
+              <div class="bracket bl" data-layout-allow-overflow="true"></div>
+              <div class="bracket br" data-layout-allow-overflow="true"></div>
+              <div
+                id="scan-bar"
+                data-layout-allow-overflow="true"
+                data-layout-allow-occlusion="true"
+              ></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // biaoti-09-scanin — 掃描登場 single-scene title card (3s @30fps)
+      // Motion: a bright scan bar sweeps top->bottom, "printing"/scanning
+      // the broadcast title into existence as it passes (clip-path reveal
+      // that follows the bar). Transparent overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // stage height used to travel the scan bar exactly top -> bottom (matches CSS)
+      const STAGE_H = 460;
+
+      // initial hidden/unrevealed state (seek-safe: authored via .set at t=0)
+      tl.set("#scan-stage", { autoAlpha: 1 }, 0);
+      // panel + grid revealed by a top->bottom clip-path wipe (inset bottom 100% -> 0)
+      tl.set("#scan-panel", { clipPath: "inset(0px 0px 100% 0px)" }, 0);
+      tl.set("#scan-grid", { clipPath: "inset(0px 0px 100% 0px)" }, 0);
+      // title revealed by its own top->bottom clip-path wipe (scan "prints" it)
+      tl.set("#scan-text", { clipPath: "inset(0px 0px 100% 0px)", autoAlpha: 1 }, 0);
+      // corner brackets snap in only after the scan completes
+      tl.set(".bracket", { autoAlpha: 0, scale: 0.7 }, 0);
+      // scan bar parked at top, hidden
+      tl.set("#scan-bar", { autoAlpha: 0, y: 0 }, 0);
+
+      // (1) scan bar appears at the top, then sweeps top -> bottom.
+      // As it travels, the panel + grid + title reveal in lockstep behind it.
+      tl.to("#scan-bar", { autoAlpha: 1, duration: 0.12, ease: "power1.out" }, 0.1);
+      tl.to(
+        "#scan-bar",
+        { y: STAGE_H - 26, duration: 1.15, ease: "power1.inOut" },
+        0.22
+      );
+
+      // panel wipe follows the bar (inset bottom shrinks 100% -> 0%)
+      tl.to(
+        "#scan-panel",
+        { clipPath: "inset(0px 0px 0% 0px)", duration: 1.15, ease: "power1.inOut" },
+        0.22
+      );
+      tl.to(
+        "#scan-grid",
+        { clipPath: "inset(0px 0px 0% 0px)", duration: 1.15, ease: "power1.inOut" },
+        0.22
+      );
+      // title prints in slightly trailing the bar for a "just-scanned" look
+      tl.to(
+        "#scan-text",
+        { clipPath: "inset(0px 0px 0% 0px)", duration: 1.12, ease: "power1.inOut" },
+        0.28
+      );
+
+      // (2) bar reaches the bottom, flares and fades out (scan finished)
+      tl.to(
+        "#scan-bar",
+        { autoAlpha: 0, scaleY: 2.4, duration: 0.18, ease: "power2.out" },
+        1.34
+      );
+
+      // (3) corner brackets snap into place on completion (broadcast lock)
+      tl.to(
+        ".bracket",
+        {
+          autoAlpha: 1,
+          scale: 1,
+          duration: 0.26,
+          ease: "back.out(2.2)",
+          stagger: 0.05,
+        },
+        1.42
+      );
+
+      // (4) settle pulse: brief cyan glow bloom on the title as it "locks in"
+      tl.fromTo(
+        "#scan-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(1.7)", duration: 0.12, ease: "sine.out" },
+        1.5
+      );
+      tl.to("#scan-text", { filter: "brightness(1)", duration: 0.3, ease: "sine.inOut" }, 1.62);
+
+      // (5) gentle breathing hold on the whole card (ends at scale 1)
+      tl.to(
+        "#scan-stage",
+        { scale: 1.02, duration: 0.5, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        1.95
+      );
+
+      // ---------- register ----------
+      window.__timelines["biaoti-09-scanin"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

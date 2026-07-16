@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-core: #fff2c0;      /* white-hot shock core */
+        --c-yellow: #ffcf2e;    /* forge yellow highlight */
+        --c-orange: #ff6a12;    /* main impact orange */
+        --c-red: #e01705;       /* deep ember red */
+        --c-ink: #2a0600;       /* charred outline */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #shock-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #shock-content {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* ================= CONCENTRIC SHOCKWAVE RINGS =====================
+         Each ring is a thick-stroked circle drawn with a ring-gradient
+         (transparent center, hot band, transparent outer). Rings scale
+         from a pinpoint outward and fade — a pulse rippling out from the
+         text. Drawn purely in CSS, no images, no emoji, no sunburst. */
+      #shock-rings {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 10px;
+        height: 10px;
+        transform: translate(-50%, -50%);
+        z-index: 2;
+        pointer-events: none;
+      }
+      .ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 900px;
+        height: 900px;
+        margin: -450px 0 0 -450px;
+        border-radius: 50%;
+        /* hot expanding shell: transparent -> ember band -> transparent */
+        background: radial-gradient(
+          circle closest-side,
+          rgba(255, 106, 18, 0) 60%,
+          rgba(255, 106, 18, 0.15) 72%,
+          var(--c-orange) 84%,
+          var(--c-yellow) 90%,
+          var(--c-core) 94%,
+          rgba(255, 242, 192, 0) 100%
+        );
+        mix-blend-mode: screen;
+        will-change: transform, opacity;
+      }
+      /* a sharp leading rim for the very first blast wave */
+      .ring.rim {
+        background: radial-gradient(
+          circle closest-side,
+          rgba(224, 23, 5, 0) 74%,
+          var(--c-red) 86%,
+          var(--c-orange) 92%,
+          var(--c-core) 96%,
+          rgba(255, 242, 192, 0) 100%
+        );
+      }
+
+      /* ---------- radial speed streaks (熱血 動感速度線), pulled outward
+         by the wave. Thin transparent-gapped spokes that STRETCH out from
+         the impact point. NOT a filled sunburst — a sparse motion streak. */
+      #shock-streaks {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1600px;
+        height: 1600px;
+        margin: -800px 0 0 -800px;
+        border-radius: 50%;
+        z-index: 1;
+        pointer-events: none;
+        background: repeating-conic-gradient(
+          from 0deg,
+          rgba(255, 106, 18, 0) 0deg 9deg,
+          rgba(255, 106, 18, 0.55) 9deg 9.7deg,
+          rgba(255, 106, 18, 0) 9.7deg 18deg
+        );
+        -webkit-mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 0) 22%,
+          rgba(0, 0, 0, 1) 44%,
+          rgba(0, 0, 0, 0) 66%
+        );
+        mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 0) 22%,
+          rgba(0, 0, 0, 1) 44%,
+          rgba(0, 0, 0, 0) 66%
+        );
+      }
+
+      /* ---------- soft impact heat glow behind the text (warm halo) ---------- */
+      #shock-glow {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1300px;
+        height: 900px;
+        transform: translate(-50%, -50%);
+        z-index: 1;
+        pointer-events: none;
+        background: radial-gradient(
+          ellipse 48% 40% at 50% 50%,
+          rgba(255, 106, 18, 0.38) 0%,
+          rgba(224, 23, 5, 0.18) 42%,
+          rgba(224, 23, 5, 0) 72%
+        );
+        filter: blur(6px);
+      }
+
+      /* ---------- main text: impact orange/yellow gradient, charred stroke,
+         slight tilt for 陽剛熱血 punch ---------- */
+      #shock-tilt {
+        position: relative;
+        z-index: 6;
+        transform: rotate(-4deg);
+      }
+      #shock-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 200px;
+        /* hot impact gradient: yellow top -> orange -> white-hot bottom */
+        background: linear-gradient(
+          180deg,
+          var(--c-yellow) 0%,
+          var(--c-orange) 52%,
+          var(--c-core) 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        text-shadow:
+          8px 10px 0 rgba(42, 6, 0, 0.55),
+          0 0 0 rgba(224, 23, 5, 0);
+      }
+      /* glow twin of the text so we can pulse heat without touching the fill gradient */
+      #shock-glowtext {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%) rotate(-4deg);
+        z-index: 5;
+        font-weight: 900;
+        -webkit-text-stroke: 12px transparent;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 200px;
+        color: var(--c-orange);
+        filter: blur(16px);
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="retie-06-shockwave"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 衝擊波大字報 · transparent background (no backdrop clip) -->
+      <div
+        id="shock"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="shock-wrap">
+          <div id="shock-content">
+            <!-- radial speed streaks pulled outward -->
+            <div
+              id="shock-streaks"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            ></div>
+
+            <!-- warm impact halo -->
+            <div
+              id="shock-glow"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            ></div>
+
+            <!-- concentric shockwave rings expanding outward -->
+            <div
+              id="shock-rings"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            ></div>
+
+            <!-- heat-glow twin of the caption -->
+            <div id="shock-glowtext" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+
+            <!-- main caption -->
+            <div id="shock-tilt">
+              <div id="shock-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // retie-06-shockwave — single-scene 衝擊波大字報 (3s @30fps)
+      // 熱血賽事 family (橘紅火焰 + 動感速度線). Transparent-background overlay.
+      // One paused GSAP timeline. Deterministic: no Date.now / Math.random.
+      // Motion: concentric shockwave rings blast outward from the impact
+      //         point in staggered pulses; the caption pulses (scale beat)
+      //         in sync with every wave, then settles with a steady ripple.
+      // ============================================================
+
+      // ---------- ring specs (precomputed, deterministic — no Math.random) ----
+      // Each wave: launch time, how far it expands (final scale), how long it
+      // travels, and whether it's the sharp red leading rim.
+      const ringSpecs = [
+        { start: 0.12, scale: 2.9, dur: 0.85, rim: true,  peak: 1.0 },  // first blast rim
+        { start: 0.16, scale: 2.4, dur: 0.80, rim: false, peak: 0.95 }, // main body wave
+        { start: 0.40, scale: 2.7, dur: 0.85, rim: false, peak: 0.85 }, // 2nd ripple
+        { start: 0.66, scale: 2.9, dur: 0.90, rim: false, peak: 0.72 }, // 3rd ripple
+        { start: 0.98, scale: 3.0, dur: 0.95, rim: false, peak: 0.6 },  // 4th ripple
+        { start: 1.40, scale: 3.1, dur: 1.0,  rim: false, peak: 0.5 },  // trailing ripple
+      ];
+
+      const ringBox = document.getElementById("shock-rings");
+      const rings = [];
+      ringSpecs.forEach((spec) => {
+        const el = document.createElement("div");
+        el.className = "ring" + (spec.rim ? " rim" : "");
+        ringBox.appendChild(el);
+        rings.push({ el, spec });
+      });
+
+      // beat times the text should pulse on (locked to the first few waves)
+      const beatTimes = [0.14, 0.4, 0.66, 0.98];
+
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // 0) warm halo blooms at the impact point
+      tl.fromTo(
+        "#shock-glow",
+        { autoAlpha: 0, scale: 0.45 },
+        { autoAlpha: 1, scale: 1, duration: 0.34, ease: "power2.out" },
+        0.06
+      );
+
+      // 1) TEXT slams in on the impact (scale down from big, back overshoot)
+      gsap.set("#shock-text", { transformOrigin: "50% 50%" });
+      gsap.set("#shock-glowtext", { transformOrigin: "50% 50%" });
+      tl.fromTo(
+        "#shock-text",
+        { autoAlpha: 0, scale: 2.4, filter: "brightness(2.8)" },
+        { autoAlpha: 1, scale: 1, filter: "brightness(1)", duration: 0.3, ease: "back.out(2.2)" },
+        0.1
+      );
+      tl.fromTo(
+        "#shock-glowtext",
+        { autoAlpha: 0, scale: 2.4 },
+        { autoAlpha: 0.9, scale: 1, duration: 0.3, ease: "back.out(2.2)" },
+        0.1
+      );
+
+      // 2) SHOCKWAVE RINGS blast outward in staggered pulses (the main motion).
+      //    Each ring: pinpoint -> expands to full radius while fading out.
+      rings.forEach(({ el, spec }) => {
+        gsap.set(el, { transformOrigin: "50% 50%" });
+        // ignition: pop from a pinpoint to visible quickly
+        tl.fromTo(
+          el,
+          { autoAlpha: 0, scale: 0.05 },
+          { autoAlpha: spec.peak, scale: 0.35, duration: 0.1, ease: "power1.out" },
+          spec.start
+        );
+        // expansion: ride outward and fade to nothing
+        tl.to(
+          el,
+          {
+            scale: spec.scale,
+            autoAlpha: 0,
+            duration: spec.dur,
+            ease: "power2.out",
+          },
+          spec.start + 0.06
+        );
+      });
+
+      // 3) radial speed streaks get YANKED outward with the first blast, then
+      //    slowly relax (熱血 動感速度線, seek-safe single tween each).
+      tl.fromTo(
+        "#shock-streaks",
+        { autoAlpha: 0, scale: 0.4 },
+        { autoAlpha: 0.9, scale: 1.0, duration: 0.28, ease: "power3.out" },
+        0.12
+      );
+      tl.to(
+        "#shock-streaks",
+        { scale: 1.12, autoAlpha: 0.28, duration: 1.2, ease: "power1.out" },
+        0.42
+      );
+
+      // 4) TEXT PULSES with each wave — a scale "beat" every time a ring passes.
+      //    Deterministic keyframe pulses locked to beatTimes. Each pulse: a
+      //    quick punch-out then settle. Seek-safe (each is its own tween).
+      beatTimes.forEach((t, i) => {
+        const punch = 1.12 - i * 0.02; // waves lose energy over time
+        tl.to(
+          "#shock-text",
+          {
+            keyframes: [
+              { scale: punch, duration: 0.09, ease: "power2.out" },
+              { scale: 1.0, duration: 0.2, ease: "power2.inOut" },
+            ],
+          },
+          t
+        );
+        // glow twin flares brighter on each beat, then dims
+        tl.to(
+          "#shock-glowtext",
+          {
+            keyframes: [
+              { autoAlpha: 0.95, scale: punch, duration: 0.09, ease: "power2.out" },
+              { autoAlpha: 0.35, scale: 1.0, duration: 0.24, ease: "power2.inOut" },
+            ],
+          },
+          t
+        );
+      });
+
+      // 5) settle: gentle steady ripple-breathing to the end (ends at rest scale 1)
+      tl.to(
+        "#shock-text",
+        { scale: 1.02, duration: 0.5, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        1.4
+      );
+      tl.to(
+        "#shock-glow",
+        { scale: 1.05, autoAlpha: 0.8, duration: 0.55, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        1.4
+      );
+
+      // ---------- register ----------
+      window.__timelines["retie-06-shockwave"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

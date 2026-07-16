@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* chaofeng family — 紅筆批改 + 螢光筆畫重點 */
+        --c-marker: #ffe94d;       /* highlighter yellow (semi-transparent in use) */
+        --c-marker-deep: #ffd21a;  /* denser core of the marker stroke */
+        --c-red: #e23b2e;          /* red-pen ink */
+        --c-red-dark: #b21f16;     /* deeper red-pen stroke */
+        --c-ink: #2b2620;          /* handwritten near-black text */
+        --c-nib: #f2b400;          /* highlighter nib body */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #hl-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #hl-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 160px;
+      }
+
+      /* pivot: slight red-pen tilt, the whole 畫重點 block reads as a marked-up line */
+      #hl-tilt {
+        position: relative;
+        transform: rotate(-2deg);
+        will-change: transform;
+      }
+
+      /* ---------- the highlighter stroke: yellow band behind the text ---------- */
+      /* Sits centered on the text baseline band; revealed left→right by clip-path. */
+      #hl-band {
+        position: absolute;
+        left: -46px;
+        right: -46px;
+        top: 50%;
+        height: 168px;
+        transform: translateY(-46%);
+        z-index: 1;
+        /* denser core, softer top/bottom = a real chisel-tip marker pass */
+        background: linear-gradient(
+          180deg,
+          rgba(255, 233, 77, 0.35) 0%,
+          rgba(255, 210, 26, 0.92) 26%,
+          rgba(255, 210, 26, 0.92) 74%,
+          rgba(255, 233, 77, 0.35) 100%
+        );
+        /* streaky ink so it looks brushed, not printed */
+        box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+        /* ragged marker start/end edges */
+        -webkit-mask-image: linear-gradient(
+          90deg,
+          transparent 0,
+          #000 26px,
+          #000 calc(100% - 30px),
+          transparent 100%
+        );
+        mask-image: linear-gradient(
+          90deg,
+          transparent 0,
+          #000 26px,
+          #000 calc(100% - 30px),
+          transparent 100%
+        );
+        /* revealed by GSAP via clip-path inset (left → right sweep) */
+        clip-path: inset(0 100% 0 0);
+        will-change: clip-path;
+        mix-blend-mode: normal;
+      }
+      /* faint streak lines inside the marker for a hand-drawn feel */
+      #hl-band::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          92deg,
+          rgba(255, 255, 255, 0) 0 34px,
+          rgba(255, 255, 255, 0.18) 34px 38px
+        );
+        mix-blend-mode: overlay;
+      }
+
+      /* ---------- the highlighter pen that rides the leading edge of the sweep ---------- */
+      #hl-pen {
+        position: absolute;
+        top: 50%;
+        left: -46px;
+        width: 250px;
+        height: 250px;
+        margin-top: -125px;
+        z-index: 4;
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+      #hl-pen svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        transform: rotate(0deg);
+      }
+
+      /* ---------- main text: ink 台式綜藝 caption, marker glows behind it ---------- */
+      #hl-text {
+        position: relative;
+        z-index: 3;
+        font-weight: 900;
+        color: var(--c-ink);
+        -webkit-text-stroke: 8px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 188px;
+        letter-spacing: 2px;
+        /* white halo lifts the ink off the yellow marker so it stays crisp/readable */
+        text-shadow:
+          0 0 2px #ffffff,
+          5px 6px 0 rgba(178, 31, 22, 0.85),
+          9px 11px 0 rgba(0, 0, 0, 0.18);
+        will-change: transform, opacity;
+      }
+
+      /* ---------- red-pen 批改 decoration: 重點 star bursts + double underline ---------- */
+      #hl-marks {
+        position: absolute;
+        inset: -140px -120px -170px;
+        z-index: 5;
+        pointer-events: none;
+        overflow: visible;
+      }
+      #hl-marks svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .pen {
+        fill: none;
+        stroke: var(--c-red);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .pen-fill {
+        fill: var(--c-red);
+        stroke: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="chaofeng-05-highlight"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 畫重點 · transparent background (no backdrop clip) -->
+      <div
+        id="hl"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="hl-wrap">
+          <div id="hl-content">
+            <div id="hl-tilt" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">
+              <!-- yellow highlighter band swept left→right behind the text -->
+              <div id="hl-band" data-layout-allow-occlusion="true"></div>
+
+              <!-- the caption line itself -->
+              <div id="hl-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+
+              <!-- 螢光筆 riding the leading edge of the stroke -->
+              <div id="hl-pen" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">
+                <svg viewBox="0 0 250 250" preserveAspectRatio="xMidYMid meet">
+                  <!-- barrel (tilted, nib pointing down-left onto the line) -->
+                  <g transform="rotate(38 125 125)">
+                    <rect x="96" y="24" width="58" height="150" rx="14" fill="var(--c-nib)" />
+                    <rect x="96" y="24" width="58" height="150" rx="14" fill="none" stroke="var(--c-red-dark)" stroke-width="6" />
+                    <!-- cap band -->
+                    <rect x="96" y="24" width="58" height="34" rx="14" fill="var(--c-red)" />
+                    <!-- chisel nib -->
+                    <path d="M100 174 L150 174 L138 210 L112 210 Z" fill="var(--c-ink)" />
+                    <path d="M108 210 L142 210 L138 222 L112 222 Z" fill="var(--c-marker-deep)" />
+                  </g>
+                </svg>
+              </div>
+
+              <!-- red-pen 批改 marks: double underline + 重點 stars -->
+              <div id="hl-marks" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">
+                <svg viewBox="0 0 1300 700" preserveAspectRatio="none">
+                  <!-- messy double underline swoosh under the marked line -->
+                  <path
+                    id="mark-u1"
+                    class="pen"
+                    stroke-width="13"
+                    d="M150 560 C420 536 900 536 1170 566"
+                  />
+                  <path
+                    id="mark-u2"
+                    class="pen"
+                    stroke-width="9"
+                    d="M180 596 C440 578 880 578 1140 600"
+                  />
+                  <!-- three red-pen 重點 stars popping around the line -->
+                  <path
+                    id="mark-star1"
+                    class="pen-fill"
+                    d="M118 138 l16 44 46 4 -35 30 12 45 -39 -26 -39 26 12 -45 -35 -30 46 -4 z"
+                  />
+                  <path
+                    id="mark-star2"
+                    class="pen-fill"
+                    d="M1176 118 l14 40 42 4 -32 27 11 41 -35 -24 -35 24 11 -41 -32 -27 42 -4 z"
+                  />
+                  <path
+                    id="mark-star3"
+                    class="pen-fill"
+                    d="M1214 470 l12 34 36 3 -27 23 9 35 -30 -20 -30 20 9 -35 -27 -23 36 -3 z"
+                  />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // chaofeng-05-highlight — 畫重點 (highlighter sweep) · 3s @30fps
+      // 嘲諷吐槽家族：ink 大字 + 螢光筆黃色半透明由左到右刷過 + 紅筆批改星星/底線。
+      // MAIN MOTION: a yellow highlighter band wipes left→right across the text,
+      // with the marker pen riding its leading edge. Deterministic, seek-safe.
+      // No Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // --- deterministic setup: band hidden (clipped), pen off, red marks undrawn ---
+      gsap.set("#hl-band", { clipPath: "inset(0 100% 0 0)" });
+      gsap.set("#hl-pen", { autoAlpha: 0, x: 0 });
+
+      // stroke-dash draw-on for the red-pen 批改 underlines
+      const underlines = [
+        { sel: "#mark-u1", len: 1120 },
+        { sel: "#mark-u2", len: 1040 },
+      ];
+      underlines.forEach((m) => {
+        gsap.set(m.sel, { strokeDasharray: m.len, strokeDashoffset: m.len, autoAlpha: 1 });
+      });
+      // 重點 stars start invisible + tiny (pop in with the sweep)
+      gsap.set(["#mark-star1", "#mark-star2", "#mark-star3"], {
+        autoAlpha: 0,
+        scale: 0,
+        transformOrigin: "center center",
+      });
+
+      // ---------- 1) text drops in first (so there's something to highlight) ----------
+      tl.fromTo(
+        "#hl-text",
+        { autoAlpha: 0, y: -46, scale: 1.08 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.8)" },
+        0.05
+      );
+
+      // ---------- 2) THE HIGHLIGHTER SWEEP: yellow band wipes left → right ----------
+      // The pen enters at the left, then travels right; clip-path uncovers the band
+      // exactly under the moving nib, so the yellow appears to be painted on.
+      const sweepStart = 0.42;
+      const sweepDur = 0.72;
+
+      // pen appears at the left edge, dips onto the line
+      tl.fromTo(
+        "#hl-pen",
+        { autoAlpha: 0, x: -60, y: -30, rotation: -8 },
+        { autoAlpha: 1, x: 0, y: 0, rotation: 0, duration: 0.16, ease: "power2.out" },
+        sweepStart - 0.14
+      );
+
+      // band reveal (left → right)
+      tl.to(
+        "#hl-band",
+        { clipPath: "inset(0 0% 0 0)", duration: sweepDur, ease: "power1.inOut" },
+        sweepStart
+      );
+
+      // pen tracks the leading edge of the reveal across the whole line width,
+      // with a light hand-drawn vertical bob so the stroke looks brushed by hand
+      tl.to(
+        "#hl-pen",
+        {
+          keyframes: [
+            { x: 240, y: 6, duration: sweepDur * 0.28 },
+            { x: 520, y: -4, duration: sweepDur * 0.26 },
+            { x: 820, y: 5, duration: sweepDur * 0.26 },
+            { x: 1080, y: 0, duration: sweepDur * 0.2 },
+          ],
+          ease: "none",
+        },
+        sweepStart
+      );
+
+      // pen lifts off + flies out top-right once the stroke is done
+      tl.to(
+        "#hl-pen",
+        { autoAlpha: 0, x: 1200, y: -80, rotation: 14, duration: 0.2, ease: "power2.in" },
+        sweepStart + sweepDur
+      );
+
+      // ---------- 3) marked-line settle: a satisfied little "重點" bump ----------
+      // brief scale bump on the whole block the instant the highlight completes
+      tl.fromTo(
+        "#hl-tilt",
+        { scale: 1 },
+        { scale: 1.05, duration: 0.12, ease: "power2.out" },
+        sweepStart + sweepDur - 0.02
+      );
+      tl.to("#hl-tilt", { scale: 1, duration: 0.34, ease: "elastic.out(1, 0.5)" }, sweepStart + sweepDur + 0.1);
+
+      // ---------- 4) red-pen 批改 draws on: double underline + 重點 stars pop ----------
+      const drawAt = sweepStart + sweepDur - 0.16; // begin as the marker finishes
+      tl.to("#mark-u1", { strokeDashoffset: 0, duration: 0.34, ease: "power1.out" }, drawAt);
+      tl.to("#mark-u2", { strokeDashoffset: 0, duration: 0.3, ease: "power1.out" }, drawAt + 0.1);
+
+      tl.to("#mark-star1", { autoAlpha: 1, scale: 1, duration: 0.2, ease: "back.out(3)" }, drawAt + 0.06);
+      tl.to("#mark-star2", { autoAlpha: 1, scale: 1, duration: 0.2, ease: "back.out(3)" }, drawAt + 0.16);
+      tl.to("#mark-star3", { autoAlpha: 1, scale: 1, duration: 0.2, ease: "back.out(3)" }, drawAt + 0.26);
+
+      // twinkle the stars once (yoyo, even repeats → returns to scale 1 at rest)
+      tl.to(
+        ["#mark-star1", "#mark-star2", "#mark-star3"],
+        { scale: 1.18, duration: 0.22, yoyo: true, repeat: 3, ease: "sine.inOut", stagger: 0.04 },
+        1.9
+      );
+
+      // ---------- register ----------
+      window.__timelines["chaofeng-05-highlight"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

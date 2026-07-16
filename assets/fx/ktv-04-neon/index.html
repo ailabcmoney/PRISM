@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-cyan: #00e0ff;
+        --c-cyan-soft: #7ff0ff;
+        --c-magenta: #ff3df0;
+        --c-violet: #a24bff;
+        --c-white: #ffffff;
+        --c-purple: #2a0f4a;
+        --c-purple-glow: #7b3fe4;
+        --c-ink: #061019;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #neon-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- ambient dark-violet mood glow (KTV vibe) ---------- */
+      #neon-ambient {
+        position: absolute;
+        left: 50%;
+        bottom: 30px;
+        width: 1680px;
+        height: 640px;
+        margin-left: -840px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse 50% 50% at 50% 60%,
+          rgba(123, 63, 228, 0.5) 0%,
+          rgba(42, 15, 74, 0.3) 46%,
+          rgba(42, 15, 74, 0) 72%
+        );
+        filter: blur(8px);
+        will-change: opacity;
+      }
+
+      /* ---------- neon tube frame around the caption band ---------- */
+      /* decoration: a rounded double-stroke neon tube (cyan outer, violet inner),
+         glowing like a bar sign — NOT a sunburst. */
+      #neon-frame {
+        position: absolute;
+        left: 50%;
+        bottom: 150px;
+        width: 1520px;
+        height: 300px;
+        margin-left: -760px;
+        border-radius: 40px;
+        border: 5px solid var(--c-cyan);
+        box-shadow:
+          0 0 12px rgba(0, 224, 255, 0.9),
+          0 0 34px rgba(0, 224, 255, 0.55),
+          0 0 72px rgba(0, 224, 255, 0.3),
+          inset 0 0 18px rgba(0, 224, 255, 0.55),
+          inset 0 0 44px rgba(123, 63, 228, 0.28);
+        will-change: opacity, filter;
+      }
+      /* thin inner violet tube for the double-line neon look */
+      #neon-frame::after {
+        content: "";
+        position: absolute;
+        inset: 12px;
+        border-radius: 30px;
+        border: 2px solid rgba(162, 75, 255, 0.85);
+        box-shadow:
+          0 0 10px rgba(162, 75, 255, 0.7),
+          inset 0 0 10px rgba(162, 75, 255, 0.5);
+      }
+
+      /* ---------- electric spark ticks riding the frame corners ---------- */
+      #neon-sparks {
+        position: absolute;
+        left: 50%;
+        bottom: 150px;
+        width: 1520px;
+        height: 300px;
+        margin-left: -760px;
+        overflow: visible;
+      }
+      .spark {
+        fill: none;
+        stroke: var(--c-cyan-soft);
+        stroke-width: 4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        filter: drop-shadow(0 0 6px rgba(0, 224, 255, 0.9));
+      }
+
+      /* ---------- main text: cyan-violet neon-outlined KTV caption ---------- */
+      #neon-content {
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+      }
+      #neon-text {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: center;
+        align-items: center;
+        font-weight: 900;
+        line-height: 1.05;
+        white-space: nowrap;
+        font-size: 172px;
+        letter-spacing: 4px;
+        will-change: filter;
+      }
+      /* each glyph is a neon-outlined character: dark fill, bright cyan stroke,
+         layered outer glow — the glow is what "breathes / flickers". */
+      .neon-ch {
+        display: inline-block;
+        position: relative;
+        color: var(--c-ink);
+        -webkit-text-stroke: 6px var(--c-cyan);
+        paint-order: stroke fill;
+        text-shadow:
+          0 0 8px rgba(0, 224, 255, 0.95),
+          0 0 20px rgba(0, 224, 255, 0.8),
+          0 0 40px rgba(123, 63, 228, 0.6),
+          0 0 70px rgba(162, 75, 255, 0.4);
+        will-change: transform, opacity;
+      }
+      /* spaces keep width but no decoration */
+      .neon-sp {
+        display: inline-block;
+        width: 0.42em;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ktv-04-neon"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene KTV 霓虹描邊字 · transparent background (no backdrop clip) -->
+      <div
+        id="neon"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="neon-wrap">
+          <div
+            id="neon-ambient"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="neon-frame"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <svg
+            id="neon-sparks"
+            viewBox="0 0 1520 300"
+            preserveAspectRatio="none"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <!-- electric spark zig-zags anchored near the top-left & bottom-right of the tube -->
+            <polyline
+              class="spark spark-a"
+              points="120,10 150,-12 176,14 208,-8 236,10"
+            />
+            <polyline
+              class="spark spark-b"
+              points="1400,290 1370,312 1344,286 1312,306 1284,290"
+            />
+          </svg>
+          <div id="neon-content">
+            <!-- __FX_TEXT__ is injected literally, then split into per-glyph spans -->
+            <div id="neon-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ktv-04-neon — 霓虹描邊 · KTV 唱歌字幕感 (3s @30fps)
+      // 青紫霓虹描邊字：描邊輝光呼吸閃爍、微微電流抖。
+      // Neon-tube outlined caption whose glow breathes and flickers like
+      // a bar sign, with a subtle electric-current jitter on the glyphs.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded/precomputed arrays).
+      // ============================================================
+
+      // ---- split literal __FX_TEXT__ into per-glyph spans (deterministic) ----
+      (function splitGlyphs() {
+        const host = document.getElementById("neon-text");
+        const raw = host.textContent;
+        host.textContent = "";
+        const chars = Array.from(raw);
+        for (let i = 0; i < chars.length; i++) {
+          const ch = chars[i];
+          if (ch === " ") {
+            const sp = document.createElement("span");
+            sp.className = "neon-sp";
+            host.appendChild(sp);
+            continue;
+          }
+          const span = document.createElement("span");
+          span.className = "neon-ch";
+          span.textContent = ch;
+          span.setAttribute("data-i", String(i));
+          host.appendChild(span);
+        }
+      })();
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      const glyphs = gsap.utils.toArray("#neon-text .neon-ch");
+      const N = Math.max(glyphs.length, 1);
+
+      // ---- deterministic seeded pseudo-random (mulberry32) for flicker phases --
+      function mulberry32(a) {
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const rand = mulberry32(0x4e30); // fixed seed → identical every render
+      // per-glyph phase offsets for the current jitter (radians) + flicker seeds
+      const jphase = glyphs.map(() => rand() * Math.PI * 2);
+      const jfreq = glyphs.map(() => 5.5 + rand() * 3.5); // slightly detuned wobble
+      const jamp = glyphs.map(() => 1.4 + rand() * 1.6); // px of electric shudder
+
+      // ---------- decoration reveal: ambient + neon tube "power-on" ----------
+      tl.fromTo(
+        "#neon-ambient",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.5, ease: "power1.out" },
+        0.0
+      );
+
+      // Neon tube power-on: a couple of failed strikes then a solid glow.
+      // Precomputed flicker keyframes (deterministic) — reads like a real sign
+      // struggling to light before locking on.
+      tl.set("#neon-frame", { autoAlpha: 0, filter: "brightness(0.6)" }, 0);
+      tl.to(
+        "#neon-frame",
+        {
+          keyframes: [
+            { autoAlpha: 0.9, filter: "brightness(1.8)", duration: 0.04 },
+            { autoAlpha: 0.1, filter: "brightness(0.5)", duration: 0.05 },
+            { autoAlpha: 0.85, filter: "brightness(1.6)", duration: 0.04 },
+            { autoAlpha: 0.15, filter: "brightness(0.6)", duration: 0.06 },
+            { autoAlpha: 1, filter: "brightness(1)", duration: 0.12 },
+          ],
+          ease: "none",
+        },
+        0.14
+      );
+
+      // spark zig-zags flick on with the tube lock
+      tl.fromTo(
+        "#neon-sparks .spark",
+        { autoAlpha: 0, scale: 0.7, transformOrigin: "50% 50%" },
+        { autoAlpha: 1, scale: 1, duration: 0.18, ease: "back.out(2)", stagger: 0.04 },
+        0.4
+      );
+
+      // ---------- entrance: each glyph "strikes on" like a tube segment ----------
+      // Neon-appropriate reveal: no slam. Each character ignites in place with a
+      // quick over-bright pop of its glow, staggered left->right so the whole
+      // word lights up segment by segment.
+      glyphs.forEach((g, i) => {
+        const t = 0.34 + i * 0.05;
+        // ignite: fade the glyph in with a scale settle
+        tl.fromTo(
+          g,
+          { autoAlpha: 0, scale: 0.82 },
+          { autoAlpha: 1, scale: 1, duration: 0.34, ease: "back.out(1.8)" },
+          t
+        );
+        // over-bright strike flash on the same beat, then settle to steady glow
+        tl.fromTo(
+          g,
+          { filter: "brightness(2.6) saturate(1.4)" },
+          { filter: "brightness(1) saturate(1)", duration: 0.4, ease: "power2.out" },
+          t
+        );
+      });
+
+      const lastIgnite = 0.34 + (N - 1) * 0.05 + 0.4;
+
+      // ---------- sustained: neon glow "breathing" flicker on the word ----------
+      // Drive a normalized progress across the hold and map it to a glow multiplier
+      // built from precomputed harmonics — a slow breath with tiny nervous ticks,
+      // i.e. 呼吸閃爍. Seek-safe: pure function of p, applied to text-shadow.
+      const glowProxy = { p: 0 };
+      // precomputed flicker dips (deterministic positions along 0..1)
+      const flickAt = [0.16, 0.31, 0.58, 0.74, 0.9];
+      function glowAmount(p) {
+        // base slow breath (1 full breath over the hold)
+        let b = 1 + 0.28 * Math.sin(p * Math.PI * 2 * 1.0 - Math.PI / 2);
+        // fast subtle shimmer
+        b += 0.06 * Math.sin(p * Math.PI * 2 * 6.0);
+        // brief flicker dips (a neon tube's nervous stutter)
+        for (let k = 0; k < flickAt.length; k++) {
+          const d = p - flickAt[k];
+          b -= 0.5 * Math.exp(-(d * d) / (2 * 0.006 * 0.006));
+        }
+        return Math.max(0.35, b);
+      }
+      function applyGlow() {
+        const g = glowAmount(glowProxy.p);
+        // scale each glow ring's alpha/blur with g via a fresh text-shadow
+        const sh =
+          "0 0 " +
+          (8 * g).toFixed(1) +
+          "px rgba(0,224,255," +
+          Math.min(1, 0.95 * g).toFixed(3) +
+          ")," +
+          "0 0 " +
+          (20 * g).toFixed(1) +
+          "px rgba(0,224,255," +
+          Math.min(1, 0.8 * g).toFixed(3) +
+          ")," +
+          "0 0 " +
+          (40 * g).toFixed(1) +
+          "px rgba(123,63,228," +
+          Math.min(1, 0.6 * g).toFixed(3) +
+          ")," +
+          "0 0 " +
+          (70 * g).toFixed(1) +
+          "px rgba(162,75,255," +
+          Math.min(1, 0.4 * g).toFixed(3) +
+          ")";
+        for (let i = 0; i < glyphs.length; i++) {
+          glyphs[i].style.textShadow = sh;
+        }
+        // frame breathes in sympathy
+        gsap.set("#neon-frame", { filter: "brightness(" + (0.85 + 0.35 * g).toFixed(3) + ")" });
+      }
+      tl.fromTo(
+        glowProxy,
+        { p: 0 },
+        { p: 1, duration: 2.05, ease: "none", onUpdate: applyGlow },
+        lastIgnite - 0.05
+      );
+
+      // ---------- sustained: electric-current jitter on the glyphs ----------
+      // Tiny high-frequency positional shudder (微微電流抖), phase-offset per glyph
+      // and eased in/out so it feels like current humming through the tube.
+      const jitterProxy = { j: 0 };
+      function applyJitter() {
+        const p = jitterProxy.j;
+        // envelope: ramp in over first 12%, hold, ramp out over last 15%
+        let env;
+        if (p < 0.12) env = p / 0.12;
+        else if (p > 0.85) env = (1 - p) / 0.15;
+        else env = 1;
+        env = Math.max(0, Math.min(1, env));
+        const tt = p * 2.05; // seconds-ish drive for the wobble
+        for (let i = 0; i < glyphs.length; i++) {
+          const x = Math.sin(tt * jfreq[i] + jphase[i]) * jamp[i] * env;
+          const y = Math.cos(tt * (jfreq[i] * 0.8) + jphase[i]) * (jamp[i] * 0.6) * env;
+          gsap.set(glyphs[i], { x: x, y: y });
+        }
+      }
+      tl.fromTo(
+        jitterProxy,
+        { j: 0 },
+        { j: 1, duration: 2.15, ease: "none", onUpdate: applyJitter },
+        lastIgnite - 0.05
+      );
+
+      // spark zig-zags twinkle throughout the hold (deterministic yoyo)
+      tl.to(
+        "#neon-sparks .spark-a",
+        { autoAlpha: 0.35, duration: 0.35, yoyo: true, repeat: 5, ease: "sine.inOut" },
+        0.6
+      );
+      tl.to(
+        "#neon-sparks .spark-b",
+        { autoAlpha: 0.4, duration: 0.42, yoyo: true, repeat: 4, ease: "sine.inOut" },
+        0.75
+      );
+
+      // ---------- exit: settle glyph positions back to rest ----------
+      // Jitter env already tapers to 0 near p=1, so positions land clean; make it
+      // explicit so seek-to-end is a calm, centered neon word.
+      tl.to({}, { duration: 0.2 }, 2.8);
+
+      // ---------- register ----------
+      window.__timelines["ktv-04-neon"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

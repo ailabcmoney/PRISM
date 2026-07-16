@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-yellow: #ffd400;
+        --c-red: #ff3b30;
+        --c-white: #ffffff;
+        --c-ink: #111111;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #type-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #type-stage {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%) rotate(-3deg);
+        width: 1620px;
+        height: 720px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* ---------- main text: 黃字黑描邊紅陰影 ---------- */
+      #type-text {
+        z-index: 5;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: nowrap;
+        white-space: nowrap;
+        font-weight: 900;
+        line-height: 1;
+        font-size: 205px;
+      }
+      /* Each char pops in one by one (typing rhythm) */
+      #type-text .ch {
+        display: inline-block;
+        position: relative;
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        color: var(--c-yellow);
+        text-shadow:
+          18px 0 0 var(--c-red),
+          -18px 0 0 var(--c-red),
+          0 18px 0 var(--c-red),
+          0 -18px 0 var(--c-red),
+          13px 13px 0 var(--c-red),
+          -13px 13px 0 var(--c-red),
+          13px -13px 0 var(--c-red),
+          -13px -13px 0 var(--c-red),
+          22px 26px 0 rgba(0, 0, 0, 0.45);
+        will-change: transform, opacity;
+      }
+      /* keep spaces from collapsing */
+      #type-text .sp {
+        display: inline-block;
+        width: 0.35em;
+      }
+
+      /* ---------- 打字游標 (caret that walks along the text) ---------- */
+      #type-caret {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 26px;
+        height: 210px;
+        margin: -105px 0 0 -13px;
+        background: var(--c-red);
+        border: 6px solid var(--c-ink);
+        z-index: 6;
+        will-change: transform, opacity;
+      }
+
+      /* ---------- 星點爆點 layer (seeded sparks fired per char) ---------- */
+      #type-sparks {
+        position: absolute;
+        inset: 0;
+        z-index: 7;
+        pointer-events: none;
+      }
+      #type-sparks .spark {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 96px;
+        height: 96px;
+        margin: -48px 0 0 -48px;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      #type-sparks .spark svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="baofxiao-08-typebang"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 大字報 · transparent background (no backdrop clip) -->
+      <div
+        id="type"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="type-wrap">
+          <div id="type-stage">
+            <!-- main text — chars split by JS at runtime -->
+            <div
+              id="type-text"
+              data-layout-allow-occlusion="true"
+              data-layout-allow-overflow="true"
+            >__FX_TEXT__</div>
+            <!-- 打字游標 -->
+            <div
+              id="type-caret"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            ></div>
+            <!-- 星點爆點 layer — one <div.spark> injected per char at runtime -->
+            <div
+              id="type-sparks"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // baofxiao-08-typebang — 打字爆字 (single-scene 大字報, 3s @30fps)
+      // Chars pop in one at a time (autoAlpha 0->1 + scale 1.6->1,
+      // stagger 0.08s) — typing rhythm. As each char lands, a small
+      // 4-point star spark bangs out at that char's position (seeded
+      // rotation/scale, NO Math.random). A red caret walks along the
+      // text and blinks to sell the "typing" feel.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded arrays only).
+      // ============================================================
+
+      // ---------- split __FX_TEXT__ into per-char spans ----------
+      (function splitText() {
+        var el = document.getElementById("type-text");
+        var raw = el.textContent;
+        el.textContent = "";
+        for (var i = 0; i < raw.length; i++) {
+          var c = raw[i];
+          var span = document.createElement("span");
+          if (c === " " || c === "　") {
+            span.className = "sp";
+          } else {
+            span.className = "ch";
+            span.textContent = c;
+          }
+          el.appendChild(span);
+        }
+      })();
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      const chars = gsap.utils.toArray("#type-text .ch");
+      const n = chars.length;
+      const STAGGER = 0.08; // typing rhythm
+      const START = 0.18;
+
+      // Deterministic per-char spark variation (seeded, NO Math.random).
+      const SEED_ROT = [-18, 22, -12, 30, -25, 14, -8, 27, -20, 10, -30, 17, -14, 24, -6, 21];
+      const SEED_SC = [1.15, 0.92, 1.28, 1.02, 1.2, 0.88, 1.32, 0.98, 1.1, 1.24, 0.9, 1.18, 1.05, 1.3, 0.95, 1.12];
+
+      // ---------- build one star spark per char, positioned over that char ----------
+      // Positions are measured relative to the (unrotated) stage box; the stage's
+      // own rotate(-3deg) then carries sparks + text together, so they stay aligned.
+      const sparkLayer = document.getElementById("type-sparks");
+      const stage = document.getElementById("type-stage");
+      const stageRect = stage.getBoundingClientRect();
+      const sparks = [];
+      chars.forEach(function (ch) {
+        const r = ch.getBoundingClientRect();
+        const cx = r.left + r.width / 2 - stageRect.left;
+        const cy = r.top + r.height / 2 - stageRect.top;
+        const spark = document.createElement("div");
+        spark.className = "spark";
+        spark.style.left = cx + "px";
+        spark.style.top = cy + "px";
+        // 4-point star: yellow body + black stroke + red inner (SVG, NO emoji)
+        spark.innerHTML =
+          '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+          '<polygon points="50,2 60,40 98,50 60,60 50,98 40,60 2,50 40,40" ' +
+          'fill="#ffd400" stroke="#111111" stroke-width="7" stroke-linejoin="round"/>' +
+          '<polygon points="50,20 55,45 80,50 55,55 50,80 45,55 20,50 45,45" ' +
+          'fill="#ff3b30"/>' +
+          "</svg>";
+        sparkLayer.appendChild(spark);
+        sparks.push(spark);
+      });
+
+      // ---------- per-char reveal: autoAlpha 0->1 + scale 1.6->1 (stagger) ----------
+      chars.forEach(function (ch, i) {
+        const t = START + i * STAGGER;
+        tl.fromTo(
+          ch,
+          { autoAlpha: 0, scale: 1.6 },
+          { autoAlpha: 1, scale: 1, duration: 0.14, ease: "back.out(2.4)" },
+          t
+        );
+        // ---------- star spark bangs out as the char lands ----------
+        const spark = sparks[i];
+        const rot = SEED_ROT[i % SEED_ROT.length];
+        const sc = SEED_SC[i % SEED_SC.length];
+        tl.fromTo(
+          spark,
+          { autoAlpha: 0, scale: 0.2, rotation: rot },
+          { autoAlpha: 1, scale: sc, rotation: rot + 40, duration: 0.1, ease: "back.out(3)" },
+          t
+        );
+        tl.to(
+          spark,
+          { autoAlpha: 0, scale: sc * 1.5, rotation: rot + 70, duration: 0.24, ease: "power2.out" },
+          t + 0.1
+        );
+      });
+
+      // ---------- red caret walks to each char's right edge as it types ----------
+      const caret = document.getElementById("type-caret");
+      const stageCX = stageRect.left + stageRect.width / 2;
+      const typeEnd = START + Math.max(0, n - 1) * STAGGER + 0.14;
+      if (n > 0) {
+        // caret appears solid at the first slot, then walks right per keystroke.
+        const r0 = chars[0].getBoundingClientRect();
+        tl.set(caret, { x: r0.left - stageCX - 14, autoAlpha: 1 }, 0);
+        chars.forEach(function (ch, i) {
+          const r = ch.getBoundingClientRect();
+          const caretX = r.right - stageCX + 14;
+          const t = START + i * STAGGER;
+          tl.to(caret, { x: caretX, duration: 0.07, ease: "none" }, t);
+        });
+      }
+      // caret fades out once typing is done (single autoAlpha tween — no overlap)
+      tl.to(caret, { autoAlpha: 0, duration: 0.2, ease: "power1.out" }, typeEnd + 0.05);
+
+      // ---------- full-frame kick once the last char bangs in ----------
+      tl.to(
+        "#type-wrap",
+        {
+          keyframes: [
+            { x: -14, y: 7, duration: 0.05 },
+            { x: 11, y: -5, duration: 0.05 },
+            { x: -7, y: 4, duration: 0.05 },
+            { x: 4, y: -2, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        typeEnd
+      );
+
+      // ---------- final settle: gentle group breathing (ends at scale 1) ----------
+      tl.to(
+        "#type-text",
+        { scale: 1.025, duration: 0.42, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        Math.max(1.5, typeEnd + 0.25)
+      );
+
+      // ---------- register ----------
+      window.__timelines["baofxiao-08-typebang"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

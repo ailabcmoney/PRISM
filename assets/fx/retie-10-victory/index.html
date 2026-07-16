@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* 熱血賽事 family palette — 橘紅火焰 + 奪冠金 */
+        --c-orange: #ff7a18;
+        --c-red: #ff2d2d;
+        --c-deep: #c81414;
+        --c-gold: #ffd24a;
+        --c-gold-hi: #fff2b0;
+        --c-white: #ffffff;
+        --c-ink: #1a0a00;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #vic-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- champion V-sign SVG (decoration, NOT a sunburst) ---------- */
+      #vic-svg {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 900px;
+        height: 900px;
+        margin: -470px 0 0 -450px;
+        transform-origin: 50% 62%;
+        overflow: visible;
+        z-index: 3;
+      }
+
+      /* ---------- confetti / 應援彩帶 streaks (gold + flame) ---------- */
+      .vic-confetti {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 26px;
+        height: 64px;
+        border-radius: 6px;
+        transform-origin: 50% 50%;
+        will-change: transform, opacity;
+      }
+
+      /* ---------- main text: gold champion body, flame stroke ---------- */
+      #vic-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 6;
+      }
+      #vic-tilt {
+        transform: rotate(-3deg);
+        position: relative;
+      }
+      #vic-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-deep);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 200px;
+        color: var(--c-gold);
+        background: linear-gradient(180deg, var(--c-gold-hi) 8%, var(--c-gold) 52%, var(--c-orange) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        text-shadow:
+          8px 8px 0 var(--c-red),
+          16px 16px 0 var(--c-orange),
+          22px 26px 0 rgba(200, 20, 20, 0.5),
+          0 0 40px rgba(255, 210, 74, 0.6);
+      }
+      /* champion sheen sweep across the locked title */
+      #vic-sheen {
+        position: absolute;
+        inset: -20% -30%;
+        z-index: 7;
+        pointer-events: none;
+        background: linear-gradient(
+          105deg,
+          rgba(255, 255, 255, 0) 40%,
+          rgba(255, 255, 255, 0.85) 50%,
+          rgba(255, 255, 255, 0) 60%
+        );
+        -webkit-mask-image: linear-gradient(180deg, #000, #000);
+        mix-blend-mode: screen;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="retie-10-victory"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 勝利V · transparent background (no backdrop clip) -->
+      <div
+        id="vic"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="vic-wrap">
+          <!-- 應援彩帶 confetti streaks (deterministic, seeded) -->
+          <div
+            id="vic-confetti-layer"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <!-- 勝利手勢 / V 字 (SVG) — a champion V-sign hand + laurels -->
+          <svg
+            id="vic-svg"
+            viewBox="0 0 900 900"
+            xmlns="http://www.w3.org/2000/svg"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <defs>
+              <linearGradient id="vic-vgrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fff2b0" />
+                <stop offset="45%" stop-color="#ffd24a" />
+                <stop offset="100%" stop-color="#ff7a18" />
+              </linearGradient>
+              <linearGradient id="vic-laurel" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffd24a" />
+                <stop offset="100%" stop-color="#ff9a2e" />
+              </linearGradient>
+            </defs>
+
+            <!-- laurel wreath (left + right sprigs frame the V) -->
+            <g id="vic-laurel-l" fill="url(#vic-laurel)" stroke="#c81414" stroke-width="4">
+              <path d="M300 720 Q150 560 175 320" fill="none" stroke="#c81414" stroke-width="10" stroke-linecap="round" />
+              <path d="M232 620 q-58 -6 -78 -52 q52 -8 78 52 Z" />
+              <path d="M204 520 q-58 -2 -82 -46 q54 -12 82 46 Z" />
+              <path d="M188 416 q-56 4 -84 -36 q54 -18 84 36 Z" />
+              <path d="M184 320 q-52 12 -84 -22 q50 -26 84 22 Z" />
+            </g>
+            <g id="vic-laurel-r" fill="url(#vic-laurel)" stroke="#c81414" stroke-width="4">
+              <path d="M600 720 Q750 560 725 320" fill="none" stroke="#c81414" stroke-width="10" stroke-linecap="round" />
+              <path d="M668 620 q58 -6 78 -52 q-52 -8 -78 52 Z" />
+              <path d="M696 520 q58 -2 82 -46 q-54 -12 -82 46 Z" />
+              <path d="M712 416 q56 4 84 -36 q-54 -18 -84 36 Z" />
+              <path d="M716 320 q52 12 84 -22 q-50 -26 -84 22 Z" />
+            </g>
+
+            <!-- the V-sign: two upright fingers over a fist -->
+            <g id="vic-hand">
+              <!-- fist / palm -->
+              <rect x="360" y="560" width="180" height="150" rx="46" fill="url(#vic-vgrad)" stroke="#c81414" stroke-width="12" />
+              <!-- index finger -->
+              <rect x="372" y="240" width="70" height="360" rx="35" fill="url(#vic-vgrad)" stroke="#c81414" stroke-width="12" transform="rotate(-13 407 500)" />
+              <!-- middle finger -->
+              <rect x="458" y="240" width="70" height="360" rx="35" fill="url(#vic-vgrad)" stroke="#c81414" stroke-width="12" transform="rotate(13 493 500)" />
+              <!-- thumb tuck -->
+              <rect x="330" y="580" width="120" height="66" rx="33" fill="url(#vic-vgrad)" stroke="#c81414" stroke-width="12" transform="rotate(-18 390 613)" />
+              <!-- gloss highlight -->
+              <rect x="388" y="260" width="22" height="300" rx="11" fill="rgba(255,255,255,0.5)" transform="rotate(-13 407 500)" />
+            </g>
+
+            <!-- big glossy "V" mark hovering above the fingertips -->
+            <path
+              id="vic-mark"
+              d="M300 120 L450 430 L600 120 L540 120 L450 305 L360 120 Z"
+              fill="url(#vic-vgrad)"
+              stroke="#c81414"
+              stroke-width="14"
+              stroke-linejoin="round"
+            />
+          </svg>
+
+          <div id="vic-content">
+            <div id="vic-tilt">
+              <div id="vic-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div id="vic-sheen"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // retie-10-victory — 勝利V (victory) single-scene overlay (3s @30fps)
+      // Choreography (victory / 奪冠):
+      //   1) 應援彩帶 (confetti streaks) burst upward & rain down.
+      //   2) 勝利手勢 V 字 SVG springs UP from below (rising to the podium),
+      //      the "V" mark pops above the fingertips, laurel wreath opens.
+      //   3) 字放大定格 — the caption scales up and LOCKS into a champion freeze
+      //      with a gold sheen sweep + a triumphant double bounce.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random — confetti uses seeded arrays.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // ---- build confetti / 彩帶 deterministically (seeded, no Math.random) ----
+      const CONF_N = 22;
+      // seeded pseudo-random via a fixed LCG so playback is identical every render
+      let __seed = 20260707;
+      function rnd() {
+        __seed = (__seed * 1103515245 + 12345) & 0x7fffffff;
+        return __seed / 0x7fffffff;
+      }
+      const CONF_COLORS = ["#ffd24a", "#ff7a18", "#ff2d2d", "#fff2b0"];
+      const confLayer = document.getElementById("vic-confetti-layer");
+      const confetti = [];
+      for (let i = 0; i < CONF_N; i++) {
+        const el = document.createElement("div");
+        el.className = "vic-confetti";
+        el.style.background = CONF_COLORS[i % CONF_COLORS.length];
+        confLayer.appendChild(el);
+        // seeded launch fan: spread across a wide upward cone
+        const ang = (-90 + (i - CONF_N / 2) * (150 / CONF_N)) * (Math.PI / 180);
+        const speed = 520 + rnd() * 360;
+        confetti.push({
+          el,
+          vx: Math.cos(ang) * speed * (0.55 + rnd() * 0.5),
+          vy: Math.sin(ang) * speed,
+          spin: (rnd() - 0.5) * 1080,
+          delay: rnd() * 0.12,
+          sway: 40 + rnd() * 70,
+          swayPh: rnd() * Math.PI * 2,
+        });
+      }
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---------------- 1) confetti burst + fall ----------------
+      // Driven by a single progress driver so it stays seek-safe & deterministic.
+      const conf = { p: 0 };
+      function applyConfetti() {
+        const p = conf.p; // 0..1 over the whole burst
+        for (let i = 0; i < confetti.length; i++) {
+          const c = confetti[i];
+          const lp = Math.min(1, Math.max(0, (p - c.delay) / (1 - c.delay)));
+          // projectile: up then gravity down; time scaled for a nice arc
+          const t = lp * 1.9;
+          const x = c.vx * t + Math.sin(t * 3 + c.swayPh) * c.sway;
+          const y = c.vy * t + 520 * t * t; // gravity
+          const rot = c.spin * lp;
+          // fade out as they fall past the bottom
+          const a = lp < 0.08 ? lp / 0.08 : lp > 0.8 ? Math.max(0, 1 - (lp - 0.8) / 0.2) : 1;
+          c.el.style.transform =
+            "translate(-50%,-50%) translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) rotate(" + rot.toFixed(1) + "deg)";
+          c.el.style.opacity = a.toFixed(3);
+        }
+      }
+      applyConfetti();
+      tl.to(conf, { p: 1, duration: 2.6, ease: "none", onUpdate: applyConfetti }, 0.0);
+
+      // ---------------- 2) 勝利手勢 V 字 springs UP (奪冠上台) ----------------
+      // hand rises from below with an overshoot (podium ascent)
+      tl.fromTo(
+        "#vic-hand",
+        { autoAlpha: 0, y: 320, scale: 0.7, transformOrigin: "50% 100%" },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.46, ease: "back.out(2)" },
+        0.14
+      );
+      // the "V" mark pops above the fingertips (the victory sign snaps in)
+      tl.fromTo(
+        "#vic-mark",
+        { autoAlpha: 0, scale: 0.2, y: 60, transformOrigin: "50% 100%" },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.34, ease: "back.out(3)" },
+        0.42
+      );
+      // laurel wreath opens outward (left/right sprigs frame the champion)
+      tl.fromTo(
+        "#vic-laurel-l",
+        { autoAlpha: 0, rotation: 26, transformOrigin: "60% 90%" },
+        { autoAlpha: 1, rotation: 0, duration: 0.4, ease: "back.out(1.6)" },
+        0.34
+      );
+      tl.fromTo(
+        "#vic-laurel-r",
+        { autoAlpha: 0, rotation: -26, transformOrigin: "40% 90%" },
+        { autoAlpha: 1, rotation: 0, duration: 0.4, ease: "back.out(1.6)" },
+        0.34
+      );
+      // whole emblem triumphant "raise" — a small lift + settle
+      tl.to(
+        "#vic-svg",
+        {
+          keyframes: [
+            { y: -26, duration: 0.34, ease: "power2.out" },
+            { y: 0, duration: 0.5, ease: "bounce.out" },
+          ],
+        },
+        0.6
+      );
+
+      // ---------------- 3) 字放大定格 — caption scales up & LOCKS ----------------
+      // pops in AFTER the emblem, punching up from a big scale to a hard freeze
+      tl.fromTo(
+        "#vic-text",
+        { autoAlpha: 0, scale: 2.6, y: 40 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.4, ease: "back.out(1.9)" },
+        0.72
+      );
+      // victory brightness pop on lock-in
+      tl.fromTo(
+        "#vic-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.1)", duration: 0.06, ease: "none" },
+        1.02
+      );
+      tl.to("#vic-text", { filter: "brightness(1)", duration: 0.26, ease: "power1.out" }, 1.08);
+
+      // champion double-bounce emphasis (奪冠彈跳定格) then settle to exactly 1
+      tl.to(
+        "#vic-text",
+        {
+          keyframes: [
+            { scale: 1.1, duration: 0.16, ease: "power2.out" },
+            { scale: 0.97, duration: 0.14, ease: "power1.inOut" },
+            { scale: 1.045, duration: 0.13, ease: "power1.inOut" },
+            { scale: 1, duration: 0.22, ease: "power2.out" },
+          ],
+        },
+        1.12
+      );
+
+      // gold sheen sweep across the locked title (奪冠光澤)
+      tl.fromTo(
+        "#vic-sheen",
+        { autoAlpha: 0, xPercent: -120 },
+        { autoAlpha: 1, xPercent: 120, duration: 0.6, ease: "power1.inOut" },
+        1.28
+      );
+      tl.to("#vic-sheen", { autoAlpha: 0, duration: 0.15, ease: "none" }, 1.88);
+
+      // final locked freeze: emblem + title breathe gently, end neutral (scale 1)
+      tl.to(
+        "#vic-tilt",
+        {
+          keyframes: [
+            { rotation: -3 + 1.4, duration: 0.55 },
+            { rotation: -3 - 1.0, duration: 0.55 },
+            { rotation: -3, duration: 0.5 },
+          ],
+          ease: "sine.inOut",
+        },
+        1.7
+      );
+
+      // ---------- register ----------
+      window.__timelines["retie-10-victory"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

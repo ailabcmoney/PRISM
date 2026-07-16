@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-yellow: #ffd400;
+        --c-red: #ff3b30;
+        --c-white: #ffffff;
+        --c-ink: #111111;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #whip-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #whip-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- horizontal speed lines (velocity streaks, transparent gaps) ---------- */
+      #whip-lines {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 2600px;
+        height: 900px;
+        margin: -450px 0 0 -1300px;
+        background: repeating-linear-gradient(
+          0deg,
+          rgba(17, 17, 17, 0) 0px,
+          rgba(17, 17, 17, 0) 20px,
+          rgba(17, 17, 17, 0.42) 20px,
+          rgba(17, 17, 17, 0.42) 24px,
+          rgba(255, 212, 0, 0.55) 24px,
+          rgba(255, 212, 0, 0.55) 27px,
+          rgba(17, 17, 17, 0) 27px,
+          rgba(17, 17, 17, 0) 62px
+        );
+        -webkit-mask-image: linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 26%,
+          rgba(0, 0, 0, 1) 58%,
+          rgba(0, 0, 0, 0) 82%
+        );
+        mask-image: linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 26%,
+          rgba(0, 0, 0, 1) 58%,
+          rgba(0, 0, 0, 0) 82%
+        );
+        transform-origin: 50% 50%;
+      }
+
+      /* ---------- shared 大字報 text styling: 黃字黑描邊紅陰影 ---------- */
+      .whip-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-yellow);
+        text-shadow:
+          20px 0 0 var(--c-red),
+          -20px 0 0 var(--c-red),
+          0 20px 0 var(--c-red),
+          0 -20px 0 var(--c-red),
+          14px 14px 0 var(--c-red),
+          -14px 14px 0 var(--c-red),
+          14px -14px 0 var(--c-red),
+          -14px -14px 0 var(--c-red),
+          24px 28px 0 rgba(0, 0, 0, 0.45);
+      }
+
+      /* stacked layers share one grid cell so ghosts sit exactly behind the main text */
+      #whip-tilt {
+        transform: rotate(-4deg);
+        position: relative;
+        z-index: 5;
+        display: grid;
+      }
+      #whip-tilt > .whip-text {
+        grid-area: 1 / 1;
+      }
+      /* horizontal motion-trail ghosts (flattened to solid ink so alpha reads as smear) */
+      .whip-ghost {
+        color: var(--c-ink);
+        -webkit-text-stroke: 12px var(--c-ink);
+        text-shadow: none;
+        z-index: 1;
+      }
+      #whip-text {
+        position: relative;
+        z-index: 6;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="baofxiao-10-whip"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 大字報 · transparent background (no backdrop clip) -->
+      <div
+        id="whip"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="whip-wrap">
+          <div
+            id="whip-lines"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="whip-content">
+            <div id="whip-tilt">
+              <!-- 3 decreasing-alpha trailing ghost copies (drawn behind) -->
+              <div class="whip-text whip-ghost" id="whip-g3" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div class="whip-text whip-ghost" id="whip-g2" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div class="whip-text whip-ghost" id="whip-g1" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div class="whip-text" id="whip-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // baofxiao-10-whip — 甩入 (whip-in) · single-scene 大字報 (3s @30fps)
+      // Text whips in from far off-screen left (x -1200 -> 0, expo.out),
+      // dragging 3 decreasing-alpha horizontal ghost copies, then
+      // overshoots past center and corrects back (elastic settle).
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "expo.out" } });
+
+      // Precomputed (deterministic) ghost trail config: further back = more lag, lower alpha.
+      // Each ghost trails the main text by a fixed x-offset that collapses to 0 on settle.
+      const GHOSTS = [
+        { sel: "#whip-g1", lag: 150, alpha: 0.5 },  // nearest trail
+        { sel: "#whip-g2", lag: 320, alpha: 0.3 },  // middle
+        { sel: "#whip-g3", lag: 520, alpha: 0.16 }, // furthest / faintest
+      ];
+
+      // ---- initial off-screen state (far left) ----
+      tl.set("#whip-text", { autoAlpha: 0, x: -1200, skewX: 18 }, 0);
+      GHOSTS.forEach((g) => {
+        tl.set(g.sel, { autoAlpha: 0, x: -1200 - g.lag, skewX: 22 }, 0);
+      });
+
+      // ---- speed lines streak in with the whip, then fade ----
+      tl.fromTo(
+        "#whip-lines",
+        { autoAlpha: 0, scaleX: 0.2, x: -600 },
+        { autoAlpha: 0.9, scaleX: 1, x: 0, duration: 0.34, ease: "expo.out" },
+        0.06
+      );
+      tl.to("#whip-lines", { autoAlpha: 0, duration: 0.5, ease: "power2.in" }, 0.5);
+
+      // ---- MAIN WHIP-IN: high-speed slide from left, expo.out ----
+      // land slightly PAST center (overshoot) then correct — the whip snap.
+      tl.to(
+        "#whip-text",
+        { autoAlpha: 1, x: 60, skewX: -6, duration: 0.36, ease: "expo.out" },
+        0.1
+      );
+      // correction / elastic settle back to 0 (overshoot -> rebound -> rest)
+      tl.to(
+        "#whip-text",
+        { x: 0, skewX: 0, duration: 0.9, ease: "elastic.out(1, 0.4)" },
+        0.46
+      );
+
+      // ---- GHOST TRAILS: each lags in, collapses toward the main text, then fades ----
+      GHOSTS.forEach((g, i) => {
+        const inDur = 0.36 + i * 0.05; // furthest ghosts take marginally longer -> smear
+        tl.to(
+          g.sel,
+          { autoAlpha: g.alpha, x: 60 - g.lag * 0.28, skewX: -6, duration: inDur, ease: "expo.out" },
+          0.1 + i * 0.015
+        );
+        // collapse the trail onto the settled text and dissolve the smear
+        tl.to(
+          g.sel,
+          { x: 0, skewX: 0, autoAlpha: 0, duration: 0.42, ease: "power3.out" },
+          0.46 + i * 0.02
+        );
+      });
+
+      // ---- landing impact: full-frame horizontal snap-shake on the whip landing ----
+      tl.to(
+        "#whip-wrap",
+        {
+          keyframes: [
+            { x: 26, duration: 0.045 },
+            { x: -16, duration: 0.045 },
+            { x: 10, duration: 0.045 },
+            { x: -5, duration: 0.045 },
+            { x: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        0.44
+      );
+
+      // ---- landing brightness pop on the text body ----
+      tl.fromTo(
+        "#whip-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.2)", duration: 0.05, ease: "none" },
+        0.46
+      );
+      tl.to("#whip-text", { filter: "brightness(1)", duration: 0.24, ease: "power1.out" }, 0.51);
+
+      // ---- freeze + subtle breathing scale_pulse (ends at scale 1) ----
+      tl.fromTo(
+        "#whip-text",
+        { scale: 1 },
+        { scale: 1.03, duration: 0.45, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.5
+      );
+
+      // ---------- register ----------
+      window.__timelines["baofxiao-10-whip"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

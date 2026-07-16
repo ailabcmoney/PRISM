@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-cyan: #00e0ff;
+        --c-magenta: #ff3bd4;
+        --c-white: #ffffff;
+        --c-ink: #0a0618;
+        --c-violet: #6a2cff;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #ktv-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- KTV subtitle band, docked toward the bottom ---------- */
+      #ktv-band {
+        position: absolute;
+        left: 50%;
+        bottom: 150px;
+        transform: translateX(-50%);
+        width: auto;
+        max-width: 1720px;
+        padding: 46px 90px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 28px;
+        /* translucent dark-violet KTV lyric strip (transparent-friendly) */
+        background: linear-gradient(
+          180deg,
+          rgba(20, 8, 48, 0.42) 0%,
+          rgba(10, 6, 24, 0.62) 100%
+        );
+        border: 3px solid rgba(0, 224, 255, 0.55);
+        box-shadow:
+          0 0 60px rgba(0, 224, 255, 0.28),
+          inset 0 0 40px rgba(106, 44, 255, 0.35);
+        will-change: transform, opacity;
+      }
+
+      /* ---------- ambient 暗紫氛圍光 orbs (soft, NO sunburst) ---------- */
+      #ktv-glow {
+        position: absolute;
+        left: 50%;
+        bottom: 150px;
+        width: 1500px;
+        height: 620px;
+        margin-left: -750px;
+        transform-origin: 50% 60%;
+        pointer-events: none;
+        background:
+          radial-gradient(
+            closest-side,
+            rgba(106, 44, 255, 0.5) 0%,
+            rgba(106, 44, 255, 0) 70%
+          ),
+          radial-gradient(
+            closest-side at 28% 55%,
+            rgba(0, 224, 255, 0.4) 0%,
+            rgba(0, 224, 255, 0) 68%
+          ),
+          radial-gradient(
+            closest-side at 74% 58%,
+            rgba(255, 59, 212, 0.34) 0%,
+            rgba(255, 59, 212, 0) 66%
+          );
+        will-change: transform, opacity;
+      }
+
+      /* ---------- karaoke sweep bar under the lyric ---------- */
+      #ktv-sweep {
+        position: absolute;
+        left: 90px;
+        right: 90px;
+        bottom: 30px;
+        height: 10px;
+        border-radius: 6px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.14);
+      }
+      #ktv-sweep-fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 100%;
+        transform-origin: left center;
+        transform: scaleX(0);
+        background: linear-gradient(
+          90deg,
+          var(--c-cyan) 0%,
+          var(--c-white) 55%,
+          var(--c-magenta) 100%
+        );
+        box-shadow: 0 0 16px rgba(0, 224, 255, 0.8);
+        will-change: transform;
+      }
+
+      /* ---------- main lyric text (per-char colorjump) ---------- */
+      #ktv-text {
+        z-index: 5;
+        display: flex;
+        justify-content: center;
+        align-items: baseline;
+        flex-wrap: nowrap;
+        white-space: nowrap;
+        font-weight: 900;
+        line-height: 1;
+        font-size: 168px;
+      }
+      #ktv-text .ch {
+        display: inline-block;
+        position: relative;
+        font-weight: 900;
+        /* ultra-bold CJK caption with strong dark stroke for readability */
+        -webkit-text-stroke: 10px var(--c-ink);
+        paint-order: stroke fill;
+        color: var(--c-white);
+        text-shadow:
+          0 0 22px rgba(0, 224, 255, 0.55),
+          0 6px 0 rgba(10, 6, 24, 0.5);
+        will-change: transform, color, filter, opacity;
+      }
+      #ktv-text .sp {
+        display: inline-block;
+        width: 0.32em;
+      }
+
+      /* per-beat 音符 note ticks that pop above the jumping char (SVG, no emoji) */
+      #ktv-notes {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        pointer-events: none;
+      }
+      #ktv-notes .note {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 60px;
+        height: 60px;
+        margin: -30px 0 0 -30px;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      #ktv-notes .note svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ktv-02-colorjump"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene KTV lyric · transparent background (no backdrop clip) -->
+      <div
+        id="ktv"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="ktv-wrap">
+          <!-- 暗紫氛圍光 (soft glow, not a burst) -->
+          <div
+            id="ktv-glow"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <!-- KTV subtitle band -->
+          <div
+            id="ktv-band"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <div
+              id="ktv-text"
+              data-layout-allow-occlusion="true"
+              data-layout-allow-overflow="true"
+            >__FX_TEXT__</div>
+            <!-- karaoke sweep bar -->
+            <div id="ktv-sweep" data-layout-allow-overflow="true">
+              <div id="ktv-sweep-fill"></div>
+            </div>
+          </div>
+          <!-- per-beat 音符 note ticks, positioned per char at runtime -->
+          <div
+            id="ktv-notes"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ktv-02-colorjump — 跳色 (single-scene KTV lyric, 3s @30fps)
+      // Choreography: each char snaps color per beat (白 <-> 青 <-> 洋紅),
+      // popping up a touch as it jumps — like karaoke 跳字. A cyan->white
+      // ->magenta karaoke sweep bar fills left-to-right under the lyric,
+      // and 暗紫氛圍光 breathes behind the band. Small music-note ticks
+      // flick out on each char's beat. KTV family palette: bright cyan
+      // (#00e0ff) + white on a dark-violet lyric strip. NOT a sunburst.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded arrays only).
+      // ============================================================
+
+      // ---------- split __FX_TEXT__ into per-char spans ----------
+      (function splitText() {
+        var el = document.getElementById("ktv-text");
+        var raw = el.textContent;
+        el.textContent = "";
+        for (var i = 0; i < raw.length; i++) {
+          var c = raw[i];
+          var span = document.createElement("span");
+          if (c === " " || c === "　") {
+            span.className = "sp";
+          } else {
+            span.className = "ch";
+            span.textContent = c;
+          }
+          el.appendChild(span);
+        }
+      })();
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      const CYAN = "#00e0ff";
+      const MAGENTA = "#ff3bd4";
+      const WHITE = "#ffffff";
+      // per-beat color cycle — the "jump" order (白 -> 青 -> 洋紅 -> 白 ...)
+      const JUMP = [WHITE, CYAN, MAGENTA];
+
+      const chars = gsap.utils.toArray("#ktv-text .ch");
+      const n = chars.length;
+      const START = 0.22;
+      const BEAT = 0.12; // stagger between chars — the karaoke 跳字 tempo
+      const REVEAL_END = START + Math.max(0, n - 1) * BEAT + 0.16;
+
+      // ---------- build one 音符 note tick per char, over that char ----------
+      const notesLayer = document.getElementById("ktv-notes");
+      const wrap = document.getElementById("ktv-wrap");
+      const wrapRect = wrap.getBoundingClientRect();
+      const notes = [];
+      chars.forEach(function (ch) {
+        const r = ch.getBoundingClientRect();
+        const cx = r.left + r.width / 2 - wrapRect.left;
+        const cy = r.top - wrapRect.top - 26;
+        const note = document.createElement("div");
+        note.className = "note";
+        note.style.left = cx + "px";
+        note.style.top = cy + "px";
+        // eighth-note glyph: cyan body + white stroke (SVG, NO emoji)
+        note.innerHTML =
+          '<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+          '<g fill="#00e0ff" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round">' +
+          '<ellipse cx="20" cy="46" rx="12" ry="9" transform="rotate(-18 20 46)"/>' +
+          '<rect x="30" y="10" width="6" height="34" rx="2"/>' +
+          '<path d="M30 10 q18 3 15 22 q-3 -12 -15 -10 z"/>' +
+          "</g></svg>";
+        notesLayer.appendChild(note);
+        notes.push(note);
+      });
+
+      // ---------- ambient 暗紫氛圍光 rises in and breathes ----------
+      tl.fromTo(
+        "#ktv-glow",
+        { autoAlpha: 0, scale: 0.86 },
+        { autoAlpha: 1, scale: 1, duration: 0.5, ease: "power2.out" },
+        0
+      );
+      tl.to(
+        "#ktv-glow",
+        { scale: 1.06, duration: 0.9, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        0.5
+      );
+
+      // ---------- lyric band pops in (KTV strip slides up a touch) ----------
+      tl.fromTo(
+        "#ktv-band",
+        { autoAlpha: 0, y: 40, scale: 0.94 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.34, ease: "back.out(1.7)" },
+        0.06
+      );
+
+      // ---------- per-char COLORJUMP reveal ----------
+      // Each char snaps in on its beat AND jumps to the next cycle color,
+      // popping up slightly (the karaoke 跳字 bounce). This IS the motion.
+      chars.forEach(function (ch, i) {
+        const t = START + i * BEAT;
+        const enterColor = JUMP[i % JUMP.length];
+        // snap-in on the beat: instant color set + pop (no cross-fade — a JUMP)
+        tl.set(ch, { color: enterColor }, t);
+        tl.fromTo(
+          ch,
+          { autoAlpha: 0, scale: 1.55, y: -18 },
+          { autoAlpha: 1, scale: 1, y: 0, duration: 0.13, ease: "back.out(3)" },
+          t
+        );
+        // note tick flicks up on the same beat
+        const note = notes[i];
+        tl.fromTo(
+          note,
+          { autoAlpha: 0, scale: 0.3, y: 10 },
+          { autoAlpha: 1, scale: 1, y: -14, duration: 0.12, ease: "back.out(3)" },
+          t
+        );
+        tl.to(
+          note,
+          { autoAlpha: 0, scale: 1.2, y: -34, duration: 0.24, ease: "power2.out" },
+          t + 0.12
+        );
+      });
+
+      // ---------- karaoke sweep bar fills left->right across the reveal ----------
+      tl.fromTo(
+        "#ktv-sweep-fill",
+        { scaleX: 0 },
+        { scaleX: 1, duration: Math.max(0.4, REVEAL_END - START), ease: "none" },
+        START
+      );
+
+      // ---------- the COLORJUMP emphasis: whole lyric snaps color per beat ----------
+      // After the reveal, every char JUMPS color together on the beat, cycling
+      // 白 -> 青 -> 洋紅 -> 青 -> 白 like a KTV lyric flashing to the music.
+      const JUMP_TIMES = [0.0, 0.16, 0.32, 0.48, 0.64];
+      const JUMP_SEQ = [CYAN, MAGENTA, WHITE, CYAN, MAGENTA];
+      const emphaseStart = REVEAL_END + 0.06;
+      JUMP_TIMES.forEach(function (dt, k) {
+        const col = JUMP_SEQ[k % JUMP_SEQ.length];
+        // hard color snap (JUMP, not fade) + tiny beat-pop on the whole lyric
+        tl.set(chars, { color: col }, emphaseStart + dt);
+        tl.to(
+          "#ktv-text",
+          { scale: 1.05, duration: 0.06, ease: "power2.out", overwrite: "auto" },
+          emphaseStart + dt
+        );
+        tl.to(
+          "#ktv-text",
+          { scale: 1, duration: 0.1, ease: "power1.inOut", overwrite: "auto" },
+          emphaseStart + dt + 0.06
+        );
+      });
+
+      // ---------- glow flashes brighter on each big jump (beat sync) ----------
+      JUMP_TIMES.forEach(function (dt) {
+        tl.to(
+          "#ktv-glow",
+          { filter: "brightness(1.55)", duration: 0.05, ease: "none", overwrite: "auto" },
+          emphaseStart + dt
+        );
+        tl.to(
+          "#ktv-glow",
+          { filter: "brightness(1)", duration: 0.1, ease: "power1.out", overwrite: "auto" },
+          emphaseStart + dt + 0.05
+        );
+      });
+
+      // ---------- settle: land on cyan, gentle breathing (ends at scale 1) ----------
+      const settleAt = emphaseStart + JUMP_TIMES[JUMP_TIMES.length - 1] + 0.2;
+      tl.set(chars, { color: CYAN }, settleAt);
+      tl.to(
+        "#ktv-text",
+        { scale: 1.02, duration: 0.4, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        settleAt
+      );
+
+      // ---------- register ----------
+      window.__timelines["ktv-02-colorjump"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-flame-core: #fff2b0;   /* white-hot core */
+        --c-flame-yellow: #ffd23f; /* forge yellow */
+        --c-flame-orange: #ff7a18; /* main orange */
+        --c-flame-red: #d81e05;    /* deep ember red */
+        --c-ink: #2a0a00;          /* charred outline */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #flame-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #flame-content {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* ================= CSS FLAME BED (rises from below the text) =============
+         Multiple teardrop tongues that flicker/sway. Drawn purely in CSS with
+         radial + conic gradients, no images, no emoji. Anchored to the text
+         baseline and licking UPWARD, tapering to a point. */
+      #flame-bed {
+        position: absolute;
+        left: 50%;
+        bottom: -40px;            /* roots sit just below the caption */
+        transform: translateX(-50%);
+        width: 1200px;
+        height: 620px;
+        z-index: 2;
+        pointer-events: none;
+        filter: blur(2px) contrast(1.15);
+      }
+      .tongue {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform-origin: 50% 100%;
+        /* teardrop: rounded base, sharp tip at top */
+        border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+        background: radial-gradient(
+          ellipse 60% 78% at 50% 88%,
+          var(--c-flame-core) 0%,
+          var(--c-flame-yellow) 22%,
+          var(--c-flame-orange) 52%,
+          var(--c-flame-red) 78%,
+          rgba(216, 30, 5, 0) 100%
+        );
+        mix-blend-mode: screen;
+      }
+      /* clip each tongue into a proper flame silhouette (wide base, pointed top) */
+      .tongue::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: inherit;
+        clip-path: polygon(
+          50% 0%, 62% 16%, 70% 34%, 78% 55%,
+          82% 74%, 74% 90%, 50% 100%,
+          26% 90%, 18% 74%, 22% 55%,
+          30% 34%, 38% 16%
+        );
+      }
+
+      /* ---------- main text: forge-glow orange/yellow gradient, charred stroke ---------- */
+      #flame-tilt {
+        position: relative;
+        z-index: 5;
+        transform: rotate(-3deg);
+      }
+      #flame-text {
+        font-weight: 900;
+        -webkit-text-stroke: 11px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 200px;
+        /* hot metal gradient fill: white-hot bottom -> orange top */
+        background: linear-gradient(
+          180deg,
+          var(--c-flame-yellow) 0%,
+          var(--c-flame-orange) 46%,
+          var(--c-flame-core) 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        /* ember glow + hard charred drop for legibility over the fire */
+        text-shadow:
+          0 0 6px rgba(255, 122, 24, 0.0),
+          6px 8px 0 rgba(42, 10, 0, 0.55);
+      }
+      /* separate glow layer so we can animate its heat without touching the gradient */
+      #flame-glow {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 4;
+        font-weight: 900;
+        -webkit-text-stroke: 11px transparent;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 200px;
+        color: var(--c-flame-orange);
+        filter: blur(14px);
+        opacity: 0.85;
+      }
+
+      /* ---------- ember sparks drifting up (deterministic, precomputed) ---------- */
+      #flame-embers {
+        position: absolute;
+        left: 50%;
+        bottom: 20px;
+        transform: translateX(-50%);
+        width: 1200px;
+        height: 700px;
+        z-index: 6;
+        pointer-events: none;
+      }
+      .ember {
+        position: absolute;
+        bottom: 0;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle at 50% 50%,
+          var(--c-flame-core) 0%,
+          var(--c-flame-yellow) 40%,
+          var(--c-flame-orange) 70%,
+          rgba(255, 122, 24, 0) 100%
+        );
+        mix-blend-mode: screen;
+        will-change: transform, opacity;
+      }
+
+      /* ---------- heat-haze base glow behind everything (warm, transparent) ---------- */
+      #flame-haze {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1500px;
+        height: 900px;
+        transform: translate(-50%, -50%);
+        z-index: 1;
+        pointer-events: none;
+        background: radial-gradient(
+          ellipse 55% 42% at 50% 58%,
+          rgba(255, 122, 24, 0.35) 0%,
+          rgba(216, 30, 5, 0.18) 40%,
+          rgba(216, 30, 5, 0) 72%
+        );
+        filter: blur(6px);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="retie-04-flame"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 火焰大字報 · transparent background (no backdrop clip) -->
+      <div
+        id="flame"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="flame-wrap">
+          <div
+            id="flame-haze"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <div id="flame-content">
+            <!-- flame bed licking up behind/around the text -->
+            <div
+              id="flame-bed"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            ></div>
+
+            <!-- soft heat glow of the text -->
+            <div id="flame-glow" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+
+            <!-- main caption -->
+            <div id="flame-tilt">
+              <div id="flame-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+
+            <!-- rising embers -->
+            <div
+              id="flame-embers"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // retie-04-flame — single-scene 火焰大字報 (3s @30fps)
+      // 熱血賽事 family (橘紅火焰). Transparent-background overlay.
+      // One paused GSAP timeline. Deterministic: no Date.now / Math.random.
+      // Motion: text is forged up from a rising CSS flame bed that sways;
+      //         embers drift upward; the whole caption breathes with heat.
+      // ============================================================
+
+      // ---------- deterministic seeded pseudo-random (mulberry32) ----------
+      function mulberry32(a) {
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const rand = mulberry32(0x1eafba11);
+
+      // ---------- build the flame tongues (precomputed layout) ----------
+      const bed = document.getElementById("flame-bed");
+      const TONGUES = 13;
+      const tongues = [];
+      for (let i = 0; i < TONGUES; i++) {
+        // spread tongues across the base; taller in the middle
+        const t = i / (TONGUES - 1);           // 0..1
+        const mid = 1 - Math.abs(t - 0.5) * 2;  // 0 at edges, 1 at center
+        const x = -540 + t * 1080 + (rand() - 0.5) * 40;
+        const w = 150 + mid * 140 + rand() * 60;
+        const h = 240 + mid * 320 + rand() * 90;
+        const el = document.createElement("div");
+        el.className = "tongue";
+        el.style.width = w + "px";
+        el.style.height = h + "px";
+        el.style.marginLeft = -(w / 2) + "px";
+        el.style.transform = `translateX(${x}px)`;
+        // deeper (redder) tongues behind, brighter in front
+        el.style.opacity = (0.55 + mid * 0.4).toFixed(3);
+        el.style.zIndex = String(Math.round(mid * 10));
+        bed.appendChild(el);
+        tongues.push({ el, phase: rand() * Math.PI * 2, sway: 6 + rand() * 10, h });
+      }
+
+      // ---------- build ember sparks (precomputed start x, size, speed) ----------
+      const emberBox = document.getElementById("flame-embers");
+      const EMBERS = 18;
+      const embers = [];
+      for (let i = 0; i < EMBERS; i++) {
+        const el = document.createElement("div");
+        el.className = "ember";
+        const size = 6 + rand() * 12;
+        el.style.width = size + "px";
+        el.style.height = size + "px";
+        const startX = -520 + rand() * 1040;
+        el.style.transform = `translate(${startX}px, 0px)`;
+        emberBox.appendChild(el);
+        embers.push({
+          el,
+          startX,
+          drift: (rand() - 0.5) * 160,
+          rise: 380 + rand() * 260,
+          delay: rand() * 1.4,
+          dur: 1.1 + rand() * 1.0,
+        });
+      }
+
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // 0) warm haze fades in first (heat gathering)
+      tl.fromTo(
+        "#flame-haze",
+        { autoAlpha: 0, scale: 0.7 },
+        { autoAlpha: 1, scale: 1, duration: 0.4, ease: "power1.out" },
+        0.0
+      );
+
+      // 1) flame bed ROARS UP from below (scaleY 0 -> 1 from the base)
+      gsap.set("#flame-bed", { transformOrigin: "50% 100%" });
+      tl.fromTo(
+        "#flame-bed",
+        { autoAlpha: 0, scaleY: 0.05, scaleX: 0.7 },
+        { autoAlpha: 1, scaleY: 1, scaleX: 1, duration: 0.5, ease: "power3.out" },
+        0.08
+      );
+
+      // 2) TEXT is forged up out of the flames: rises from below + white-hot flash
+      gsap.set("#flame-text", { transformOrigin: "50% 90%" });
+      gsap.set("#flame-glow", { transformOrigin: "50% 90%" });
+      tl.fromTo(
+        "#flame-text",
+        { autoAlpha: 0, y: 120, scaleY: 0.6, scaleX: 1.08, filter: "brightness(3.2)" },
+        { autoAlpha: 1, y: 0, scaleY: 1, scaleX: 1, filter: "brightness(1)", duration: 0.42, ease: "back.out(1.7)" },
+        0.28
+      );
+      tl.fromTo(
+        "#flame-glow",
+        { autoAlpha: 0, y: 120, scaleY: 0.6 },
+        { autoAlpha: 0.85, y: 0, scaleY: 1, duration: 0.42, ease: "back.out(1.7)" },
+        0.28
+      );
+
+      // 3) per-tongue flicker/sway (deterministic sine, seek-safe via keyframes)
+      tongues.forEach((tg, i) => {
+        const amp = tg.sway;
+        // build a looping sway/scale flicker using yoyo keyframes
+        tl.to(
+          tg.el,
+          {
+            keyframes: [
+              { skewX: amp * 0.4, scaleY: 1.12, duration: 0.28 },
+              { skewX: -amp * 0.5, scaleY: 0.9, duration: 0.26 },
+              { skewX: amp * 0.3, scaleY: 1.08, duration: 0.3 },
+              { skewX: -amp * 0.2, scaleY: 0.95, duration: 0.24 },
+              { skewX: 0, scaleY: 1.0, duration: 0.26 },
+            ],
+            ease: "sine.inOut",
+            repeat: 1,
+          },
+          0.55 + (i % 5) * 0.04
+        );
+      });
+
+      // 4) embers drift upward and fade (each precomputed, deterministic)
+      embers.forEach((em) => {
+        tl.fromTo(
+          em.el,
+          { autoAlpha: 0, x: em.startX, y: 0, scale: 1 },
+          {
+            autoAlpha: 0.9,
+            duration: 0.2,
+            ease: "power1.out",
+          },
+          0.5 + em.delay
+        );
+        tl.to(
+          em.el,
+          {
+            x: em.startX + em.drift,
+            y: -em.rise,
+            scale: 0.3,
+            autoAlpha: 0,
+            duration: em.dur,
+            ease: "power1.out",
+          },
+          0.5 + em.delay
+        );
+      });
+
+      // 5) heat shimmer on the caption: subtle breathing + glow pulse (ends at rest)
+      tl.to(
+        "#flame-text",
+        { scale: 1.025, duration: 0.5, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.2
+      );
+      tl.to(
+        "#flame-glow",
+        { autoAlpha: 1.0, scale: 1.04, duration: 0.5, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.2
+      );
+
+      // 6) gentle overall bed shimmer to keep the fire alive to the end
+      tl.to(
+        "#flame-bed",
+        { scaleX: 1.04, scaleY: 1.06, duration: 0.6, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        1.6
+      );
+
+      // ---------- register ----------
+      window.__timelines["retie-04-flame"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

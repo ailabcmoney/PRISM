@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-orange: #ff7a00;
+        --c-orange-hi: #ffb03a;
+        --c-red: #ff2d1a;
+        --c-red-deep: #d41e0e;
+        --c-gold: #ffd21e;
+        --c-gold-hi: #fff2a8;
+        --c-gold-lo: #d99400;
+        --c-white: #ffffff;
+        --c-ink: #2a1400;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #gift-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- gift stack column (boxes pile up from the base) ---------- */
+      #gift-stack {
+        position: absolute;
+        left: 50%;
+        bottom: 150px;
+        width: 900px;
+        height: 760px;
+        margin-left: -450px;
+        pointer-events: none;
+      }
+      /* each present box: a warm 打賞 gift with lid, band + bow */
+      .box {
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        border-radius: 14px;
+        transform-origin: 50% 100%;
+        will-change: transform, opacity;
+        box-shadow:
+          inset 0 8px 14px rgba(255, 255, 255, 0.28),
+          inset 0 -12px 20px rgba(120, 30, 0, 0.4),
+          0 14px 26px rgba(140, 60, 0, 0.4);
+      }
+      /* box body gradient variants (金橘 vs 紅 family palette) */
+      .box.v-orange {
+        background: linear-gradient(160deg, var(--c-orange-hi) 0%, var(--c-orange) 55%, #c95a00 100%);
+        border: 5px solid #a84a00;
+      }
+      .box.v-red {
+        background: linear-gradient(160deg, #ff5a44 0%, var(--c-red) 55%, var(--c-red-deep) 100%);
+        border: 5px solid #9c1608;
+      }
+      /* the lid sitting on top of every box */
+      .box::before {
+        content: "";
+        position: absolute;
+        left: -10px;
+        right: -10px;
+        top: -26px;
+        height: 40px;
+        border-radius: 12px;
+        background: linear-gradient(180deg, var(--c-gold-hi) 0%, var(--c-gold) 60%, var(--c-gold-lo) 100%);
+        border: 4px solid #b87a00;
+        box-shadow: 0 6px 12px rgba(120, 60, 0, 0.35);
+      }
+      /* vertical gold ribbon band down the front */
+      .box::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: -22px;
+        bottom: 0;
+        width: 44px;
+        margin-left: -22px;
+        background: linear-gradient(90deg, var(--c-gold-lo) 0%, var(--c-gold-hi) 45%, var(--c-gold) 55%, var(--c-gold-lo) 100%);
+        box-shadow: inset 0 0 6px rgba(120, 60, 0, 0.5);
+      }
+      /* the ribbon bow on top of a box's lid (two loops) */
+      .bow {
+        position: absolute;
+        left: 50%;
+        top: -46px;
+        width: 96px;
+        height: 40px;
+        margin-left: -48px;
+        z-index: 2;
+      }
+      .bow::before,
+      .bow::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        width: 46px;
+        height: 40px;
+        background: radial-gradient(circle at 40% 40%, var(--c-gold-hi) 0%, var(--c-gold) 50%, var(--c-gold-lo) 100%);
+        border: 3px solid #b87a00;
+      }
+      .bow::before {
+        left: 0;
+        border-radius: 60% 20% 60% 20%;
+        transform: rotate(-8deg);
+      }
+      .bow::after {
+        right: 0;
+        border-radius: 20% 60% 20% 60%;
+        transform: rotate(8deg);
+      }
+
+      /* ---------- ground glow where the stack rests ---------- */
+      #gift-glow {
+        position: absolute;
+        left: 50%;
+        bottom: 118px;
+        width: 1120px;
+        height: 200px;
+        margin-left: -560px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse 60% 100% at 50% 100%,
+          rgba(255, 210, 30, 0.5) 0%,
+          rgba(255, 176, 58, 0.28) 42%,
+          rgba(255, 122, 0, 0.1) 68%,
+          rgba(255, 122, 0, 0) 86%
+        );
+        filter: blur(4px);
+      }
+
+      /* ---------- sparkle stars that pop as boxes land ---------- */
+      #gift-sparks {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .spark {
+        position: absolute;
+        width: 34px;
+        height: 34px;
+        margin: -17px 0 0 -17px;
+        background: var(--c-gold-hi);
+        will-change: transform, opacity;
+        /* 4-point sparkle */
+        clip-path: polygon(
+          50% 0%, 60% 40%, 100% 50%, 60% 60%,
+          50% 100%, 40% 60%, 0% 50%, 40% 40%
+        );
+      }
+
+      /* ---------- main text: bursts out of the top of the stack ---------- */
+      #gift-tilt {
+        position: absolute;
+        left: 50%;
+        top: 300px;
+        z-index: 9;
+      }
+      #gift-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-gold);
+        background: linear-gradient(
+          to bottom,
+          var(--c-gold-hi) 0%,
+          var(--c-gold) 46%,
+          var(--c-orange-hi) 78%,
+          var(--c-orange) 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        text-shadow:
+          0 6px 0 var(--c-orange),
+          0 12px 0 var(--c-red),
+          16px 0 0 var(--c-red),
+          -16px 0 0 var(--c-red),
+          0 -12px 0 var(--c-red),
+          14px 14px 0 var(--c-red),
+          -14px 14px 0 var(--c-red),
+          0 30px 42px rgba(180, 100, 0, 0.6);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="baochong-10-giftstack"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 禮物堆疊 · transparent background (no backdrop clip) -->
+      <div
+        id="gift"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="gift-wrap">
+          <div
+            id="gift-glow"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="gift-stack"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="gift-sparks"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="gift-tilt">
+            <div id="gift-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // baochong-10-giftstack — single-scene 禮物堆疊 (3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Choreography: 打賞 gift boxes drop in and STACK up one by one
+      // from the base, each landing with a squash + a sparkle pop.
+      // Once the tower is built, the caption text BURSTS out of the top.
+      // Family palette: 金橘 + 紅 + 金幣黃 (baochong 打賞暴衝).
+      // Deterministic: no Date.now / Math.random — precomputed arrays.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- deterministic gift stack (bottom -> top, widest at base) ----
+      // Each box: width, height, bottom offset (its resting Y in the column),
+      // colour variant, and a small horizontal wobble so the tower feels stacked
+      // by hand rather than perfectly aligned.
+      const BOXES = [
+        { w: 380, h: 170, bottom: 0,   variant: "v-red",    tilt: 0.0,  bow: true  },
+        { w: 300, h: 150, bottom: 178, variant: "v-orange", tilt: -2.5, bow: false },
+        { w: 240, h: 132, bottom: 336, variant: "v-red",    tilt: 2.0,  bow: false },
+        { w: 190, h: 116, bottom: 476, variant: "v-orange", tilt: -1.5, bow: true  },
+      ];
+      // slight left/right resting offset per box (hand-stacked look)
+      const BOX_DX = [0, 24, -20, 12];
+      // when each box begins to drop (staggered stacking rhythm)
+      const BOX_IN = [0.10, 0.42, 0.74, 1.06];
+
+      const stackHost = document.getElementById("gift-stack");
+      const boxEls = BOXES.map((b, i) => {
+        const el = document.createElement("div");
+        el.className = "box " + b.variant;
+        el.style.width = b.w + "px";
+        el.style.height = b.h + "px";
+        el.style.marginLeft = -(b.w / 2) + "px";
+        // resting position: sit at its stack level with a small hand-stacked dx/tilt
+        el.style.bottom = b.bottom + "px";
+        el.dataset.dx = BOX_DX[i];
+        el.dataset.tilt = b.tilt;
+        if (b.bow) {
+          const bow = document.createElement("div");
+          bow.className = "bow";
+          el.appendChild(bow);
+        }
+        stackHost.appendChild(el);
+        return el;
+      });
+
+      // ---- deterministic sparkle bursts (one near each box's landing) ----
+      // positioned around the top edge of the box that just landed.
+      const SPARKS = [
+        { x: 760, y: 900, s: 1.3 },
+        { x: 1180, y: 880, s: 1.1 },
+        { x: 810, y: 700, s: 1.0 },
+        { x: 1120, y: 540, s: 1.2 },
+        { x: 900, y: 430, s: 1.4 },
+        { x: 1020, y: 400, s: 1.0 },
+      ];
+      const sparkHost = document.getElementById("gift-sparks");
+      const sparkEls = SPARKS.map((s) => {
+        const el = document.createElement("div");
+        el.className = "spark";
+        el.style.left = s.x + "px";
+        el.style.top = s.y + "px";
+        sparkHost.appendChild(el);
+        return el;
+      });
+      // tie each spark to the moment a box lands
+      const SPARK_AT = [0.34, 0.66, 0.98, 1.30, 1.42, 1.36];
+
+      // ================= GROUND GLOW: warms up as the first box lands =======
+      tl.fromTo(
+        "#gift-glow",
+        { autoAlpha: 0, scaleX: 0.55, scaleY: 0.5 },
+        { autoAlpha: 0.9, scaleX: 1, scaleY: 1, duration: 0.4, ease: "power2.out" },
+        0.24
+      );
+
+      // ================= GIFT STACK: boxes drop & pile up one by one ========
+      boxEls.forEach((el, i) => {
+        const at = BOX_IN[i];
+        const dx = parseFloat(el.dataset.dx);
+        const tilt = parseFloat(el.dataset.tilt);
+        // drop from above the tower, fall onto the box below
+        tl.fromTo(
+          el,
+          { autoAlpha: 0, y: -560 - i * 40, x: dx, scaleX: 0.9, scaleY: 1.12, rotation: 0 },
+          { autoAlpha: 1, duration: 0.1, ease: "none" },
+          at
+        );
+        tl.to(
+          el,
+          { y: 0, duration: 0.24, ease: "power3.in" }, // gravity into the stack
+          at
+        );
+        // landing squash then settle to its hand-stacked tilt
+        tl.to(
+          el,
+          { scaleX: 1.14, scaleY: 0.82, duration: 0.08, ease: "power2.out" },
+          at + 0.24
+        );
+        tl.to(
+          el,
+          { scaleX: 1, scaleY: 1, rotation: tilt, duration: 0.34, ease: "elastic.out(1, 0.5)" },
+          at + 0.32
+        );
+      });
+
+      // ================= SPARKLES: pop as each box hits the stack ============
+      sparkEls.forEach((el, i) => {
+        tl.fromTo(
+          el,
+          { autoAlpha: 0, scale: 0.2, rotation: 0 },
+          { autoAlpha: 1, scale: SPARKS[i].s, rotation: 45, duration: 0.14, ease: "back.out(3)" },
+          SPARK_AT[i]
+        );
+        tl.to(
+          el,
+          { autoAlpha: 0, scale: SPARKS[i].s * 1.5, rotation: 90, duration: 0.34, ease: "power2.out" },
+          SPARK_AT[i] + 0.14
+        );
+      });
+
+      // ================= FULL-FRAME SHAKE on the base-box slam ===============
+      tl.to(
+        "#gift-wrap",
+        {
+          keyframes: [
+            { x: -12, y: 8, duration: 0.05 },
+            { x: 10, y: -6, duration: 0.05 },
+            { x: -7, y: 4, duration: 0.05 },
+            { x: 4, y: -3, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        0.34
+      );
+
+      // ================= TEXT BURST: caption shoots out the top of the tower =
+      // hidden until the tower is (mostly) built, then springs up from inside
+      // the top box and overshoots into place.
+      tl.fromTo(
+        "#gift-tilt",
+        { autoAlpha: 0, xPercent: -50, y: 210, scale: 0.35, rotation: -3 },
+        { autoAlpha: 1, xPercent: -50, y: 0, scale: 1, rotation: -3, duration: 0.5, ease: "back.out(2.2)" },
+        1.5
+      );
+      // pop brightness flash as the text clears the lid
+      tl.fromTo(
+        "#gift-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.4)", duration: 0.06, ease: "none" },
+        1.56
+      );
+      tl.to("#gift-text", { filter: "brightness(1)", duration: 0.3, ease: "power1.out" }, 1.64);
+
+      // top box gives a little kick as the text bursts through it
+      tl.to(
+        boxEls[boxEls.length - 1],
+        { y: -14, duration: 0.1, ease: "power2.out" },
+        1.5
+      );
+      tl.to(
+        boxEls[boxEls.length - 1],
+        { y: 0, duration: 0.5, ease: "elastic.out(1, 0.45)" },
+        1.6
+      );
+
+      // ================= HOLD: gentle celebratory bob (ends at rest) =========
+      tl.to(
+        "#gift-tilt",
+        { xPercent: -50, rotation: -3, y: -10, duration: 0.45, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        2.1
+      );
+
+      // ---------- register ----------
+      window.__timelines["baochong-10-giftstack"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

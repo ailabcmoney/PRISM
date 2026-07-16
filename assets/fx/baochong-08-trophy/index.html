@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-orange: #ff7a00;      /* baochong 金橘 */
+        --c-red: #e5231b;         /* 打賞紅 */
+        --c-coin: #ffce2e;        /* 金幣黃 */
+        --c-gold-hi: #fff2b0;     /* 高光金 */
+        --c-gold-deep: #c07a06;   /* 深金描邊 */
+        --c-ink: #2a1400;         /* 深咖啡描邊 */
+        --c-white: #ffffff;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #trophy-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #trophy-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- stage: text + trophy stacked vertically ---------- */
+      #trophy-stage {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        z-index: 5;
+      }
+
+      /* ---------- trophy graphic sits ABOVE the text ---------- */
+      #trophy-icon {
+        position: relative;
+        width: 360px;
+        height: 360px;
+        margin-bottom: -34px; /* nestle the base onto the text */
+        transform-origin: 50% 100%;
+        filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.35));
+      }
+
+      /* radiating gold glow behind the trophy (NOT a full-frame sunburst) */
+      #trophy-glow {
+        position: absolute;
+        left: 50%;
+        top: 34%;
+        width: 620px;
+        height: 620px;
+        margin: -310px 0 0 -310px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(255, 206, 46, 0.9) 0%,
+          rgba(255, 122, 0, 0.55) 28%,
+          rgba(255, 122, 0, 0) 66%
+        );
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      /* single sharp gleam that sweeps across the trophy cup */
+      #trophy-gleam {
+        position: absolute;
+        left: 50%;
+        top: 30%;
+        width: 40px;
+        height: 300px;
+        margin: -150px 0 0 -20px;
+        background: linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(255, 255, 255, 0.95) 50%,
+          rgba(255, 255, 255, 0) 100%
+        );
+        transform: rotate(24deg);
+        border-radius: 50%;
+        z-index: 6;
+        pointer-events: none;
+        mix-blend-mode: screen;
+      }
+
+      /* ---------- main text: gold trophy champion caption ---------- */
+      #trophy-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        position: relative;
+        z-index: 5;
+        /* metallic gold vertical gradient on the fill */
+        color: var(--c-coin);
+        background: linear-gradient(
+          180deg,
+          var(--c-gold-hi) 0%,
+          var(--c-coin) 42%,
+          var(--c-orange) 78%,
+          var(--c-gold-deep) 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-shadow:
+          16px 0 0 var(--c-red),
+          -16px 0 0 var(--c-red),
+          0 16px 0 var(--c-red),
+          0 -16px 0 var(--c-red),
+          12px 12px 0 var(--c-red),
+          -12px 12px 0 var(--c-red),
+          12px -12px 0 var(--c-red),
+          -12px -12px 0 var(--c-red),
+          22px 26px 0 rgba(42, 20, 0, 0.4);
+      }
+      /* red offset layer under the gradient text (background-clip kills text-shadow
+         color on some engines, so back it with a solid outline twin) */
+      #trophy-text-shadow {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-red);
+        z-index: 4;
+        transform: translate(0, 6px);
+      }
+      #trophy-text-holder {
+        position: relative;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* ---------- gold spark burst (radiating short lines from trophy) ---------- */
+      #trophy-sparks {
+        position: absolute;
+        left: 50%;
+        top: 32%;
+        width: 0;
+        height: 0;
+        z-index: 4;
+        pointer-events: none;
+      }
+      .spark {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 8px;
+        height: 46px;
+        margin: -23px 0 0 -4px;
+        border-radius: 4px;
+        background: linear-gradient(
+          to bottom,
+          var(--c-gold-hi),
+          var(--c-orange)
+        );
+        transform-origin: 50% 50%;
+      }
+      .star {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 26px;
+        height: 26px;
+        margin: -13px 0 0 -13px;
+        background: var(--c-gold-hi);
+        clip-path: polygon(
+          50% 0%, 61% 35%, 98% 35%, 68% 57%,
+          79% 91%, 50% 70%, 21% 91%, 32% 57%,
+          2% 35%, 39% 35%
+        );
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="baochong-08-trophy"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 獎盃彈出 · transparent background (no backdrop clip) -->
+      <div
+        id="trophy"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="trophy-wrap">
+          <div id="trophy-content">
+            <div id="trophy-stage">
+              <!-- radiating glow + sparks live around the trophy, not full-frame -->
+              <div
+                id="trophy-glow"
+                data-layout-allow-overflow="true"
+                data-layout-allow-occlusion="true"
+              ></div>
+              <div
+                id="trophy-sparks"
+                data-layout-allow-overflow="true"
+                data-layout-allow-occlusion="true"
+              >
+                <div class="spark" style="transform: rotate(0deg) translateY(-150px)"></div>
+                <div class="spark" style="transform: rotate(45deg) translateY(-150px)"></div>
+                <div class="spark" style="transform: rotate(90deg) translateY(-150px)"></div>
+                <div class="spark" style="transform: rotate(135deg) translateY(-150px)"></div>
+                <div class="spark" style="transform: rotate(180deg) translateY(-150px)"></div>
+                <div class="spark" style="transform: rotate(225deg) translateY(-150px)"></div>
+                <div class="spark" style="transform: rotate(270deg) translateY(-150px)"></div>
+                <div class="spark" style="transform: rotate(315deg) translateY(-150px)"></div>
+                <div class="star" id="star-a" style="transform: translate(-210px, -120px)"></div>
+                <div class="star" id="star-b" style="transform: translate(200px, -90px)"></div>
+                <div class="star" id="star-c" style="transform: translate(-160px, 40px)"></div>
+              </div>
+
+              <!-- TROPHY / CROWN graphic (SVG, gold) -->
+              <svg
+                id="trophy-icon"
+                viewBox="0 0 200 200"
+                data-layout-allow-overflow="true"
+                data-layout-allow-occlusion="true"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <defs>
+                  <linearGradient id="goldCup" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#fff2b0" />
+                    <stop offset="40%" stop-color="#ffce2e" />
+                    <stop offset="78%" stop-color="#ff7a00" />
+                    <stop offset="100%" stop-color="#c07a06" />
+                  </linearGradient>
+                  <linearGradient id="goldBase" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#ffce2e" />
+                    <stop offset="100%" stop-color="#c07a06" />
+                  </linearGradient>
+                </defs>
+                <!-- side handles -->
+                <path
+                  d="M46 44 C10 44 10 96 52 100"
+                  fill="none"
+                  stroke="url(#goldCup)"
+                  stroke-width="13"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M154 44 C190 44 190 96 148 100"
+                  fill="none"
+                  stroke="url(#goldCup)"
+                  stroke-width="13"
+                  stroke-linecap="round"
+                />
+                <!-- cup bowl -->
+                <path
+                  d="M50 36 L150 36 L150 60 C150 104 128 128 100 128 C72 128 50 104 50 60 Z"
+                  fill="url(#goldCup)"
+                  stroke="#c07a06"
+                  stroke-width="4"
+                />
+                <!-- little crown/star on the cup -->
+                <path
+                  d="M100 58 L108 76 L128 78 L113 92 L118 112 L100 100 L82 112 L87 92 L72 78 L92 76 Z"
+                  fill="#e5231b"
+                  stroke="#c07a06"
+                  stroke-width="2"
+                />
+                <!-- stem -->
+                <rect x="92" y="128" width="16" height="22" fill="url(#goldBase)" />
+                <!-- base tiers -->
+                <rect x="70" y="150" width="60" height="14" rx="4" fill="url(#goldBase)" stroke="#c07a06" stroke-width="3" />
+                <rect x="58" y="166" width="84" height="18" rx="5" fill="url(#goldBase)" stroke="#c07a06" stroke-width="3" />
+              </svg>
+
+              <div id="trophy-text-holder">
+                <div id="trophy-text-shadow" aria-hidden="true">__FX_TEXT__</div>
+                <div id="trophy-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              </div>
+            </div>
+          </div>
+          <div id="trophy-gleam"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // baochong-08-trophy — single-scene 獎盃彈出 (3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded/precomputed).
+      // Motion: trophy pops up + perches on the caption, gold light flashes,
+      //         sparks + stars radiate, gleam sweeps across the cup.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // --- 1. caption rises + settles first (foundation the trophy lands on) ---
+      tl.fromTo(
+        "#trophy-text-holder",
+        { autoAlpha: 0, scale: 0.72, y: 60 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.34, ease: "back.out(1.7)" },
+        0.06
+      );
+
+      // --- 2. TROPHY POPS UP from below the caption, overshoots, then perches ---
+      tl.fromTo(
+        "#trophy-icon",
+        { autoAlpha: 0, y: 220, scale: 0.35, rotation: -8 },
+        { autoAlpha: 1, y: 0, scale: 1, rotation: 0, duration: 0.46, ease: "back.out(2.4)" },
+        0.28
+      );
+      // tiny settle wobble on the trophy after it perches
+      tl.to(
+        "#trophy-icon",
+        {
+          keyframes: [
+            { rotation: 4, duration: 0.08 },
+            { rotation: -3, duration: 0.08 },
+            { rotation: 1.5, duration: 0.08 },
+            { rotation: 0, duration: 0.08 },
+          ],
+          ease: "none",
+        },
+        0.72
+      );
+
+      // --- 3. gold GLOW flashes on the moment the trophy lands ---
+      tl.fromTo(
+        "#trophy-glow",
+        { autoAlpha: 0, scale: 0.4 },
+        { autoAlpha: 1, scale: 1.05, duration: 0.22, ease: "power2.out" },
+        0.6
+      );
+      tl.to("#trophy-glow", { autoAlpha: 0.5, scale: 1, duration: 0.4, ease: "sine.out" }, 0.82);
+      // slow breathing glow to keep it alive
+      tl.to(
+        "#trophy-glow",
+        { autoAlpha: 0.72, scale: 1.06, duration: 0.7, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        1.25
+      );
+
+      // brightness pop on the whole trophy at landing
+      tl.fromTo(
+        "#trophy-icon",
+        { filter: "drop-shadow(0 14px 18px rgba(0,0,0,0.35)) brightness(1)" },
+        { filter: "drop-shadow(0 14px 18px rgba(0,0,0,0.35)) brightness(2.2)", duration: 0.06, ease: "none" },
+        0.6
+      );
+      tl.to(
+        "#trophy-icon",
+        { filter: "drop-shadow(0 14px 18px rgba(0,0,0,0.35)) brightness(1)", duration: 0.28, ease: "power1.out" },
+        0.66
+      );
+
+      // --- 4. SPARKS burst outward from the trophy on landing ---
+      tl.fromTo(
+        ".spark",
+        { autoAlpha: 0, scale: 0.2 },
+        { autoAlpha: 1, scale: 1, duration: 0.22, stagger: 0.012, ease: "back.out(2)" },
+        0.62
+      );
+      tl.to(".spark", { autoAlpha: 0, scale: 1.35, duration: 0.4, stagger: 0.01, ease: "power1.out" }, 0.9);
+
+      // --- 5. STARS twinkle in around the trophy (precomputed positions) ---
+      tl.fromTo(
+        ".star",
+        { autoAlpha: 0, scale: 0, rotation: -40 },
+        { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.3, stagger: 0.08, ease: "back.out(3)" },
+        0.7
+      );
+      // gentle star twinkle (deterministic yoyo)
+      tl.to(
+        ".star",
+        { autoAlpha: 0.55, scale: 0.86, duration: 0.5, yoyo: true, repeat: 2, stagger: 0.06, ease: "sine.inOut" },
+        1.1
+      );
+
+      // --- 6. GLEAM sweeps across the cup (champion shine) ---
+      tl.fromTo(
+        "#trophy-gleam",
+        { autoAlpha: 0, x: -260, y: -120 },
+        { autoAlpha: 0.9, x: -40, y: -120, duration: 0.18, ease: "sine.in" },
+        0.86
+      );
+      tl.to(
+        "#trophy-gleam",
+        { autoAlpha: 0, x: 220, y: -120, duration: 0.34, ease: "sine.out" },
+        1.04
+      );
+
+      // --- 7. landing shake on the full frame (impact) ---
+      tl.to(
+        "#trophy-wrap",
+        {
+          keyframes: [
+            { x: -14, y: 8, duration: 0.05 },
+            { x: 12, y: -6, duration: 0.05 },
+            { x: -8, y: 4, duration: 0.05 },
+            { x: 5, y: -3, duration: 0.05 },
+            { x: -2, y: 1, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        0.6
+      );
+
+      // --- 8. caption breathing hold (ends at scale 1) ---
+      tl.to(
+        "#trophy-text-holder",
+        { scale: 1.03, duration: 0.42, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.2
+      );
+      // trophy proud breathe in sync (ends at scale 1)
+      tl.to(
+        "#trophy-icon",
+        { scale: 1.04, duration: 0.42, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.2
+      );
+
+      // ---------- register ----------
+      window.__timelines["baochong-08-trophy"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

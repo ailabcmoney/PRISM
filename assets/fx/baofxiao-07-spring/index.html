@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-yellow: #ffd400;
+        --c-red: #ff3b30;
+        --c-white: #ffffff;
+        --c-ink: #111111;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #spring-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #spring-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- 彈簧線圈 coil (behind text, drawn in CSS) ---------- */
+      #spring-coil {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 340px;
+        height: 620px;
+        margin: -310px 0 0 -170px;
+        /* stacked coil bands: yellow/ink stripes evoke a compressed spring */
+        background: repeating-linear-gradient(
+          -18deg,
+          rgba(255, 212, 0, 0.9) 0px 22px,
+          rgba(17, 17, 17, 0.9) 22px 30px,
+          rgba(255, 59, 48, 0.85) 30px 40px,
+          rgba(17, 17, 17, 0.9) 40px 48px
+        );
+        -webkit-mask-image: radial-gradient(
+          ellipse 60% 50% at 50% 50%,
+          rgba(0, 0, 0, 1) 30%,
+          rgba(0, 0, 0, 0) 80%
+        );
+        mask-image: radial-gradient(
+          ellipse 60% 50% at 50% 50%,
+          rgba(0, 0, 0, 1) 30%,
+          rgba(0, 0, 0, 0) 80%
+        );
+      }
+
+      /* ---------- 集中線 rays (yellow burst, transparent gaps) ---------- */
+      #spring-rays {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1500px;
+        height: 1500px;
+        margin: -750px 0 0 -750px;
+        border-radius: 50%;
+        background: repeating-conic-gradient(
+          from 0deg,
+          rgba(255, 212, 0, 0.8) 0deg 4deg,
+          rgba(255, 212, 0, 0) 4deg 15deg
+        );
+        -webkit-mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 1) 22%,
+          rgba(0, 0, 0, 0) 70%
+        );
+        mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 1) 22%,
+          rgba(0, 0, 0, 0) 70%
+        );
+      }
+
+      /* ---------- bounce dust dots (spring-out puff on landing) ---------- */
+      .spring-dot {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 26px;
+        height: 26px;
+        margin: -13px 0 0 -13px;
+        border-radius: 50%;
+        background: var(--c-yellow);
+        box-shadow: 0 0 0 6px rgba(17, 17, 17, 0.9);
+      }
+
+      /* ---------- main text: 黃字黑描邊紅陰影, +3° tilt ---------- */
+      #spring-tilt {
+        transform: rotate(3deg);
+        position: relative;
+        z-index: 5;
+      }
+      #spring-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-yellow);
+        /* scaleY squash pivots from the bottom edge (spring pushes up from below) */
+        transform-origin: 50% 100%;
+        text-shadow:
+          20px 0 0 var(--c-red),
+          -20px 0 0 var(--c-red),
+          0 20px 0 var(--c-red),
+          0 -20px 0 var(--c-red),
+          14px 14px 0 var(--c-red),
+          -14px 14px 0 var(--c-red),
+          14px -14px 0 var(--c-red),
+          -14px -14px 0 var(--c-red),
+          24px 28px 0 rgba(0, 0, 0, 0.45);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="baofxiao-07-spring"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 大字報 · transparent background (no backdrop clip) -->
+      <div
+        id="spring"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="spring-wrap">
+          <div
+            id="spring-rays"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="spring-coil"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="spring-content">
+            <div id="spring-tilt">
+              <div id="spring-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+          <!-- landing dust dots (positioned via JS, deterministic) -->
+          <div class="spring-dot" data-i="0"></div>
+          <div class="spring-dot" data-i="1"></div>
+          <div class="spring-dot" data-i="2"></div>
+          <div class="spring-dot" data-i="3"></div>
+          <div class="spring-dot" data-i="4"></div>
+          <div class="spring-dot" data-i="5"></div>
+          <div class="spring-dot" data-i="6"></div>
+          <div class="spring-dot" data-i="7"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // baofxiao-07-spring — single-scene 彈簧大字報 (3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Motion: scaleY squash(0.3) pushes up from below -> overshoot
+      // scaleY 1.3 -> elastic.out settle -> small Q-bounce.
+      // Deterministic: no Date.now / Math.random (precomputed arrays).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- deterministic dust-dot layout (8 dots radiating from base) ----
+      const DOTS = document.querySelectorAll(".spring-dot");
+      // precomputed angles (deg) + radii — no Math.random
+      const DOT_ANG = [-150, -120, -95, -60, -30, 210, 240, 270];
+      const DOT_RAD = [280, 340, 300, 360, 290, 330, 300, 350];
+      DOTS.forEach((dot, i) => {
+        const a = (DOT_ANG[i] * Math.PI) / 180;
+        dot.__dx = Math.cos(a) * DOT_RAD[i];
+        dot.__dy = Math.sin(a) * DOT_RAD[i] + 180; // bias downward (base of text)
+        gsap.set(dot, { x: 0, y: 180, scale: 0, autoAlpha: 0 });
+      });
+
+      // ---- initial squashed state: flattened, pushed down out of view ----
+      gsap.set("#spring-text", { autoAlpha: 0, scaleX: 1.25, scaleY: 0.3, y: 260 });
+
+      // 1) SPRING PUSH-UP: squashed text shoots up into place (fast, ease-out)
+      tl.to(
+        "#spring-text",
+        { autoAlpha: 1, y: 0, duration: 0.22, ease: "power3.out" },
+        0.1
+      );
+
+      // 2) OVERSHOOT stretch: spring over-extends tall (scaleY 1.3 / thin X)
+      tl.to(
+        "#spring-text",
+        { scaleX: 0.82, scaleY: 1.3, duration: 0.14, ease: "power2.out" },
+        0.1
+      );
+
+      // 3) ELASTIC SETTLE: springy wobble back to true 1:1 (the money beat)
+      tl.to(
+        "#spring-text",
+        { scaleX: 1, scaleY: 1, duration: 1.0, ease: "elastic.out(1.1, 0.32)" },
+        0.28
+      );
+
+      // landing brightness pop when it hits full height
+      tl.fromTo(
+        "#spring-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.2)", duration: 0.06, ease: "none" },
+        0.28
+      );
+      tl.to("#spring-text", { filter: "brightness(1)", duration: 0.3, ease: "power1.out" }, 0.34);
+
+      // ---- coil compresses then releases underneath the text ----
+      gsap.set("#spring-coil", { autoAlpha: 0, scaleY: 0.35, transformOrigin: "50% 100%" });
+      tl.to("#spring-coil", { autoAlpha: 0.9, scaleY: 0.5, duration: 0.16, ease: "power2.out" }, 0.06);
+      tl.to("#spring-coil", { scaleY: 1, duration: 0.9, ease: "elastic.out(1, 0.3)" }, 0.24);
+      tl.to("#spring-coil", { autoAlpha: 0.35, duration: 0.5, ease: "power1.out" }, 1.1);
+
+      // ---- burst rays pop on the landing beat + slow spin ----
+      tl.fromTo(
+        "#spring-rays",
+        { autoAlpha: 0, scale: 0.4, rotation: 0 },
+        { autoAlpha: 0.9, scale: 1, duration: 0.28, ease: "back.out(1.6)" },
+        0.3
+      );
+      tl.to("#spring-rays", { rotation: -10, duration: 2.2, ease: "none" }, 0.6);
+
+      // ---- dust dots puff outward on the landing beat, then fade ----
+      DOTS.forEach((dot, i) => {
+        tl.to(
+          dot,
+          {
+            x: dot.__dx,
+            y: dot.__dy,
+            scale: 1,
+            autoAlpha: 0.95,
+            duration: 0.24,
+            ease: "power2.out",
+          },
+          0.28 + i * 0.012
+        );
+        tl.to(
+          dot,
+          { autoAlpha: 0, scale: 0.4, duration: 0.34, ease: "power1.in", overwrite: "auto" },
+          0.55 + i * 0.012
+        );
+      });
+
+      // 4) Q-BOUNCE tail: gentle secondary vertical squash-bob (ends at 1)
+      tl.to(
+        "#spring-text",
+        {
+          keyframes: [
+            { scaleY: 1.06, scaleX: 0.97, duration: 0.18 },
+            { scaleY: 0.97, scaleX: 1.02, duration: 0.18 },
+            { scaleY: 1.02, scaleX: 0.99, duration: 0.18 },
+            { scaleY: 1, scaleX: 1, duration: 0.18 },
+          ],
+          ease: "sine.inOut",
+        },
+        1.5
+      );
+
+      // ---------- register ----------
+      window.__timelines["baofxiao-07-spring"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

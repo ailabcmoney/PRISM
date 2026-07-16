@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* biaoti 綜藝字幕條 palette: showbiz navy bar, gold accent + cyan glow line */
+        --c-gold: #ffd94a;
+        --c-gold-deep: #f4a623;
+        --c-cyan: #3fe6ff;
+        --c-magenta: #ff3d8b;
+        --c-navy: #17123a;
+        --c-navy2: #241a52;
+        --c-white: #ffffff;
+        --c-ink: #0c0a20;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #lt-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- lower-third rig anchored to lower ~third of frame ---------- */
+      #lt-rig {
+        position: absolute;
+        left: 130px;
+        bottom: 150px;
+        width: 1400px;
+        height: 300px;
+      }
+
+      /* ---------- gold accent block: the color 色塊 that leads the slide-in ---------- */
+      #lt-accent {
+        position: absolute;
+        left: 0;
+        bottom: 44px;
+        width: 34px;
+        height: 190px;
+        background: linear-gradient(160deg, var(--c-gold) 0%, var(--c-gold-deep) 100%);
+        border-radius: 5px;
+        box-shadow:
+          0 0 22px rgba(255, 217, 74, 0.65),
+          0 10px 26px rgba(0, 0, 0, 0.45);
+        transform-origin: left center;
+      }
+
+      /* ---------- main navy caption bar (the 字幕條 body) ---------- */
+      #lt-bar {
+        position: absolute;
+        left: 34px;
+        bottom: 44px;
+        width: 1360px;
+        height: 190px;
+        overflow: hidden;
+        transform-origin: left center;
+        background: linear-gradient(
+          105deg,
+          rgba(23, 18, 58, 0.96) 0%,
+          rgba(36, 26, 82, 0.96) 62%,
+          rgba(36, 26, 82, 0.82) 100%
+        );
+        border-radius: 6px 12px 12px 6px;
+        box-shadow:
+          0 16px 40px rgba(0, 0, 0, 0.5),
+          inset 0 0 0 2px rgba(63, 230, 255, 0.16);
+      }
+      /* fixed diagonal sheen strip inside the bar (family decoration, NOT a sunburst) */
+      #lt-bar::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 8%;
+        width: 26%;
+        height: 100%;
+        background: linear-gradient(
+          100deg,
+          rgba(63, 230, 255, 0) 0%,
+          rgba(63, 230, 255, 0.12) 50%,
+          rgba(63, 230, 255, 0) 100%
+        );
+        transform: skewX(-14deg);
+      }
+
+      /* ---------- cyan neon underline: the 線 that wipes open under the bar ---------- */
+      #lt-line {
+        position: absolute;
+        left: 34px;
+        bottom: 30px;
+        width: 1360px;
+        height: 7px;
+        transform-origin: left center;
+        background: linear-gradient(
+          90deg,
+          var(--c-cyan) 0%,
+          var(--c-magenta) 78%,
+          var(--c-magenta) 100%
+        );
+        border-radius: 4px;
+        box-shadow: 0 0 16px rgba(63, 230, 255, 0.75);
+      }
+
+      /* small gold end-cap tick riding the far right of the line */
+      #lt-tick {
+        position: absolute;
+        left: 1394px;
+        bottom: 22px;
+        width: 22px;
+        height: 22px;
+        background: var(--c-gold);
+        border-radius: 50%;
+        box-shadow: 0 0 16px rgba(255, 217, 74, 0.85);
+      }
+
+      /* ---------- text row inside the bar ---------- */
+      #lt-textclip {
+        position: absolute;
+        left: 74px;
+        bottom: 44px;
+        width: 1286px;
+        height: 190px;
+        overflow: hidden;
+      }
+      #lt-text {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        white-space: nowrap;
+        font-weight: 900;
+        font-size: 108px;
+        line-height: 1.05;
+        letter-spacing: 2px;
+        color: var(--c-white);
+        -webkit-text-stroke: 3px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow:
+          0 3px 0 rgba(0, 0, 0, 0.35),
+          0 0 26px rgba(63, 230, 255, 0.4);
+      }
+      /* per-character wrappers injected by JS for the "字打入" type-in */
+      #lt-text .ch {
+        display: inline-block;
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="biaoti-07-lowerthird"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 綜藝下三分之一字幕條 · transparent background (no backdrop clip) -->
+      <div
+        id="lt"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="lt-wrap">
+          <div id="lt-rig">
+            <div
+              id="lt-accent"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            ></div>
+            <div
+              id="lt-bar"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            ></div>
+            <div
+              id="lt-line"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            ></div>
+            <div
+              id="lt-tick"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            ></div>
+            <div id="lt-textclip">
+              <div id="lt-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // biaoti-07-lowerthird — 綜藝下三分之一字幕條 (3s @30fps)
+      // Motion: 色塊+bar 從左滑入 → cyan 線 wipe 展開 → 字逐字打入 → 收線退場
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // --- split main text into per-character spans (deterministic) ---
+      (function splitText() {
+        const el = document.getElementById("lt-text");
+        const raw = el.textContent;
+        el.textContent = "";
+        for (let i = 0; i < raw.length; i++) {
+          const c = raw[i];
+          const span = document.createElement("span");
+          span.className = "ch";
+          // keep spaces from collapsing
+          if (c === " ") {
+            span.innerHTML = "&nbsp;";
+          } else {
+            span.textContent = c;
+          }
+          el.appendChild(span);
+        }
+      })();
+
+      const chars = gsap.utils.toArray("#lt-text .ch");
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } });
+
+      // 0) initial hidden states (seek-safe via autoAlpha)
+      tl.set("#lt-accent", { autoAlpha: 0, x: -80, scaleY: 0.2 }, 0);
+      tl.set("#lt-bar", { autoAlpha: 0, x: -60, scaleX: 0.0 }, 0);
+      tl.set("#lt-line", { autoAlpha: 0, scaleX: 0, transformOrigin: "left center" }, 0);
+      tl.set("#lt-tick", { autoAlpha: 0, scale: 0 }, 0);
+      tl.set(chars, { autoAlpha: 0, y: 26, rotationX: -70 }, 0);
+
+      // 1) gold accent block snaps in (grows to full height) — the leading edge
+      tl.to(
+        "#lt-accent",
+        { autoAlpha: 1, x: 0, scaleY: 1, duration: 0.26, ease: "back.out(2.2)" },
+        0.08
+      );
+
+      // 2) navy bar slides + unrolls to the right from the accent edge
+      tl.to(
+        "#lt-bar",
+        { autoAlpha: 1, x: 0, scaleX: 1, duration: 0.42, ease: "power4.out" },
+        0.2
+      );
+
+      // 3) cyan neon line wipes open left→right under the bar
+      tl.to(
+        "#lt-line",
+        { autoAlpha: 1, scaleX: 1, duration: 0.34, ease: "power2.out" },
+        0.42
+      );
+
+      // 4) gold end-cap tick pops at the line's far end
+      tl.to(
+        "#lt-tick",
+        { autoAlpha: 1, scale: 1, duration: 0.22, ease: "back.out(3)" },
+        0.66
+      );
+
+      // 5) 字逐字打入 — each character flips up into place, staggered
+      tl.to(
+        chars,
+        {
+          autoAlpha: 1,
+          y: 0,
+          rotationX: 0,
+          duration: 0.3,
+          ease: "back.out(1.7)",
+          stagger: 0.045,
+        },
+        0.56
+      );
+
+      // 6) settle: tiny bar rebound + line glow breath (holds readable)
+      tl.to(
+        "#lt-bar",
+        { x: 6, duration: 0.12, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        0.62
+      );
+      tl.to(
+        "#lt-line",
+        { filter: "brightness(1.6)", duration: 0.5, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        1.05
+      );
+
+      // 7) exit: line collapses right→left, then bar + accent retract left, text drops
+      tl.to("#lt-tick", { autoAlpha: 0, scale: 0, duration: 0.14, ease: "power1.in" }, 2.52);
+      tl.to(
+        "#lt-line",
+        { scaleX: 0, transformOrigin: "right center", duration: 0.22, ease: "power2.in" },
+        2.5
+      );
+      tl.to(
+        chars,
+        { autoAlpha: 0, y: 18, duration: 0.18, ease: "power1.in", stagger: 0.012 },
+        2.54
+      );
+      tl.to(
+        "#lt-bar",
+        { autoAlpha: 0, x: -50, scaleX: 0.0, duration: 0.28, ease: "power3.in" },
+        2.66
+      );
+      tl.to(
+        "#lt-accent",
+        { autoAlpha: 0, x: -70, scaleY: 0.2, duration: 0.24, ease: "power3.in" },
+        2.72
+      );
+
+      // ---------- register ----------
+      window.__timelines["biaoti-07-lowerthird"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

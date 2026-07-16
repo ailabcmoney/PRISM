@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* 熱血賽事 family palette — 橘紅火焰 */
+        --c-orange: #ff7a00;
+        --c-red: #ff2d0f;
+        --c-amber: #ffc21c;
+        --c-white: #ffffff;
+        --c-ink: #140a04;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #score-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #score-content {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 34px;
+        width: 100%;
+        height: 100%;
+        padding: 80px 140px;
+      }
+
+      /* ---------- rising streaks: hot vertical bars shooting UP behind the score ---------- */
+      #score-updraft {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1400px;
+        height: 1500px;
+        margin: -750px 0 0 -700px;
+        /* vertical hard-edged streaks (fire palette), transparent gaps -> reads as upward speed */
+        background: repeating-linear-gradient(
+          90deg,
+          rgba(255, 45, 15, 0) 0px,
+          rgba(255, 45, 15, 0) 60px,
+          rgba(255, 122, 0, 0.85) 60px,
+          rgba(255, 122, 0, 0.85) 64px,
+          rgba(255, 194, 28, 0.95) 64px,
+          rgba(255, 194, 28, 0.95) 68px,
+          rgba(255, 45, 15, 0) 68px,
+          rgba(255, 45, 15, 0) 132px
+        );
+        /* fade top+bottom so streaks read as rising motion, not a static grid */
+        -webkit-mask-image: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 30%,
+          rgba(0, 0, 0, 1) 74%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        mask-image: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 30%,
+          rgba(0, 0, 0, 1) 74%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        will-change: transform, opacity;
+      }
+
+      /* ---------- rising chevrons: a stack of upward wedges blasting up beside the score ---------- */
+      .chev-col {
+        position: absolute;
+        top: 50%;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        z-index: 6;
+        will-change: transform, opacity;
+      }
+      #score-chev-l {
+        left: 50%;
+        margin-left: -600px;
+      }
+      #score-chev-r {
+        left: 50%;
+        margin-left: 482px;
+      }
+      .chev {
+        width: 118px;
+        height: 66px;
+        background: linear-gradient(0deg, var(--c-red), var(--c-amber));
+        clip-path: polygon(50% 0, 100% 58%, 100% 100%, 50% 42%, 0 100%, 0 58%);
+        filter: drop-shadow(0 0 12px rgba(255, 45, 15, 0.8));
+      }
+
+      /* ---------- the SCORE: odometer digit columns that roll UP to a final value ---------- */
+      #score-board {
+        position: relative;
+        z-index: 8;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        transform: skewX(-6deg);
+      }
+      .digit {
+        position: relative;
+        width: 168px;
+        height: 236px;
+        overflow: hidden;
+        border-radius: 18px;
+        /* slotted scoreboard housing — dark ember panel with a hot rim */
+        background: linear-gradient(180deg, rgba(28, 12, 4, 0.92), rgba(12, 5, 2, 0.92));
+        border: 6px solid var(--c-ink);
+        box-shadow:
+          inset 0 12px 30px rgba(0, 0, 0, 0.65),
+          inset 0 -12px 30px rgba(0, 0, 0, 0.65),
+          0 0 34px rgba(255, 122, 0, 0.5),
+          0 14px 0 rgba(20, 10, 4, 0.4);
+      }
+      /* center highlight band so the "current" digit reads as the selected score */
+      .digit::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 236px;
+        transform: translateY(-50%);
+        background: linear-gradient(
+          180deg,
+          rgba(255, 194, 28, 0) 0%,
+          rgba(255, 122, 0, 0.16) 44%,
+          rgba(255, 122, 0, 0.16) 56%,
+          rgba(255, 194, 28, 0) 100%
+        );
+        pointer-events: none;
+        z-index: 2;
+      }
+      .reel {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        will-change: transform;
+      }
+      .cell {
+        width: 168px;
+        height: 236px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: 900;
+        font-size: 176px;
+        line-height: 1;
+        color: var(--c-amber);
+        -webkit-text-stroke: 8px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow:
+          0 0 26px rgba(255, 122, 0, 0.85),
+          0 6px 0 var(--c-red);
+      }
+
+      /* ---------- main caption text: white body, black stroke, fire glow, rises up ---------- */
+      #score-tilt {
+        position: relative;
+        z-index: 8;
+        transform: skewX(-6deg);
+      }
+      #score-text {
+        font-weight: 900;
+        -webkit-text-stroke: 11px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 150px;
+        color: var(--c-white);
+        text-shadow:
+          12px 0 0 var(--c-red),
+          -12px 0 0 var(--c-orange),
+          0 12px 0 var(--c-red),
+          0 -12px 0 var(--c-orange),
+          8px 8px 0 var(--c-red),
+          -8px 8px 0 var(--c-red),
+          8px -8px 0 var(--c-orange),
+          -8px -8px 0 var(--c-orange),
+          0 0 40px rgba(255, 122, 0, 0.85),
+          20px 24px 0 rgba(20, 10, 4, 0.5);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="retie-03-scorerise"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 比分升 · transparent background (no backdrop clip) -->
+      <div
+        id="score"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="score-wrap">
+          <div
+            id="score-updraft"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="score-chev-l"
+            class="chev-col"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <div class="chev"></div>
+            <div class="chev"></div>
+            <div class="chev"></div>
+          </div>
+          <div
+            id="score-chev-r"
+            class="chev-col"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <div class="chev"></div>
+            <div class="chev"></div>
+            <div class="chev"></div>
+          </div>
+          <div id="score-content">
+            <!-- odometer score: 3 digit columns rolling UP to 7·2·8 -->
+            <div id="score-board" data-layout-allow-occlusion="true">
+              <div class="digit">
+                <div class="reel" id="reel-0">
+                  <div class="cell">0</div>
+                  <div class="cell">1</div>
+                  <div class="cell">2</div>
+                  <div class="cell">3</div>
+                  <div class="cell">4</div>
+                  <div class="cell">5</div>
+                  <div class="cell">6</div>
+                  <div class="cell">7</div>
+                  <div class="cell">8</div>
+                  <div class="cell">9</div>
+                  <div class="cell">0</div>
+                  <div class="cell">1</div>
+                  <div class="cell">2</div>
+                  <div class="cell">3</div>
+                  <div class="cell">4</div>
+                  <div class="cell">5</div>
+                  <div class="cell">6</div>
+                  <div class="cell">7</div>
+                </div>
+              </div>
+              <div class="digit">
+                <div class="reel" id="reel-1">
+                  <div class="cell">0</div>
+                  <div class="cell">1</div>
+                  <div class="cell">2</div>
+                  <div class="cell">3</div>
+                  <div class="cell">4</div>
+                  <div class="cell">5</div>
+                  <div class="cell">6</div>
+                  <div class="cell">7</div>
+                  <div class="cell">8</div>
+                  <div class="cell">9</div>
+                  <div class="cell">0</div>
+                  <div class="cell">1</div>
+                  <div class="cell">2</div>
+                </div>
+              </div>
+              <div class="digit">
+                <div class="reel" id="reel-2">
+                  <div class="cell">0</div>
+                  <div class="cell">1</div>
+                  <div class="cell">2</div>
+                  <div class="cell">3</div>
+                  <div class="cell">4</div>
+                  <div class="cell">5</div>
+                  <div class="cell">6</div>
+                  <div class="cell">7</div>
+                  <div class="cell">8</div>
+                  <div class="cell">9</div>
+                  <div class="cell">0</div>
+                  <div class="cell">1</div>
+                  <div class="cell">2</div>
+                  <div class="cell">3</div>
+                  <div class="cell">4</div>
+                  <div class="cell">5</div>
+                  <div class="cell">6</div>
+                  <div class="cell">7</div>
+                  <div class="cell">8</div>
+                </div>
+              </div>
+            </div>
+            <div id="score-tilt">
+              <div id="score-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // retie-03-scorerise — single-scene 比分升 (3s @30fps)
+      // 熱血賽事 family: 橘紅火焰 + 上升能量.
+      // Choreography: 比分數字快速往上翻升到定值 (odometer roll-up),
+      //   上升的火焰速度線與應援箭頭往上衝, 主字由下方升入定位.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (all values precomputed).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // --- odometer geometry: each cell is 236px tall; reel scrolls UP (negative y) ---
+      // A reel with N cells lands on its final cell when y = -(N-1)*CELL.
+      const CELL = 236;
+      // reel-0 final = index 17 (digit "7"), reel-1 final = index 12 ("2"),
+      // reel-2 final = index 18 ("8")  -> score reads 7 2 8.
+      const finals = [17 * CELL, 12 * CELL, 18 * CELL];
+
+      // ---- 1) rising streak field blasts UPWARD across the frame ----
+      tl.set("#score-updraft", { autoAlpha: 0, y: 600 });
+      tl.to("#score-updraft", { autoAlpha: 1, duration: 0.12, ease: "none" }, 0.0);
+      tl.to("#score-updraft", { y: -260, duration: 0.5, ease: "power3.out" }, 0.0);
+      tl.to("#score-updraft", { y: -820, duration: 2.2, ease: "none" }, 0.5);
+      tl.to("#score-updraft", { autoAlpha: 0.3, duration: 0.6, ease: "power1.in" }, 0.7);
+
+      // ---- 2) score board pops in (rises + scales up from below) ----
+      tl.fromTo(
+        "#score-board",
+        { autoAlpha: 0, y: 150, scale: 0.7 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.7)" },
+        0.06
+      );
+
+      // ---- 3) THE ROLL-UP: each reel spins fast upward then decelerates onto its digit ----
+      // staggered lock so digits settle left->right like a real scoreboard climbing.
+      tl.set("#reel-0", { y: 0 });
+      tl.set("#reel-1", { y: 0 });
+      tl.set("#reel-2", { y: 0 });
+      tl.to("#reel-0", { y: -finals[0], duration: 0.86, ease: "power4.out" }, 0.16);
+      tl.to("#reel-1", { y: -finals[1], duration: 0.98, ease: "power4.out" }, 0.22);
+      tl.to("#reel-2", { y: -finals[2], duration: 1.12, ease: "back.out(1.4)" }, 0.28);
+
+      // ---- 4) lock-in pulse on the board as the last digit settles ----
+      tl.fromTo(
+        "#score-board",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.3)", duration: 0.06, ease: "none" },
+        1.2
+      );
+      tl.to("#score-board", { filter: "brightness(1)", duration: 0.26, ease: "power1.out" }, 1.26);
+      // a small upward "kick" on lock — the score jumps then settles (rising accent)
+      tl.to(
+        "#score-board",
+        { keyframes: [{ y: -18, duration: 0.08 }, { y: 0, duration: 0.16 }], ease: "power2.out" },
+        1.2
+      );
+
+      // ---- 5) MAIN TEXT rises up into place from below with overshoot ----
+      tl.fromTo(
+        "#score-text",
+        { autoAlpha: 0, y: 210, scale: 0.86 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.4, ease: "back.out(2)" },
+        0.72
+      );
+      // heat flare on the caption as it lands
+      tl.fromTo(
+        "#score-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.1)", duration: 0.05, ease: "none" },
+        1.02
+      );
+      tl.to("#score-text", { filter: "brightness(1)", duration: 0.24, ease: "power1.out" }, 1.07);
+
+      // ---- 6) rising chevron stacks shoot UP past the board on impact ----
+      tl.set("#score-chev-l", { autoAlpha: 0, y: 360, scale: 1.15 });
+      tl.set("#score-chev-r", { autoAlpha: 0, y: 360, scale: 1.15 });
+      tl.to("#score-chev-l", { autoAlpha: 1, y: -220, scale: 1, duration: 0.34, ease: "power4.out" }, 0.2);
+      tl.to("#score-chev-r", { autoAlpha: 1, y: -220, scale: 1, duration: 0.34, ease: "power4.out" }, 0.28);
+      tl.to("#score-chev-l", { autoAlpha: 0, y: -540, duration: 0.5, ease: "power2.in" }, 0.62);
+      tl.to("#score-chev-r", { autoAlpha: 0, y: -540, duration: 0.5, ease: "power2.in" }, 0.7);
+
+      // ---- 7) vertical jolt on final lock (frame kicks along the rising axis) ----
+      tl.to(
+        "#score-wrap",
+        {
+          keyframes: [
+            { x: 0, y: -20, duration: 0.05 },
+            { x: 6, y: 12, duration: 0.05 },
+            { x: -4, y: -7, duration: 0.05 },
+            { x: 2, y: 3, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        1.2
+      );
+
+      // ---- 8) freeze + subtle upward-lean breathing on the whole score (ends at rest) ----
+      tl.to(
+        "#score-board",
+        { y: -8, duration: 0.5, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        1.6
+      );
+
+      // ---------- register ----------
+      window.__timelines["retie-03-scorerise"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-red: #ff2a1f;
+        --c-red-deep: #b3000a;
+        --c-white: #ffffff;
+        --c-ink: #0a0a0a;
+        --c-crack: #ff5a4d;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #sh-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #sh-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* ---------- shared text style: red-alert 台式綜藝 ---------- */
+      /* driver copy = the fully-intact text; shards are clones stacked on top. */
+      .sh-text {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-white);
+        text-shadow:
+          16px 0 0 var(--c-red),
+          -16px 0 0 var(--c-red),
+          0 16px 0 var(--c-red),
+          0 -16px 0 var(--c-red),
+          12px 12px 0 var(--c-red-deep),
+          -12px 12px 0 var(--c-red-deep),
+          12px -12px 0 var(--c-red-deep),
+          -12px -12px 0 var(--c-red-deep),
+          22px 26px 0 rgba(0, 0, 0, 0.5);
+      }
+
+      /* the intact driver copy (shown before shatter + after reassemble) */
+      #sh-solid {
+        z-index: 6;
+      }
+
+      /* shard layer: absolutely stacked jagged clip-path clones */
+      #sh-shards {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 7;
+      }
+      .sh-shard {
+        will-change: transform, opacity;
+      }
+
+      /* ---------- crack lines (SVG) — jagged fracture web, not a sunburst ---------- */
+      #sh-cracks {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1600px;
+        height: 900px;
+        margin: -450px 0 0 -800px;
+        z-index: 8;
+        overflow: visible;
+      }
+      #sh-cracks path {
+        fill: none;
+        stroke: var(--c-crack);
+        stroke-width: 6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        filter: drop-shadow(0 0 8px rgba(255, 42, 31, 0.9));
+      }
+
+      /* ---------- shatter dust: small red debris squares ---------- */
+      .sh-dust {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 14px;
+        height: 14px;
+        background: var(--c-red);
+        box-shadow: 0 0 0 3px var(--c-ink);
+        z-index: 5;
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jingxia-08-shatter"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 碎裂 · transparent background (no backdrop clip) -->
+      <div
+        id="sh"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="sh-wrap">
+          <div id="sh-content">
+            <!-- intact driver copy: complete text before shatter, reforms at end -->
+            <div id="sh-solid" class="sh-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+
+            <!-- jagged shard clones (clip-path set per-shard in JS) -->
+            <div id="sh-shards" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></div>
+
+            <!-- fracture crack web -->
+            <svg
+              id="sh-cracks"
+              viewBox="0 0 1600 900"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            >
+              <path id="ck0" d="M800 450 L720 300 L760 190 L690 60" />
+              <path id="ck1" d="M800 450 L980 360 L1120 300 L1300 210" />
+              <path id="ck2" d="M800 450 L640 520 L470 560 L300 660" />
+              <path id="ck3" d="M800 450 L900 620 L960 760 L1040 880" />
+              <path id="ck4" d="M800 450 L740 610 L690 720 L610 850" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jingxia-08-shatter — single-scene 碎裂 (3s @30fps)
+      // Choreography: 字先完整 → 裂成碎片微散又聚回 (shatter then reassemble).
+      // Transparent overlay. One paused GSAP timeline. Deterministic:
+      // no Date.now / Math.random — all randomness is precomputed arrays.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // ---------- deterministic shard geometry (jagged fracture grid) ----------
+      // Each shard is a full-text clone masked to one jagged polygon region.
+      // clip-path percentages are handcrafted so shards tile the text box with
+      // irregular fracture seams (a true shatter, not neat rectangles).
+      const SHARD_CLIPS = [
+        "polygon(0% 0%, 34% 0%, 26% 41%, 44% 58%, 20% 100%, 0% 100%)",
+        "polygon(34% 0%, 68% 0%, 58% 47%, 44% 58%, 26% 41%)",
+        "polygon(68% 0%, 100% 0%, 100% 39%, 74% 52%, 58% 47%)",
+        "polygon(20% 100%, 44% 58%, 58% 47%, 52% 76%, 48% 100%)",
+        "polygon(48% 100%, 52% 76%, 58% 47%, 74% 52%, 78% 74%, 72% 100%)",
+        "polygon(72% 100%, 78% 74%, 74% 52%, 100% 39%, 100% 100%)",
+      ];
+      // per-shard scatter vector (dx, dy, rotation, scale) at peak shatter —
+      // handpicked to fly outward from the text centre. Deterministic.
+      const SHARD_MOVE = [
+        { x: -180, y: -120, r: -22, s: 1.06 },
+        { x: -60, y: -168, r: 14, s: 0.94 },
+        { x: 176, y: -108, r: 20, s: 1.05 },
+        { x: -150, y: 128, r: 18, s: 0.96 },
+        { x: 24, y: 176, r: -12, s: 1.02 },
+        { x: 168, y: 132, r: 24, s: 0.9 },
+      ];
+
+      const shardHost = document.getElementById("sh-shards");
+      const fxText = document.getElementById("sh-solid").textContent;
+      SHARD_CLIPS.forEach((clip, i) => {
+        const el = document.createElement("div");
+        el.className = "sh-text sh-shard";
+        el.id = "shard" + i;
+        el.textContent = fxText;
+        el.style.webkitClipPath = clip;
+        el.style.clipPath = clip;
+        shardHost.appendChild(el);
+      });
+
+      // ---------- deterministic debris dust (24 red shards) ----------
+      // seeded LCG so positions are fixed every render (no Math.random)
+      let seed = 1337;
+      const rnd = () => {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        return seed / 0x7fffffff;
+      };
+      const DUST = [];
+      const dustHost = document.getElementById("sh-content");
+      for (let i = 0; i < 24; i++) {
+        const ang = rnd() * Math.PI * 2;
+        const dist = 220 + rnd() * 300;
+        DUST.push({
+          x: Math.cos(ang) * dist,
+          y: Math.sin(ang) * dist * 0.62,
+          r: (rnd() - 0.5) * 540,
+          delay: rnd() * 0.06,
+          sc: 0.5 + rnd() * 0.9,
+        });
+        const d = document.createElement("div");
+        d.className = "sh-dust";
+        d.id = "dust" + i;
+        dustHost.appendChild(d);
+      }
+
+      // ============================================================
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- PHASE 0 (0.00-0.30): 字先完整 — intact text drops in solid ----
+      tl.fromTo(
+        "#sh-solid",
+        { autoAlpha: 0, scale: 1.35, y: -30 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.3, ease: "back.out(1.7)" },
+        0
+      );
+      // shards + cracks + dust start hidden (seek-safe explicit initial states)
+      tl.set(".sh-shard", { autoAlpha: 0 }, 0);
+      tl.set("#sh-cracks path", { autoAlpha: 0 }, 0);
+      tl.set(".sh-dust", { autoAlpha: 0, scale: 0 }, 0);
+
+      // ---- PHASE 1 (0.55-0.75): FRACTURE — cracks snap across the intact glyphs
+      // white impact blink on the solid text, then cracks flash on.
+      tl.to("#sh-solid", { filter: "brightness(3)", duration: 0.04, ease: "none" }, 0.55);
+      tl.to("#sh-solid", { filter: "brightness(1)", duration: 0.12, ease: "power1.out" }, 0.6);
+      // crack lines stab in via dasharray stroke reveal (no drawSVG plugin dep)
+      document.querySelectorAll("#sh-cracks path").forEach((p) => {
+        const len = p.getTotalLength();
+        p.style.strokeDasharray = len;
+        tl.set(p, { autoAlpha: 1, strokeDashoffset: len }, 0.56);
+        tl.to(p, { strokeDashoffset: 0, duration: 0.16, ease: "power3.out" }, 0.56);
+      });
+      // hard jolt on the whole frame as it cracks
+      tl.to(
+        "#sh-wrap",
+        {
+          keyframes: [
+            { x: -20, y: 10, duration: 0.04 },
+            { x: 16, y: -8, duration: 0.04 },
+            { x: -10, y: 5, duration: 0.04 },
+            { x: 0, y: 0, duration: 0.04 },
+          ],
+          ease: "none",
+        },
+        0.56
+      );
+
+      // ---- PHASE 2 (0.75-0.95): SHATTER — solid swaps to shards, they fly apart
+      tl.set("#sh-solid", { autoAlpha: 0 }, 0.75);
+      tl.set(".sh-shard", { autoAlpha: 1 }, 0.75);
+      // cracks fade as the pieces separate
+      tl.to("#sh-cracks path", { autoAlpha: 0, duration: 0.22, ease: "power1.out" }, 0.75);
+      // each shard scatters outward (微散 — a controlled burst, then it will regroup)
+      SHARD_MOVE.forEach((m, i) => {
+        tl.fromTo(
+          "#shard" + i,
+          { x: 0, y: 0, rotation: 0, scale: 1 },
+          { x: m.x, y: m.y, rotation: m.r, scale: m.s, duration: 0.2, ease: "power3.out" },
+          0.75
+        );
+      });
+      // debris dust bursts outward with the shards
+      DUST.forEach((d, i) => {
+        tl.fromTo(
+          "#dust" + i,
+          { x: 0, y: 0, rotation: 0, scale: 0, autoAlpha: 1 },
+          {
+            x: d.x,
+            y: d.y,
+            rotation: d.r,
+            scale: d.sc,
+            autoAlpha: 1,
+            duration: 0.26,
+            ease: "power3.out",
+          },
+          0.75 + d.delay
+        );
+      });
+
+      // ---- PHASE 3 (0.98-1.32): float — shards hang scattered, dust fades ----
+      tl.to(".sh-dust", { autoAlpha: 0, duration: 0.34, ease: "power1.in" }, 0.98);
+
+      // ---- PHASE 4 (1.15-1.55): 聚回 — shards snap back and reassemble ----
+      SHARD_MOVE.forEach((m, i) => {
+        tl.to(
+          "#shard" + i,
+          { x: 0, y: 0, rotation: 0, scale: 1, duration: 0.4, ease: "back.out(1.4)" },
+          1.15
+        );
+      });
+      // as pieces lock home, swap shards back to the crisp solid copy + impact blink
+      tl.set(".sh-shard", { autoAlpha: 0 }, 1.55);
+      tl.set("#sh-solid", { autoAlpha: 1 }, 1.55);
+      tl.fromTo(
+        "#sh-solid",
+        { filter: "brightness(2.6)" },
+        { filter: "brightness(1)", duration: 0.2, ease: "power1.out" },
+        1.55
+      );
+      // landing settle shake
+      tl.to(
+        "#sh-wrap",
+        {
+          keyframes: [
+            { x: -12, y: 6, duration: 0.04 },
+            { x: 9, y: -4, duration: 0.04 },
+            { x: -5, y: 3, duration: 0.04 },
+            { x: 0, y: 0, duration: 0.04 },
+          ],
+          ease: "none",
+        },
+        1.55
+      );
+
+      // ---- PHASE 5 (1.85-2.85): hold with a subtle tension breathe (ends scale 1)
+      tl.to(
+        "#sh-solid",
+        { scale: 1.03, duration: 0.5, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        1.85
+      );
+
+      // ---------- register ----------
+      window.__timelines["jingxia-08-shatter"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

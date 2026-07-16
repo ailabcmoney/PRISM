@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-cyan: #00e0ff;
+        --c-cyan-soft: #a8f4ff;
+        --c-white: #ffffff;
+        --c-violet: #6a2cff;
+        --c-ink: #0a0618;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #ktv-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- ambient 暗紫氛圍光 (soft mood glow, NOT a sunburst) ---------- */
+      #ktv-glow {
+        position: absolute;
+        left: 50%;
+        bottom: 130px;
+        width: 1560px;
+        height: 620px;
+        margin-left: -780px;
+        transform-origin: 50% 62%;
+        pointer-events: none;
+        background:
+          radial-gradient(
+            closest-side,
+            rgba(106, 44, 255, 0.5) 0%,
+            rgba(106, 44, 255, 0) 70%
+          ),
+          radial-gradient(
+            closest-side at 32% 56%,
+            rgba(0, 224, 255, 0.4) 0%,
+            rgba(0, 224, 255, 0) 66%
+          ),
+          radial-gradient(
+            closest-side at 70% 58%,
+            rgba(106, 44, 255, 0.32) 0%,
+            rgba(106, 44, 255, 0) 66%
+          );
+        will-change: transform, opacity;
+      }
+
+      /* ---------- KTV subtitle band, docked toward the bottom ---------- */
+      #ktv-band {
+        position: absolute;
+        left: 50%;
+        bottom: 150px;
+        transform: translateX(-50%);
+        width: auto;
+        max-width: 1720px;
+        padding: 52px 96px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 30px;
+        /* translucent dark-violet KTV lyric strip (transparent-friendly) */
+        background: linear-gradient(
+          180deg,
+          rgba(20, 8, 48, 0.4) 0%,
+          rgba(10, 6, 24, 0.6) 100%
+        );
+        border: 3px solid rgba(0, 224, 255, 0.5);
+        box-shadow:
+          0 0 60px rgba(0, 224, 255, 0.26),
+          inset 0 0 40px rgba(106, 44, 255, 0.32);
+        will-change: transform, opacity;
+      }
+
+      /* ---------- main lyric text (per-char, ball hops over each) ---------- */
+      #ktv-text {
+        z-index: 5;
+        display: flex;
+        justify-content: center;
+        align-items: baseline;
+        flex-wrap: nowrap;
+        white-space: nowrap;
+        font-weight: 900;
+        line-height: 1;
+        font-size: 172px;
+      }
+      #ktv-text .ch {
+        display: inline-block;
+        position: relative;
+        font-weight: 900;
+        /* ultra-bold CJK caption with strong dark stroke for readability */
+        -webkit-text-stroke: 10px var(--c-ink);
+        paint-order: stroke fill;
+        color: var(--c-white);
+        transform-origin: 50% 100%;
+        text-shadow:
+          0 0 22px rgba(0, 224, 255, 0.5),
+          0 6px 0 rgba(10, 6, 24, 0.5);
+        will-change: transform, color, filter, opacity;
+      }
+      #ktv-text .sp {
+        display: inline-block;
+        width: 0.32em;
+      }
+
+      /* ---------- hop-path guide: faint dotted arc trail the ball follows ---------- */
+      #ktv-hoppath {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        pointer-events: none;
+        overflow: visible;
+      }
+      #ktv-hoppath .dot {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 14px;
+        height: 14px;
+        margin: -7px 0 0 -7px;
+        border-radius: 50%;
+        opacity: 0;
+        background: radial-gradient(
+          circle at 50% 50%,
+          rgba(168, 244, 255, 0.95) 0%,
+          rgba(0, 224, 255, 0.5) 55%,
+          rgba(0, 224, 255, 0) 100%
+        );
+        will-change: transform, opacity;
+      }
+
+      /* ---------- the 卡拉球 karaoke bounce ball (glossy cyan orb) ---------- */
+      #ktv-ball {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 96px;
+        height: 96px;
+        margin: -48px 0 0 -48px;
+        z-index: 8;
+        opacity: 0;
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+      #ktv-ball .orb {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        /* glossy cyan ball: bright top-left highlight into deep cyan core */
+        background:
+          radial-gradient(
+            circle at 34% 30%,
+            #ffffff 0%,
+            var(--c-cyan-soft) 22%,
+            var(--c-cyan) 52%,
+            #0099c8 100%
+          );
+        box-shadow:
+          0 0 22px rgba(0, 224, 255, 0.9),
+          0 0 48px rgba(0, 224, 255, 0.55),
+          inset -8px -10px 18px rgba(0, 90, 130, 0.7),
+          inset 6px 6px 14px rgba(255, 255, 255, 0.55);
+      }
+      /* small specular glint on the orb */
+      #ktv-ball .glint {
+        position: absolute;
+        left: 24%;
+        top: 20%;
+        width: 22px;
+        height: 16px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.92);
+        filter: blur(1px);
+      }
+      /* soft cyan trail puff that lags the ball on each hop */
+      #ktv-trail {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 120px;
+        height: 120px;
+        margin: -60px 0 0 -60px;
+        z-index: 7;
+        opacity: 0;
+        pointer-events: none;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle at 50% 50%,
+          rgba(0, 224, 255, 0.55) 0%,
+          rgba(0, 224, 255, 0) 70%
+        );
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ktv-06-ktvball"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene KTV lyric · transparent background (no backdrop clip) -->
+      <div
+        id="ktv"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="ktv-wrap">
+          <!-- 暗紫氛圍光 (soft glow, not a burst) -->
+          <div
+            id="ktv-glow"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <!-- KTV subtitle band -->
+          <div
+            id="ktv-band"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <div
+              id="ktv-text"
+              data-layout-allow-occlusion="true"
+              data-layout-allow-overflow="true"
+            >__FX_TEXT__</div>
+          </div>
+          <!-- dotted hop-path guide, positioned per char at runtime -->
+          <div
+            id="ktv-hoppath"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <!-- trailing puff + the karaoke bounce ball -->
+          <div id="ktv-trail" data-layout-allow-occlusion="true"></div>
+          <div id="ktv-ball" data-layout-allow-occlusion="true">
+            <div class="orb"></div>
+            <div class="glint"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ktv-06-ktvball — 卡拉球跳 (single-scene KTV lyric, 3s @30fps)
+      // Choreography: one glossy cyan indicator ball (卡拉球) hops in a
+      // parabolic arc from char to char above the lyric — like a karaoke
+      // bouncing ball. The char it lands on snaps to cyan, scales up and
+      // pops; a soft cyan trail lags the ball and a faint dotted arc guide
+      // lights up along the hop path. After the ball crosses the whole
+      // line it rests on the last char and the lyric breathes. KTV family
+      // palette: bright cyan (#00e0ff) + white on a dark-violet lyric strip
+      // with 暗紫氛圍光. NO sunburst / 集中線.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (measured/precomputed only).
+      // ============================================================
+
+      // ---------- split __FX_TEXT__ into per-char spans ----------
+      (function splitText() {
+        var el = document.getElementById("ktv-text");
+        var raw = el.textContent;
+        el.textContent = "";
+        for (var i = 0; i < raw.length; i++) {
+          var c = raw[i];
+          var span = document.createElement("span");
+          if (c === " " || c === "　") {
+            span.className = "sp";
+          } else {
+            span.className = "ch";
+            span.textContent = c;
+          }
+          el.appendChild(span);
+        }
+      })();
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      const CYAN = "#00e0ff";
+      const WHITE = "#ffffff";
+
+      const chars = gsap.utils.toArray("#ktv-text .ch");
+      const n = chars.length;
+
+      // ---------- measure each char center relative to #ktv-wrap ----------
+      const wrap = document.getElementById("ktv-wrap");
+      const wrapRect = wrap.getBoundingClientRect();
+      const pts = chars.map(function (ch) {
+        const r = ch.getBoundingClientRect();
+        return {
+          cx: r.left + r.width / 2 - wrapRect.left,
+          topY: r.top - wrapRect.top, // char top — ball rests just above this
+        };
+      });
+
+      const ball = document.getElementById("ktv-ball");
+      const trail = document.getElementById("ktv-trail");
+
+      // hop cadence: ball lands on each char in turn (the 跳字 tempo)
+      const START = 0.4; // ball drops onto the first char here
+      const HOP = 0.2; // time between landings
+      const REST_ABOVE = 66; // px the ball floats above a char's top when landed
+      const APEX_LIFT = 120; // extra px the ball rises at the arc apex between hops
+
+      // ---------- build the dotted hop-path guide (arc apex dots) ----------
+      // one faint dot at each hop's apex (midpoint between consecutive chars,
+      // lifted up) — a precomputed, deterministic breadcrumb trail.
+      const hoppath = document.getElementById("ktv-hoppath");
+      const guideDots = [];
+      for (let i = 0; i < n - 1; i++) {
+        const mx = (pts[i].cx + pts[i + 1].cx) / 2;
+        const my = Math.min(pts[i].topY, pts[i + 1].topY) - REST_ABOVE - APEX_LIFT * 0.6;
+        const dot = document.createElement("div");
+        dot.className = "dot";
+        dot.style.left = mx + "px";
+        dot.style.top = my + "px";
+        hoppath.appendChild(dot);
+        guideDots.push(dot);
+      }
+
+      // ---------- ambient 暗紫氛圍光 rises in and breathes ----------
+      tl.fromTo(
+        "#ktv-glow",
+        { autoAlpha: 0, scale: 0.86 },
+        { autoAlpha: 1, scale: 1, duration: 0.5, ease: "power2.out" },
+        0
+      );
+      tl.to(
+        "#ktv-glow",
+        { scale: 1.05, duration: 0.9, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        0.5
+      );
+
+      // ---------- lyric band pops in (KTV strip slides up a touch) ----------
+      tl.fromTo(
+        "#ktv-band",
+        { autoAlpha: 0, y: 40, scale: 0.94 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.34, ease: "back.out(1.7)" },
+        0.06
+      );
+
+      // ---------- all chars visible up front (white, unlit) ----------
+      // Reveal the whole line quickly so the BALL is the motion, not a
+      // per-char entrance. Seek-safe autoAlpha set at t=0.06.
+      tl.fromTo(
+        chars,
+        { autoAlpha: 0, y: 16 },
+        {
+          autoAlpha: 1,
+          y: 0,
+          duration: 0.26,
+          ease: "power2.out",
+          stagger: n > 1 ? 0.18 / n : 0,
+        },
+        0.06
+      );
+
+      // ---------- position the ball above the first char and drop it in ----------
+      const first = pts[0];
+      tl.set(ball, { x: first.cx, y: first.topY - REST_ABOVE - 260 }, 0);
+      tl.set(trail, { x: first.cx, y: first.topY - REST_ABOVE - 260 }, 0);
+      // ball fades in as it falls toward the first char
+      tl.fromTo(
+        ball,
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.16, ease: "power1.out" },
+        START - 0.16
+      );
+      // the drop-in onto char 0 (a real "bounce" landing with squash echo)
+      tl.to(
+        ball,
+        { y: first.topY - REST_ABOVE, duration: 0.16, ease: "power2.in", overwrite: "auto" },
+        START - 0.16
+      );
+
+      // helper: light up a char as the ball lands on it
+      function hitChar(ch, t) {
+        // hard snap to cyan (a karaoke JUMP, not a fade) + scale pop
+        tl.set(ch, { color: CYAN }, t);
+        tl.to(
+          ch,
+          {
+            scale: 1.32,
+            duration: 0.12,
+            ease: "back.out(3)",
+            overwrite: "auto",
+          },
+          t
+        );
+        tl.to(
+          ch,
+          { scale: 1.12, duration: 0.26, ease: "power2.out", overwrite: "auto" },
+          t + 0.12
+        );
+        // brightness ping on the hit
+        tl.fromTo(
+          ch,
+          { filter: "brightness(1.9)" },
+          { filter: "brightness(1)", duration: 0.3, ease: "power2.out" },
+          t
+        );
+      }
+
+      // helper: squash the ball on landing, then rebound (bounce feel)
+      function squashBall(t) {
+        tl.to(
+          ball,
+          { scaleX: 1.3, scaleY: 0.7, duration: 0.07, ease: "power2.out", overwrite: "auto" },
+          t
+        );
+        tl.to(
+          ball,
+          { scaleX: 1, scaleY: 1, duration: 0.13, ease: "back.out(2.4)", overwrite: "auto" },
+          t + 0.07
+        );
+      }
+
+      // ---------- the 卡拉球 hops char -> char in a parabolic arc ----------
+      // First landing: char 0 at START.
+      hitChar(chars[0], START);
+      squashBall(START);
+
+      let landAt = START;
+      for (let i = 1; i < n; i++) {
+        const from = pts[i - 1];
+        const to = pts[i];
+        const takeoff = landAt + 0.02; // tiny beat sitting on the char
+        const land = landAt + HOP;
+        const apexT = (takeoff + land) / 2;
+        const restY_from = from.topY - REST_ABOVE;
+        const restY_to = to.topY - REST_ABOVE;
+        const apexY = Math.min(restY_from, restY_to) - APEX_LIFT;
+
+        // ARC: up to the apex then down onto the next char.
+        // x eases linearly-ish across; y goes up (power2.out) then down (power2.in).
+        tl.to(ball, { x: to.cx, duration: land - takeoff, ease: "sine.inOut", overwrite: "auto" }, takeoff);
+        tl.to(ball, { y: apexY, duration: apexT - takeoff, ease: "power2.out", overwrite: "auto" }, takeoff);
+        tl.to(ball, { y: restY_to, duration: land - apexT, ease: "power2.in", overwrite: "auto" }, apexT);
+
+        // trailing puff lags the ball slightly and fades along the hop
+        tl.to(trail, { x: to.cx, duration: land - takeoff, ease: "sine.inOut" }, takeoff + 0.02);
+        tl.to(trail, { y: apexY, duration: apexT - takeoff, ease: "power2.out" }, takeoff + 0.02);
+        tl.to(trail, { y: restY_to, duration: land - apexT, ease: "power2.in" }, apexT + 0.02);
+        tl.fromTo(
+          trail,
+          { autoAlpha: 0.7, scale: 0.7 },
+          { autoAlpha: 0, scale: 1.15, duration: land - takeoff, ease: "power1.out" },
+          takeoff
+        );
+
+        // apex guide dot lights up as the ball passes over it
+        const gdot = guideDots[i - 1];
+        if (gdot) {
+          tl.fromTo(
+            gdot,
+            { autoAlpha: 0, scale: 0.5 },
+            { autoAlpha: 0.85, scale: 1, duration: (land - takeoff) * 0.5, ease: "power1.out" },
+            takeoff
+          );
+          tl.to(
+            gdot,
+            { autoAlpha: 0.25, scale: 1.1, duration: (land - takeoff) * 0.6, ease: "power1.out" },
+            apexT
+          );
+        }
+
+        // land: light the char + squash the ball
+        hitChar(chars[i], land);
+        squashBall(land);
+        landAt = land;
+      }
+
+      // ---------- after crossing: ball settles + a final happy bounce ----------
+      const lastRestY = pts[n - 1].topY - REST_ABOVE;
+      const afterCross = landAt + 0.18;
+      // one small victory hop in place on the last char
+      tl.to(ball, { y: lastRestY - 46, duration: 0.16, ease: "power2.out" }, afterCross);
+      tl.to(ball, { y: lastRestY, duration: 0.18, ease: "power2.in" }, afterCross + 0.16);
+      tl.to(
+        ball,
+        { scaleX: 1.22, scaleY: 0.8, duration: 0.06, ease: "power2.out", overwrite: "auto" },
+        afterCross + 0.34
+      );
+      tl.to(
+        ball,
+        { scaleX: 1, scaleY: 1, duration: 0.14, ease: "back.out(2.4)", overwrite: "auto" },
+        afterCross + 0.4
+      );
+
+      // whole lyric now lit cyan — settle to a steady lit state + breathe
+      const settleAt = afterCross + 0.5;
+      tl.set(chars, { color: CYAN }, settleAt);
+      tl.to(
+        chars,
+        { scale: 1.12, duration: 0.01, ease: "none", overwrite: "auto" },
+        settleAt
+      );
+      tl.to(
+        "#ktv-text",
+        { scale: 1.02, duration: 0.42, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        settleAt
+      );
+      // ball hangs above the last char, gently bobbing (ends settled)
+      tl.to(
+        ball,
+        { y: lastRestY - 12, duration: 0.42, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        settleAt
+      );
+
+      // ---------- register ----------
+      window.__timelines["ktv-06-ktvball"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

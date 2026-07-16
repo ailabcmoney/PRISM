@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-yellow: #ffd400;
+        --c-red: #ff3b30;
+        --c-white: #ffffff;
+        --c-ink: #111111;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #sq-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #sq-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- 落地塵 dust puffs (drawn in CSS, transparent gaps) ---------- */
+      #sq-dust {
+        position: absolute;
+        left: 50%;
+        /* sits just under the text baseline where it "lands" */
+        top: 690px;
+        width: 900px;
+        height: 220px;
+        margin-left: -450px;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .puff {
+        position: absolute;
+        bottom: 0;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle at 50% 45%,
+          rgba(255, 255, 255, 0.9) 0%,
+          rgba(255, 235, 160, 0.55) 45%,
+          rgba(255, 212, 0, 0) 72%
+        );
+      }
+      .puff.p1 { left: 120px; width: 150px; height: 150px; }
+      .puff.p2 { left: 300px; width: 220px; height: 220px; }
+      .puff.p3 { left: 520px; width: 160px; height: 160px; }
+      .puff.p4 { left: 40px;  width: 110px; height: 110px; }
+      .puff.p5 { left: 700px; width: 130px; height: 130px; }
+
+      /* ---------- ground squash line (soft shadow smear on landing) ---------- */
+      #sq-ground {
+        position: absolute;
+        left: 50%;
+        top: 800px;
+        width: 780px;
+        height: 70px;
+        margin-left: -390px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse 50% 50% at 50% 50%,
+          rgba(0, 0, 0, 0.35) 0%,
+          rgba(0, 0, 0, 0) 70%
+        );
+        z-index: 1;
+      }
+
+      /* ---------- main text: 黃字黑描邊紅陰影, slight tilt ---------- */
+      #sq-tilt {
+        transform: rotate(-3deg);
+        position: relative;
+        z-index: 5;
+      }
+      /* the squash/stretch happens on this inner box; transform-origin bottom
+         so a stretch pulls UP and a squash flattens onto the "floor". */
+      #sq-squash {
+        transform-origin: 50% 100%;
+        will-change: transform;
+      }
+      #sq-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-yellow);
+        text-shadow:
+          20px 0 0 var(--c-red),
+          -20px 0 0 var(--c-red),
+          0 20px 0 var(--c-red),
+          0 -20px 0 var(--c-red),
+          14px 14px 0 var(--c-red),
+          -14px 14px 0 var(--c-red),
+          14px -14px 0 var(--c-red),
+          -14px -14px 0 var(--c-red),
+          24px 28px 0 rgba(0, 0, 0, 0.45);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="baofxiao-09-squash"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 大字報 · transparent background (no backdrop clip) -->
+      <div
+        id="sq"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="sq-wrap">
+          <div
+            id="sq-ground"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="sq-dust"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <div class="puff p1"></div>
+            <div class="puff p2"></div>
+            <div class="puff p3"></div>
+            <div class="puff p4"></div>
+            <div class="puff p5"></div>
+          </div>
+          <div id="sq-content">
+            <div id="sq-tilt">
+              <div id="sq-squash">
+                <div id="sq-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // baofxiao-09-squash — 擠壓 (squash & stretch) single-scene 大字報 (3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Classic cartoon squash & stretch:
+      //   1. text stretches tall (scaleY 1.4) high above and DROPS in
+      //   2. impact: squashes flat (scaleY 0.6, scaleX 1.2) on the floor
+      //   3. rebounds (overshoot) then settles back to 1
+      //   4. dust puffs kick out at landing; small residual bounce
+      // Deterministic: no Date.now / Math.random — precomputed values only.
+      // Seek-safe reveals via autoAlpha.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // Precomputed (deterministic) per-puff pop targets — no randomness.
+      const PUFFS = [
+        { sel: ".puff.p1", x: -70, y: -30, s: 1.25 },
+        { sel: ".puff.p2", x: 0, y: -50, s: 1.4 },
+        { sel: ".puff.p3", x: 80, y: -28, s: 1.2 },
+        { sel: ".puff.p4", x: -120, y: -14, s: 1.0 },
+        { sel: ".puff.p5", x: 140, y: -20, s: 1.05 },
+      ];
+
+      // ---- Phase 0: hidden pre-roll, positioned high & stretched ----
+      // Start well above frame, stretched vertically (the "wind-up" of the drop).
+      gsap.set("#sq-squash", { y: -820, scaleX: 0.9, scaleY: 1.4, autoAlpha: 0 });
+      gsap.set("#sq-dust", { autoAlpha: 0 });
+      gsap.set(".puff", { scale: 0, autoAlpha: 0, x: 0, y: 0 });
+      gsap.set("#sq-ground", { autoAlpha: 0, scaleX: 0.2, scaleY: 0.5 });
+
+      // ---- Phase 1: STRETCH & DROP (0.00 -> 0.42) ----
+      // becomes visible immediately as it enters, accelerating downward (fall).
+      tl.to("#sq-squash", { autoAlpha: 1, duration: 0.06, ease: "none" }, 0.0);
+      tl.to(
+        "#sq-squash",
+        { y: 0, duration: 0.42, ease: "power2.in" }, // gravity accel into the floor
+        0.0
+      );
+      // exaggerate the stretch a touch more just before impact (motion-smear feel)
+      tl.to("#sq-squash", { scaleY: 1.5, scaleX: 0.86, duration: 0.42, ease: "power2.in" }, 0.0);
+
+      // ---- Phase 2: IMPACT SQUASH (0.42 -> 0.52) ----
+      // flatten onto the floor: wide & short.
+      tl.to(
+        "#sq-squash",
+        { scaleY: 0.6, scaleX: 1.2, duration: 0.1, ease: "power3.out" },
+        0.42
+      );
+
+      // ground shadow smear snaps wide on impact, then fades
+      tl.to(
+        "#sq-ground",
+        { autoAlpha: 1, scaleX: 1, scaleY: 1, duration: 0.1, ease: "power2.out" },
+        0.42
+      );
+      tl.to("#sq-ground", { autoAlpha: 0.35, scaleX: 0.86, duration: 0.5, ease: "sine.out" }, 0.6);
+
+      // dust puffs kick out at impact then dissipate upward
+      tl.to("#sq-dust", { autoAlpha: 1, duration: 0.04, ease: "none" }, 0.42);
+      PUFFS.forEach((p) => {
+        tl.fromTo(
+          p.sel,
+          { scale: 0, autoAlpha: 0.95, x: 0, y: 0 },
+          { scale: p.s, x: p.x, y: p.y, duration: 0.34, ease: "power2.out" },
+          0.42
+        );
+        tl.to(p.sel, { autoAlpha: 0, y: p.y - 40, duration: 0.4, ease: "power1.in" }, 0.62);
+      });
+
+      // ---- Phase 3: REBOUND overshoot (0.52 -> 0.86) ----
+      // pop back UP past 1 (stretch again), the elastic recoil.
+      tl.to(
+        "#sq-squash",
+        { scaleY: 1.18, scaleX: 0.92, duration: 0.16, ease: "power2.out" },
+        0.52
+      );
+      // full-frame little hop from the recoil
+      tl.to("#sq-wrap", {
+        keyframes: [
+          { y: 6, duration: 0.05 },
+          { y: -10, duration: 0.06 },
+          { y: 4, duration: 0.05 },
+          { y: 0, duration: 0.06 },
+        ],
+        ease: "none",
+      }, 0.42);
+
+      // ---- Phase 4: SETTLE to 1 with a damped squash wobble (0.68 -> ~1.6) ----
+      // overwrite:"auto" so each stage cleanly supersedes the prior scale tween.
+      tl.to("#sq-squash", { scaleY: 0.94, scaleX: 1.04, duration: 0.14, ease: "sine.inOut", overwrite: "auto" }, 0.68);
+      tl.to("#sq-squash", { scaleY: 1.04, scaleX: 0.98, duration: 0.16, ease: "sine.inOut", overwrite: "auto" }, 0.82);
+      tl.to("#sq-squash", { scaleY: 0.99, scaleX: 1.01, duration: 0.16, ease: "sine.inOut", overwrite: "auto" }, 0.98);
+      // land exactly on 1/1 (neutral) and hold
+      tl.to("#sq-squash", { scaleY: 1, scaleX: 1, duration: 0.2, ease: "power1.out", overwrite: "auto" }, 1.14);
+
+      // gentle brightness pop on impact to sell the hit (returns to 1)
+      tl.fromTo(
+        "#sq-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(1.9)", duration: 0.06, ease: "none" },
+        0.42
+      );
+      tl.to("#sq-text", { filter: "brightness(1)", duration: 0.3, ease: "power1.out" }, 0.5);
+
+      // ---- Phase 5: idle breathing squash pulse, ends neutral (1.5 -> ~2.9) ----
+      tl.to(
+        "#sq-squash",
+        { scaleY: 1.03, scaleX: 0.985, duration: 0.5, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.6
+      );
+
+      // ---------- register ----------
+      window.__timelines["baofxiao-09-squash"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
