@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-cyan: #00e0ff;
+        --c-cyan-soft: #7ff0ff;
+        --c-violet: #a24bff;
+        --c-white: #ffffff;
+        --c-purple: #2a0f4a;
+        --c-purple-glow: #7b3fe4;
+        --c-ink: #061019;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #cz-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- ambient dark-violet KTV mood glow (bottom band) ---------- */
+      #cz-ambient {
+        position: absolute;
+        left: 50%;
+        bottom: 40px;
+        width: 1720px;
+        height: 620px;
+        margin-left: -860px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse 50% 50% at 50% 62%,
+          rgba(123, 63, 228, 0.48) 0%,
+          rgba(42, 15, 74, 0.28) 45%,
+          rgba(42, 15, 74, 0) 72%
+        );
+        filter: blur(8px);
+        will-change: opacity;
+      }
+
+      /* ---------- DECORATION: KTV rhythm equalizer bars (music律動) ---------- */
+      /* NOT a sunburst, NOT a neon tube frame. A row of cyan/violet EQ bars
+         behind the caption that pump like a music visualizer — each bar's
+         height is driven deterministically to match the 逐字放大 beat. */
+      #cz-eq {
+        position: absolute;
+        left: 50%;
+        bottom: 190px;
+        width: 1560px;
+        height: 300px;
+        margin-left: -780px;
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+        gap: 14px;
+        overflow: visible;
+      }
+      .eq-bar {
+        width: 26px;
+        height: 40px;
+        border-radius: 8px 8px 3px 3px;
+        transform-origin: 50% 100%;
+        background: linear-gradient(
+          to top,
+          rgba(0, 224, 255, 0.15) 0%,
+          var(--c-cyan) 55%,
+          var(--c-cyan-soft) 100%
+        );
+        box-shadow:
+          0 0 10px rgba(0, 224, 255, 0.55),
+          0 0 24px rgba(123, 63, 228, 0.35);
+        will-change: transform, opacity;
+      }
+
+      /* ---------- DECORATION: pulse ring that snaps out on each glyph pop ----- */
+      #cz-rings {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        pointer-events: none;
+      }
+      .cz-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 200px;
+        height: 200px;
+        margin: -100px 0 0 -100px;
+        border-radius: 50%;
+        border: 5px solid var(--c-cyan);
+        box-shadow:
+          0 0 14px rgba(0, 224, 255, 0.7),
+          inset 0 0 12px rgba(0, 224, 255, 0.4);
+        will-change: transform, opacity;
+        opacity: 0;
+      }
+
+      /* ---------- main text: cyan/white ultra-bold KTV caption ---------- */
+      #cz-content {
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+      }
+      #cz-text {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: center;
+        align-items: center;
+        font-weight: 900;
+        line-height: 1.05;
+        white-space: nowrap;
+        font-size: 180px;
+        letter-spacing: 6px;
+      }
+      /* each glyph: white core, thick cyan stroke, violet-cyan glow — pops per char */
+      .cz-ch {
+        display: inline-block;
+        position: relative;
+        color: var(--c-white);
+        -webkit-text-stroke: 9px var(--c-cyan);
+        paint-order: stroke fill;
+        transform-origin: 50% 60%;
+        text-shadow:
+          0 0 10px rgba(0, 224, 255, 0.9),
+          0 0 26px rgba(0, 224, 255, 0.6),
+          0 4px 0 rgba(6, 16, 25, 0.55),
+          0 0 52px rgba(162, 75, 255, 0.45);
+        will-change: transform, opacity;
+      }
+      /* spaces keep width but no decoration */
+      .cz-sp {
+        display: inline-block;
+        width: 0.42em;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ktv-07-charzoom"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene KTV 逐字放大 · transparent background (no backdrop clip) -->
+      <div
+        id="cz"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="cz-wrap">
+          <div
+            id="cz-ambient"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="cz-eq"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="cz-rings"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="cz-content">
+            <!-- __FX_TEXT__ is injected literally, then split into per-glyph spans -->
+            <div id="cz-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ktv-07-charzoom — 逐字放大 · KTV 唱歌字幕感 (3s @30fps)
+      // 逐字放大蹦出：每個字 scale 0.4 -> 1 staggered pop，強調每一個字，
+      // 走音樂律動。背景 EQ 節奏條與每字蹦出時彈出的脈衝環。
+      // Char-by-char zoom-pop: each glyph springs 0.4 -> 1 with a stagger,
+      // emphasizing every character to a musical beat. Decoration is a KTV
+      // rhythm equalizer + a pulse ring that snaps out on each glyph pop —
+      // NOT a sunburst, NOT a neon tube frame.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded/precomputed).
+      // ============================================================
+
+      // ---- split literal __FX_TEXT__ into per-glyph spans (deterministic) ----
+      (function splitGlyphs() {
+        const host = document.getElementById("cz-text");
+        const raw = host.textContent;
+        host.textContent = "";
+        const chars = Array.from(raw);
+        for (let i = 0; i < chars.length; i++) {
+          const ch = chars[i];
+          if (ch === " ") {
+            const sp = document.createElement("span");
+            sp.className = "cz-sp";
+            host.appendChild(sp);
+            continue;
+          }
+          const span = document.createElement("span");
+          span.className = "cz-ch";
+          span.textContent = ch;
+          span.setAttribute("data-i", String(i));
+          host.appendChild(span);
+        }
+      })();
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      const glyphs = gsap.utils.toArray("#cz-text .cz-ch");
+      const N = Math.max(glyphs.length, 1);
+
+      // ---- build the EQ equalizer bars (deterministic count) ----------------
+      const EQ_N = 21;
+      const eqHost = document.getElementById("cz-eq");
+      for (let i = 0; i < EQ_N; i++) {
+        const b = document.createElement("div");
+        b.className = "eq-bar";
+        eqHost.appendChild(b);
+      }
+      const eqBars = gsap.utils.toArray("#cz-eq .eq-bar");
+
+      // ---- deterministic seeded pseudo-random (mulberry32) ------------------
+      function mulberry32(a) {
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const rand = mulberry32(0x0c7a); // fixed seed → identical every render
+      // per-bar phase + frequency so the equalizer looks lively but deterministic
+      const eqPhase = eqBars.map(() => rand() * Math.PI * 2);
+      const eqFreq = eqBars.map(() => 4.5 + rand() * 4.0);
+      const eqTilt = eqBars.map(() => 0.35 + rand() * 0.65); // per-bar amplitude
+
+      // ============================================================
+      // Timing plan (3s hold):
+      //   0.00–0.30  decoration reveal (ambient + EQ base)
+      //   0.30..     逐字 pop with stagger 0.09s each, back.out spring
+      //   after last  gentle rhythmic breathe on the whole word
+      // ============================================================
+
+      // ---------- decoration reveal: ambient + EQ bars rise ----------
+      tl.fromTo(
+        "#cz-ambient",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.45, ease: "power1.out" },
+        0.0
+      );
+      tl.fromTo(
+        eqBars,
+        { autoAlpha: 0, scaleY: 0.2 },
+        {
+          autoAlpha: 0.9,
+          scaleY: 0.4,
+          duration: 0.3,
+          ease: "power2.out",
+          stagger: { each: 0.012, from: "center" },
+        },
+        0.08
+      );
+
+      // ---------- ENTRANCE: 逐字放大蹦出 (scale 0.4 -> 1, stagger) ----------
+      const POP_START = 0.34;
+      const POP_STEP = 0.09; // stagger per character — the musical beat
+      glyphs.forEach((g, i) => {
+        const t = POP_START + i * POP_STEP;
+        // the signature charzoom: spring from tiny (0.4) with a slight lift,
+        // overshoot via back.out so each char visibly "蹦" out on beat.
+        tl.fromTo(
+          g,
+          { autoAlpha: 0, scale: 0.4, y: 26 },
+          { autoAlpha: 1, scale: 1, y: 0, duration: 0.42, ease: "back.out(2.6)" },
+          t
+        );
+        // over-bright flash on the pop beat, settle back — emphasizes each char
+        tl.fromTo(
+          g,
+          { filter: "brightness(2.4) saturate(1.35)" },
+          { filter: "brightness(1) saturate(1)", duration: 0.36, ease: "power2.out" },
+          t
+        );
+
+        // a pulse ring snaps out of this glyph's beat (decoration synced to pop).
+        // position it roughly under the caption, spread across the width.
+        const ring = document.createElement("div");
+        ring.className = "cz-ring";
+        // horizontal offset from center, spread by index (deterministic)
+        const spread = (i - (N - 1) / 2) * 150;
+        ring.style.marginLeft = (-100 + spread) + "px";
+        document.getElementById("cz-rings").appendChild(ring);
+        tl.fromTo(
+          ring,
+          { autoAlpha: 0.85, scale: 0.35 },
+          { autoAlpha: 0, scale: 1.5, duration: 0.5, ease: "power2.out" },
+          t
+        );
+
+        // the EQ bar nearest this glyph kicks up on its beat (律動 feedback)
+        const kickIdx = Math.round(((i + 0.5) / N) * (EQ_N - 1));
+        const kb = eqBars[kickIdx];
+        if (kb) {
+          tl.to(kb, { scaleY: 2.4, duration: 0.12, ease: "power2.out", overwrite: "auto" }, t);
+          tl.to(kb, { scaleY: 0.5, duration: 0.3, ease: "power1.out", overwrite: "auto" }, t + 0.12);
+        }
+      });
+
+      const lastPop = POP_START + (N - 1) * POP_STEP + 0.42;
+
+      // ---------- SUSTAINED: EQ music律動 pumping across the hold ----------
+      // Drive a normalized progress and map to per-bar heights via precomputed
+      // harmonics — a lively equalizer bounce. Seek-safe (pure function of p).
+      const eqProxy = { p: 0 };
+      function applyEq() {
+        const p = eqProxy.p;
+        // gentle global envelope so it eases in as the pops start
+        const env = p < 0.08 ? p / 0.08 : 1;
+        const tt = p * 2.4; // drive
+        for (let i = 0; i < eqBars.length; i++) {
+          let h =
+            0.5 +
+            0.9 * (0.5 + 0.5 * Math.sin(tt * eqFreq[i] + eqPhase[i])) * eqTilt[i];
+          h += 0.12 * Math.sin(tt * (eqFreq[i] * 2.0) + eqPhase[i]);
+          h = Math.max(0.28, h * env + 0.4 * (1 - env));
+          eqBars[i].style.transform = "scaleY(" + h.toFixed(3) + ")";
+        }
+      }
+      tl.fromTo(
+        eqProxy,
+        { p: 0 },
+        { p: 1, duration: 2.55, ease: "none", onUpdate: applyEq },
+        0.34
+      );
+
+      // ---------- SUSTAINED: rhythmic breathe on the whole word ----------
+      // After all chars are out, the word pulses to the beat (音樂律動),
+      // ending exactly at scale 1 so seek-to-end is a clean centered caption.
+      tl.to(
+        "#cz-text",
+        { scale: 1.035, duration: 0.34, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        Math.max(lastPop, 1.2)
+      );
+      tl.to("#cz-text", { scale: 1, duration: 0.001 }, 2.98);
+
+      // settle EQ bars to a calm resting height at the very end (seek-safe)
+      tl.to(
+        eqBars,
+        {
+          scaleY: 0.5,
+          duration: 0.25,
+          ease: "power1.out",
+          stagger: { each: 0.006, from: "center" },
+        },
+        2.7
+      );
+
+      // ---------- register ----------
+      window.__timelines["ktv-07-charzoom"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

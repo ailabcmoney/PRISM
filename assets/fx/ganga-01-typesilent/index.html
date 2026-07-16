@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* FAMILY (ganga 尷尬冷場): 灰藍低飽和, 安靜, 冷. muted slate-blue, no punch. */
+        --c-slate: #c7ced6; /* main type: cool pale slate */
+        --c-slate-hi: #e6ebf0; /* highlight edge */
+        --c-slate-deep: #6f7d8c; /* deep cool contour */
+        --c-ink: #232a33; /* cold ink stroke (not pure black) */
+        --c-cursor: #8fa0b0; /* muted blue-gray caret */
+        --c-dot: #9aa7b4; /* the awkward ellipsis dots */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #ganga-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- cold vignette 冷場抽暗: gentle blue-gray edge darkening ----------
+         Semi-transparent, cool-tinted — chills the frame without an opaque backdrop.
+         Sets the 尷尬冷場 mood: quiet, drained of colour toward the edges. */
+      #ganga-chill {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 78% 68% at 50% 52%,
+          rgba(40, 52, 66, 0) 44%,
+          rgba(40, 52, 66, 0.22) 80%,
+          rgba(30, 40, 52, 0.4) 100%
+        );
+      }
+
+      #ganga-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 100px 160px;
+      }
+
+      /* ---------- DECORATION (ganga own): 冷場對話框 message field ----------
+         A quiet, cold-gray rounded input-field frame — the "someone is typing…"
+         box you stare at in awkward silence. Thin muted stroke, faint cool fill,
+         semi-transparent so it composes over footage. NOT a sunburst, NOT gold
+         rules — this is a deadpan chat/caption field, drawn in CSS.
+         The soft ground under the type; it does not burst or radiate. */
+      #ganga-field {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 1360px;
+        height: 380px;
+        border-radius: 44px;
+        border: 3px solid rgba(143, 160, 176, 0.34);
+        background: linear-gradient(
+          180deg,
+          rgba(199, 206, 214, 0.07) 0%,
+          rgba(143, 160, 176, 0.05) 100%
+        );
+        box-shadow:
+          inset 0 0 60px rgba(143, 160, 176, 0.08),
+          0 24px 60px rgba(30, 40, 52, 0.22);
+        pointer-events: none;
+      }
+      /* faint corner ticks — the cold "brackets" of the field, like a subtitle slot */
+      #ganga-field::before,
+      #ganga-field::after {
+        content: "";
+        position: absolute;
+        width: 46px;
+        height: 46px;
+        border: 3px solid rgba(143, 160, 176, 0.42);
+      }
+      #ganga-field::before {
+        left: -3px;
+        top: -3px;
+        border-right: none;
+        border-bottom: none;
+        border-top-left-radius: 44px;
+      }
+      #ganga-field::after {
+        right: -3px;
+        bottom: -3px;
+        border-left: none;
+        border-top: none;
+        border-bottom-right-radius: 44px;
+      }
+
+      /* the type line sits inside the field */
+      #ganga-line {
+        position: relative;
+        display: inline-flex;
+        align-items: baseline;
+        white-space: nowrap;
+        z-index: 3;
+      }
+      #ganga-text {
+        font-weight: 900;
+        line-height: 1.16;
+        white-space: nowrap;
+        font-size: 168px;
+        letter-spacing: 0.03em;
+        text-align: center;
+        color: var(--c-slate);
+      }
+      /* each typed glyph — cool pale slate, thin cold contour, no glow, no warmth.
+         Hidden until its keystroke lands (autoAlpha driven by the timeline). */
+      #ganga-text .ch {
+        display: inline-block;
+        color: var(--c-slate);
+        -webkit-text-stroke: 6px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow:
+          0 3px 0 var(--c-slate-deep),
+          0 10px 22px rgba(30, 40, 52, 0.45);
+        will-change: transform, opacity, filter;
+      }
+      /* preserve spaces between words in an inline-flex line */
+      #ganga-text .sp {
+        display: inline-block;
+        width: 0.4em;
+      }
+
+      /* ---------- the awkward ellipsis 「...」 that types out in silence ----------
+         Three muted dots that plonk out one by one, cold and slow — the visual
+         punch line of 尷尬冷場: nothing is said, just「...」. */
+      #ganga-dots {
+        display: inline-flex;
+        align-items: flex-end;
+        margin-left: 0.14em;
+        gap: 0.16em;
+      }
+      #ganga-dots .dot {
+        display: inline-block;
+        width: 40px;
+        height: 40px;
+        margin-bottom: 0.16em;
+        border-radius: 50%;
+        background: var(--c-dot);
+        box-shadow:
+          0 3px 0 var(--c-slate-deep),
+          0 8px 16px rgba(30, 40, 52, 0.4);
+        will-change: transform, opacity;
+      }
+
+      /* ---------- slim cold type-cursor: a thin blue-gray caret that blinks ----------
+         Small, quiet, unhurried — the cursor you watch in dead air. */
+      #ganga-caret {
+        display: inline-block;
+        width: 11px;
+        height: 132px;
+        margin-left: 0.05em;
+        align-self: center;
+        border-radius: 3px;
+        background: var(--c-cursor);
+        box-shadow: 0 0 8px rgba(143, 160, 176, 0.35);
+        will-change: opacity, transform;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ganga-01-typesilent"
+      data-start="0"
+      data-duration="3.2"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 尷尬冷場「打字機沉默」浮字 · transparent (no backdrop clip) -->
+      <div
+        id="ganga"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3.2"
+        data-track-index="1"
+      >
+        <div id="ganga-wrap">
+          <div
+            id="ganga-chill"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="ganga-content">
+            <div
+              id="ganga-field"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            ></div>
+            <div id="ganga-line">
+              <div id="ganga-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <span id="ganga-dots" data-layout-allow-occlusion="true">
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+              </span>
+              <span id="ganga-caret" data-layout-allow-occlusion="true"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ganga-01-typesilent — 尷尬冷場「打字機沉默」single-scene overlay (3.2s @30fps)
+      // FAMILY (ganga 尷尬冷場): 灰藍低飽和, 安靜, 緩慢, 留白, 無爆點, 冷.
+      //   Muted slate-blue, Noto Sans TC ultra-bold but drained of colour, cold
+      //   vignette, deadpan pacing — the humour is the SILENCE, not a punch.
+      // MOTION = typesilent (打字機沉默): text types out slowly, one glyph at a
+      //   time, at an unhurried cold cadence; a slim blue-gray caret blinks and
+      //   trails the type. Each key lands with a tiny SEAT (no bounce, no flash) —
+      //   quiet, weighted, awkward. Then「...」plonks out dot by dot in dead air
+      //   and the caret keeps blinking into the silence. Never accelerates, never
+      //   pops. The joke is the pause.
+      // DECORATION: 冷場對話框 — a muted rounded caption/message field with cold
+      //   corner brackets (the "someone is typing…" box), drawn in CSS. NO sunburst,
+      //   NO 集中線, NO gold. Its own quiet, cold identity.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random — literal text split into glyphs,
+      //   precomputed per-keystroke times only.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- split the literal __FX_TEXT__ into per-glyph spans (deterministic) ----
+      // Reads the literal text content of #ganga-text and rebuilds it as .ch / .sp
+      // spans so each character can be revealed on its own keystroke.
+      const chars = (function buildGlyphs() {
+        const host = document.getElementById("ganga-text");
+        const raw = host ? host.textContent : "";
+        const out = [];
+        if (!host) return out;
+        host.textContent = "";
+        for (let i = 0; i < raw.length; i++) {
+          const c = raw[i];
+          if (c === " " || c === "　") {
+            const s = document.createElement("span");
+            s.className = "sp";
+            host.appendChild(s);
+            continue; // spaces are not "typed" — they just hold width
+          }
+          const s = document.createElement("span");
+          s.className = "ch";
+          s.textContent = c;
+          host.appendChild(s);
+          out.push(s);
+        }
+        return out;
+      })();
+
+      // cold vignette 冷場抽暗: slow, gentle cool darken-in (sets the chilly mood).
+      tl.fromTo(
+        "#ganga-chill",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 1.1, ease: "power1.out" },
+        0.0
+      );
+
+      // 冷場對話框: the muted message field fades + settles up a hair before typing —
+      //   the empty box you stare at. Quiet, no scale-pop, no bounce.
+      tl.fromTo(
+        "#ganga-field",
+        { autoAlpha: 0, y: 10 },
+        { autoAlpha: 1, y: 0, duration: 0.7, ease: "power2.out" },
+        0.1
+      );
+
+      // ---- TYPESILENT core: reveal each glyph on a slow, steady cold cadence ----
+      //   Cadence is precomputed & fixed (no randomness). Deliberately unhurried so
+      //   the frame feels like awkward dead air. Each key SEATS (settles down a
+      //   touch, no overshoot) instead of bouncing — cold, weighted, deadpan.
+      const N = chars.length;
+      const typeStart = 0.7; // first key lands after the field appears
+      const typeEnd = 2.05; // last glyph of the phrase seats, leaving room for「...」
+      const span = Math.max(typeEnd - typeStart, 0.4);
+      const step = N > 1 ? span / (N - 1) : 0;
+      chars.forEach((el, i) => {
+        const at = typeStart + step * i;
+        tl.fromTo(
+          el,
+          { autoAlpha: 0, y: -10, filter: "brightness(1.35)" },
+          {
+            autoAlpha: 1,
+            y: 0,
+            filter: "brightness(1)",
+            duration: Math.min(0.18, step > 0 ? step * 0.95 : 0.18),
+            ease: "power2.out", // no back/elastic — it SEATS, never bounces
+          },
+          at
+        );
+      });
+
+      // ---- the awkward「...」: three muted dots plonk out one by one AFTER the
+      //   phrase, spaced wide and slow — the cold-场 punch line. Each dot just
+      //   appears with a tiny seat, no bounce. This is the silence made visible.
+      const dotStart = typeEnd + 0.22; // a beat of dead air before the ellipsis
+      const dotStep = 0.34; // deliberately wide, unhurried spacing
+      gsap.utils.toArray("#ganga-dots .dot").forEach((el, i) => {
+        const at = dotStart + dotStep * i;
+        tl.fromTo(
+          el,
+          { autoAlpha: 0, y: -8, scale: 0.7 },
+          { autoAlpha: 1, y: 0, scale: 1, duration: 0.16, ease: "power2.out" },
+          at
+        );
+      });
+
+      // ---- caret: a slim cold type-cursor that trails the type and blinks in a
+      //   steady, slow, deterministic cadence — the heartbeat of the dead air. It
+      //   gets a tiny recoil kick on each keystroke, then keeps blinking into the
+      //   silence after「...」lands (it never leaves — the awkwardness lingers).
+      const caret = document.getElementById("ganga-caret");
+      // slow steady blink across the whole clip (deterministic stepped alpha).
+      tl.fromTo(
+        caret,
+        { autoAlpha: 1 },
+        { autoAlpha: 0.1, duration: 0.34, yoyo: true, repeat: 9, ease: "steps(1)" },
+        0.1
+      );
+      // per-keystroke recoil: caret nudged right then eases back with each glyph —
+      //   reinforces the slow "being typed" rhythm without any bounce.
+      chars.forEach((el, i) => {
+        const at = typeStart + step * i;
+        tl.to(
+          caret,
+          {
+            keyframes: [
+              { x: 8, duration: Math.min(0.07, step * 0.5 || 0.07) },
+              { x: 0, duration: Math.min(0.12, step * 0.5 || 0.12) },
+            ],
+            ease: "power2.out",
+          },
+          at
+        );
+      });
+
+      // final cold hold: nothing resolves. The field, the「...」, and the still-
+      //   blinking caret just sit in the muted frame. A whisper of a settle on the
+      //   whole line (y 0 -> 3) reads as a resigned "…okay then." Ends static.
+      tl.to("#ganga-line", { y: 3, duration: 0.8, ease: "sine.inOut" }, typeEnd + 0.1);
+
+      // ---------- register ----------
+      window.__timelines["ganga-01-typesilent"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

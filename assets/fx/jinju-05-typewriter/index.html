@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-gold: #ffc83d;
+        --c-gold-hi: #ffe6a3;
+        --c-gold-deep: #b8862a;
+        --c-ink: #0a0a0a;
+        --c-ink-soft: #1c1508;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Serif TC", serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #jinju-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- vignette 抽暗: soft radial darkening toward edges ----------
+         Semi-transparent (never fully opaque) so the overlay stays composable. */
+      #jinju-vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 72% 64% at 50% 50%,
+          rgba(0, 0, 0, 0) 40%,
+          rgba(0, 0, 0, 0.32) 78%,
+          rgba(0, 0, 0, 0.5) 100%
+        );
+      }
+
+      #jinju-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 100px 160px;
+      }
+
+      /* ---------- 稿紙格線 decoration (家族裝飾: 金色手稿橫線, NOT a sunburst) ----------
+         Two faint gold "manuscript" rules that bracket the phrase above and below —
+         evokes a page being typed onto. Thin, elegant, semi-transparent gold so the
+         overlay stays composable over footage. This is the typewriter's paper, drawn
+         in CSS; it does NOT burst or radiate. */
+      #jinju-rule {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1240px;
+        height: 360px;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+      #jinju-rule .line {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        transform-origin: left center;
+        /* gold rule that fades to nothing at both ends — a drawn manuscript line */
+        background: linear-gradient(
+          90deg,
+          rgba(255, 200, 61, 0) 0%,
+          rgba(255, 200, 61, 0.55) 16%,
+          rgba(255, 230, 163, 0.7) 50%,
+          rgba(255, 200, 61, 0.55) 84%,
+          rgba(255, 200, 61, 0) 100%
+        );
+        filter: drop-shadow(0 0 6px rgba(255, 200, 61, 0.3));
+      }
+      #jinju-rule .line.top {
+        top: 0;
+      }
+      #jinju-rule .line.bottom {
+        bottom: 0;
+      }
+      /* faint left "margin" tick — the carriage origin the type marches from */
+      #jinju-rule .margin {
+        position: absolute;
+        left: 3%;
+        top: 12%;
+        height: 76%;
+        width: 2px;
+        transform-origin: top center;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 200, 61, 0) 0%,
+          rgba(255, 200, 61, 0.4) 20%,
+          rgba(255, 200, 61, 0.4) 80%,
+          rgba(255, 200, 61, 0) 100%
+        );
+        filter: drop-shadow(0 0 5px rgba(255, 200, 61, 0.25));
+      }
+
+      /* ---------- main text: 金色襯線字, gold-foil fill, typed char by char ---------- */
+      #jinju-line {
+        position: relative;
+        display: inline-flex;
+        align-items: baseline;
+        white-space: nowrap;
+      }
+      #jinju-text {
+        font-weight: 900;
+        line-height: 1.18;
+        white-space: nowrap;
+        font-size: 172px;
+        letter-spacing: 0.04em;
+        text-align: center;
+        color: var(--c-gold);
+      }
+      /* each typed glyph — gold-foil gradient fill, thin ink contour, warm glow.
+         Hidden until its keystroke lands (autoAlpha driven by the timeline). */
+      #jinju-text .ch {
+        display: inline-block;
+        background: linear-gradient(
+          180deg,
+          var(--c-gold-hi) 0%,
+          var(--c-gold) 46%,
+          var(--c-gold-deep) 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        -webkit-text-stroke: 2px rgba(10, 10, 10, 0.55);
+        paint-order: stroke fill;
+        filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.55))
+          drop-shadow(0 0 26px rgba(255, 200, 61, 0.24));
+        will-change: transform, opacity, filter;
+      }
+      /* preserve spaces between words in an inline-flex line */
+      #jinju-text .sp {
+        display: inline-block;
+        width: 0.42em;
+      }
+
+      /* ---------- blinking type cursor: a slim gold caret that trails the type ---------- */
+      #jinju-caret {
+        display: inline-block;
+        width: 14px;
+        height: 148px;
+        margin-left: 0.06em;
+        align-self: center;
+        border-radius: 3px;
+        background: linear-gradient(
+          180deg,
+          var(--c-gold-hi) 0%,
+          var(--c-gold) 55%,
+          var(--c-gold-deep) 100%
+        );
+        box-shadow: 0 0 18px rgba(255, 200, 61, 0.55);
+        will-change: opacity, transform;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jinju-05-typewriter"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 金句「逐字打字」浮字 · transparent background (no backdrop clip) -->
+      <div
+        id="jinju"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="jinju-wrap">
+          <div
+            id="jinju-vignette"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="jinju-content">
+            <div
+              id="jinju-rule"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            >
+              <span class="line top"></span>
+              <span class="line bottom"></span>
+              <span class="margin"></span>
+            </div>
+            <div id="jinju-line">
+              <div id="jinju-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <span id="jinju-caret" data-layout-allow-occlusion="true"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jinju-05-typewriter — 金句「逐字打字」single-scene overlay (3s @30fps)
+      // FAMILY (jinju): 黑金高級感, Noto Serif TC 襯線, 金色 #FFC83D, vignette 抽暗,
+      //   慢而優雅, 無綜藝爆點.
+      // MOTION = typewriter (逐字打字): 每個字依固定節奏逐一浮現, 一道細游標隨打字
+      //   前進並閃爍; 每個字落下時輕微下沉 + 亮度脈衝, 像被鍵入紙面. 沉穩節奏, 不爆.
+      // DECORATION: 稿紙金色橫線 + 左邊界 tick (紙的隱喻, NO sunburst / 集中線).
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random — literal text split into glyphs,
+      //   precomputed per-keystroke times only.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- split the literal __FX_TEXT__ into per-glyph spans (deterministic) ----
+      // Reads the literal text content of #jinju-text and rebuilds it as .ch / .sp
+      // spans so each character can be revealed on its own keystroke.
+      const chars = (function buildGlyphs() {
+        const host = document.getElementById("jinju-text");
+        const raw = host ? host.textContent : "";
+        const out = [];
+        if (!host) return out;
+        host.textContent = "";
+        for (let i = 0; i < raw.length; i++) {
+          const c = raw[i];
+          if (c === " " || c === "　") {
+            const s = document.createElement("span");
+            s.className = "sp";
+            host.appendChild(s);
+            continue; // spaces are not "typed" — they just hold width
+          }
+          const s = document.createElement("span");
+          s.className = "ch";
+          s.textContent = c;
+          host.appendChild(s);
+          out.push(s);
+        }
+        return out;
+      })();
+
+      // vignette 抽暗: slow, gentle darken-in (sets the black-gold mood).
+      tl.fromTo(
+        "#jinju-vignette",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 1.0, ease: "power1.out" },
+        0.0
+      );
+
+      // 稿紙格線: the manuscript rules + left margin draw in from the left before
+      //   typing begins — the "paper" the type is laid onto. Elegant, quiet.
+      tl.fromTo(
+        "#jinju-rule .line",
+        { autoAlpha: 0, scaleX: 0 },
+        { autoAlpha: 1, scaleX: 1, duration: 0.6, ease: "power2.out" },
+        0.15
+      );
+      tl.fromTo(
+        "#jinju-rule .margin",
+        { autoAlpha: 0, scaleY: 0 },
+        { autoAlpha: 1, scaleY: 1, duration: 0.45, ease: "power2.out" },
+        0.2
+      );
+
+      // ---- TYPEWRITER core: reveal each glyph on a steady keystroke cadence ----
+      //   Cadence is precomputed & fixed (no randomness). Typing window is scaled
+      //   to fit the phrase inside the 3s clip with room for the caret to blink out.
+      const N = chars.length;
+      const typeStart = 0.55; // first key lands after the paper is drawn
+      const typeEnd = 2.35; // last key lands, leaving a beat to settle
+      const span = Math.max(typeEnd - typeStart, 0.4);
+      const step = N > 1 ? span / (N - 1) : 0;
+      // per-keystroke: glyph pops from faint+raised to solid+seated, with a short
+      //   brightness pulse — the "strike" of the key hitting the page.
+      chars.forEach((el, i) => {
+        const at = typeStart + step * i;
+        tl.fromTo(
+          el,
+          { autoAlpha: 0, y: -14, scale: 1.14, filter: "brightness(2.4)" },
+          {
+            autoAlpha: 1,
+            y: 0,
+            scale: 1,
+            filter: "brightness(1)",
+            duration: Math.min(0.16, step > 0 ? step * 1.1 : 0.16),
+            ease: "power3.out",
+          },
+          at
+        );
+      });
+
+      // ---- caret: a slim gold type-cursor that trails the phrase and blinks in a
+      //   steady, deterministic cadence — the visual heartbeat of the typing. Each
+      //   keystroke gives it a tiny recoil "kick" (x nudge) so it reads as being
+      //   pushed forward by the type. It parks and fades after the last glyph.
+      const caret = document.getElementById("jinju-caret");
+      // steady blink across the whole clip (deterministic yoyo via stepped alpha)
+      tl.fromTo(
+        caret,
+        { autoAlpha: 1 },
+        { autoAlpha: 0.12, duration: 0.28, yoyo: true, repeat: 9, ease: "steps(1)" },
+        0.15
+      );
+      // per-keystroke recoil: caret gets nudged right then springs back, in time
+      //   with each glyph landing — reinforces the "being typed" rhythm.
+      chars.forEach((el, i) => {
+        const at = typeStart + step * i;
+        tl.to(
+          caret,
+          {
+            keyframes: [
+              { x: 10, duration: Math.min(0.06, step * 0.5 || 0.06) },
+              { x: 0, duration: Math.min(0.1, step * 0.5 || 0.1) },
+            ],
+            ease: "power2.out",
+          },
+          at
+        );
+      });
+
+      // after the last keystroke: caret fades out decisively (overwrite the blink so
+      //   it can't flicker back), leaving the finished 金句 sitting cleanly on the
+      //   page. No 綜藝 punch.
+      tl.to(
+        caret,
+        { autoAlpha: 0, duration: 0.5, ease: "power1.out", overwrite: "auto" },
+        typeEnd + 0.12
+      );
+
+      // final settle: the whole finished line drifts up a whisper (y 0 -> -6) and
+      //   holds — a living, breathing 墨韻 close. Ends static.
+      tl.to("#jinju-text", { y: -6, duration: 0.7, ease: "sine.inOut" }, typeEnd + 0.05);
+      // the rules ease a touch brighter as the phrase completes — a gentle "done".
+      tl.to("#jinju-rule .line", { autoAlpha: 0.85, duration: 0.6, ease: "sine.inOut" }, typeEnd);
+
+      // ---------- register ----------
+      window.__timelines["jinju-05-typewriter"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

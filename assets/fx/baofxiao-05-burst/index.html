@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-yellow: #ffd400;
+        --c-red: #ff3b30;
+        --c-white: #ffffff;
+        --c-ink: #111111;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #burst-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #burst-stage {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%) rotate(-3deg);
+        width: 1620px;
+        height: 900px;
+      }
+
+      /* ---------- 鋸齒爆炸對話框 (SVG polygon) ---------- */
+      #burst-bubble {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1620px;
+        height: 900px;
+        margin: -450px 0 0 -810px;
+        transform-origin: center center;
+        z-index: 1;
+      }
+      #burst-bubble svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      /* ---------- main text: 黃字黑描邊紅陰影 ---------- */
+      #burst-text {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 5;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: nowrap;
+        white-space: nowrap;
+        font-weight: 900;
+        line-height: 1.0;
+        font-size: 200px;
+        color: var(--c-yellow);
+      }
+      /* Each char flies out from center — positioned relatively, moved via GSAP */
+      #burst-text .ch {
+        display: inline-block;
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        color: var(--c-yellow);
+        text-shadow:
+          18px 0 0 var(--c-red),
+          -18px 0 0 var(--c-red),
+          0 18px 0 var(--c-red),
+          0 -18px 0 var(--c-red),
+          13px 13px 0 var(--c-red),
+          -13px 13px 0 var(--c-red),
+          13px -13px 0 var(--c-red),
+          -13px -13px 0 var(--c-red),
+          22px 26px 0 rgba(0, 0, 0, 0.45);
+        will-change: transform, opacity;
+      }
+      /* keep spaces from collapsing */
+      #burst-text .sp {
+        display: inline-block;
+        width: 0.35em;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="baofxiao-05-burst"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 大字報 · transparent background (no backdrop clip) -->
+      <div
+        id="burst"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="burst-wrap">
+          <div id="burst-stage">
+            <!-- 鋸齒爆炸對話框: two-layer jagged polygon (red rim + yellow body) -->
+            <div
+              id="burst-bubble"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            >
+              <svg viewBox="0 0 1620 900" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <!-- red jagged rim (slightly larger) -->
+                <polygon
+                  id="burst-rim"
+                  points="810,20 900,190 1075,120 1035,300 1235,275 1130,430 1330,470 1150,560 1290,700 1075,675 1090,860 900,745 810,880 720,745 530,860 545,675 330,700 470,560 290,470 490,430 385,275 585,300 545,120 720,190"
+                  fill="#ff3b30"
+                />
+                <!-- yellow explosion body (inner) -->
+                <polygon
+                  id="burst-body"
+                  points="810,70 888,214 1040,152 1004,306 1176,286 1086,420 1258,456 1102,536 1222,656 1040,636 1052,796 888,700 810,818 732,700 568,796 580,636 398,656 518,536 362,456 534,420 444,286 616,306 580,152 732,214"
+                  fill="#ffd400"
+                  stroke="#111111"
+                  stroke-width="10"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+
+            <!-- main text — chars split by JS at runtime -->
+            <div id="burst-text" data-layout-allow-occlusion="true" data-layout-allow-overflow="true">__FX_TEXT__</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // baofxiao-05-burst — 爆炸框 (single-scene 大字報, 3s @30fps)
+      // Each char explodes from screen center out to its slot (stagger,
+      // scale 0.2 -> 1); behind it a jagged explosion speech-bubble
+      // (SVG polygon) scales 0 -> 1 then micro-pulses.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded arrays only).
+      // ============================================================
+
+      // ---------- split __FX_TEXT__ into per-char spans ----------
+      (function splitText() {
+        var el = document.getElementById("burst-text");
+        var raw = el.textContent;
+        el.textContent = "";
+        for (var i = 0; i < raw.length; i++) {
+          var c = raw[i];
+          var span = document.createElement("span");
+          if (c === " " || c === "　") {
+            span.className = "sp";
+          } else {
+            span.className = "ch";
+            span.textContent = c;
+          }
+          el.appendChild(span);
+        }
+      })();
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      const chars = gsap.utils.toArray("#burst-text .ch");
+      const n = chars.length;
+
+      // Deterministic per-char scatter jitter (seeded, NO Math.random).
+      // Each char is measured relative to its final flex slot; we send it
+      // to screen-center (translate to the shared center) then fly it back.
+      // A precomputed rotation/overshoot array keeps every char distinct.
+      const SEED_ROT = [-22, 17, -13, 25, -9, 19, -27, 11, 23, -16, 8, -20, 14, -24, 6, 21];
+      const SEED_POP = [1.14, 1.09, 1.18, 1.11, 1.16, 1.08, 1.2, 1.12, 1.1, 1.17, 1.13, 1.15, 1.07, 1.19, 1.06, 1.21];
+
+      // ---------- 爆炸框: scale 0 -> 1 (overshoot), then micro-pulse ----------
+      tl.fromTo(
+        "#burst-bubble",
+        { autoAlpha: 0, scale: 0, rotation: -14 },
+        { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.42, ease: "back.out(1.7)" },
+        0.06
+      );
+      // subtle rim breathing pulse (ends at scale 1)
+      tl.to(
+        "#burst-bubble",
+        { scale: 1.03, duration: 0.5, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        0.9
+      );
+
+      // ---------- chars explode from center -> slot, scale 0.2 -> 1 ----------
+      // Compute each char's offset from the group center so we can start it AT center.
+      const stageCenter = { x: 810, y: 450 }; // burst-text is centered in the 1620x900 stage
+      chars.forEach(function (ch, i) {
+        const rot = SEED_ROT[i % SEED_ROT.length];
+        const pop = SEED_POP[i % SEED_POP.length];
+        // measure this char's center relative to the text box center
+        const rect = ch.getBoundingClientRect();
+        const parentRect = ch.parentElement.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2 - (parentRect.left + parentRect.width / 2);
+        const cy = rect.top + rect.height / 2 - (parentRect.top + parentRect.height / 2);
+        // starting position = collapse to shared center (negate own offset)
+        tl.fromTo(
+          ch,
+          { autoAlpha: 0, scale: 0.2, x: -cx, y: -cy, rotation: rot },
+          { autoAlpha: 1, scale: 1, x: 0, y: 0, rotation: 0, duration: 0.4, ease: "back.out(2.2)" },
+          0.24 + i * 0.045
+        );
+        // per-char landing overshoot pop (deterministic magnitude)
+        tl.to(
+          ch,
+          { scale: pop, duration: 0.06, ease: "power1.out" },
+          0.24 + i * 0.045 + 0.4
+        );
+        tl.to(
+          ch,
+          { scale: 1, duration: 0.14, ease: "power2.out" },
+          0.24 + i * 0.045 + 0.46
+        );
+      });
+
+      // ---------- full-frame shake once the burst lands ----------
+      const landTime = 0.24 + Math.max(0, n - 1) * 0.045 + 0.4;
+      tl.to(
+        "#burst-wrap",
+        {
+          keyframes: [
+            { x: -16, y: 8, duration: 0.05 },
+            { x: 13, y: -6, duration: 0.05 },
+            { x: -9, y: 4, duration: 0.05 },
+            { x: 6, y: -3, duration: 0.05 },
+            { x: -3, y: 2, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        landTime
+      );
+
+      // ---------- final settle: gentle group breathing (ends at scale 1) ----------
+      tl.to(
+        "#burst-text",
+        { scale: 1.02, duration: 0.45, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        Math.max(1.4, landTime + 0.3)
+      );
+
+      // ---------- register ----------
+      window.__timelines["baofxiao-05-burst"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

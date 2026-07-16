@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* 熱血賽事 family palette — 橘紅火焰 */
+        --c-orange: #ff7a00;
+        --c-red: #ff2d0f;
+        --c-amber: #ffc21c;
+        --c-white: #ffffff;
+        --c-ink: #140a04;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #dash-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #dash-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- sprint-track lane: a single hot streak the runner charges along ---------- */
+      /* A ground-level speed lane (NOT a sunburst) — tapered blur streak, fades at edges. */
+      #dash-lane {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 2400px;
+        height: 210px;
+        margin: 60px 0 0 -1200px; /* sits slightly below the text baseline like a track */
+        background: linear-gradient(
+          90deg,
+          rgba(255, 45, 15, 0) 0%,
+          rgba(255, 45, 15, 0.5) 22%,
+          rgba(255, 122, 0, 0.85) 52%,
+          rgba(255, 194, 28, 0.95) 78%,
+          rgba(255, 255, 255, 0.9) 100%
+        );
+        -webkit-mask-image: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 40%,
+          rgba(0, 0, 0, 1) 60%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        mask-image: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 40%,
+          rgba(0, 0, 0, 1) 60%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        filter: blur(3px);
+        will-change: transform, opacity;
+      }
+
+      /* ---------- afterimage ghosts: trailing copies of the text (殘影) ---------- */
+      /* Drawn as forward-lean skewed text silhouettes in the fire palette. */
+      .dash-ghost {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%) skewX(-22deg);
+        font-weight: 900;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        will-change: transform, opacity;
+        z-index: 4;
+      }
+      #dash-ghost-1 {
+        color: rgba(255, 45, 15, 0.42);
+        -webkit-text-stroke: 10px rgba(255, 45, 15, 0.42);
+      }
+      #dash-ghost-2 {
+        color: rgba(255, 122, 0, 0.3);
+        -webkit-text-stroke: 10px rgba(255, 122, 0, 0.3);
+      }
+      #dash-ghost-3 {
+        color: rgba(255, 194, 28, 0.22);
+        -webkit-text-stroke: 10px rgba(255, 194, 28, 0.22);
+      }
+
+      /* ---------- brake / skid dust puff on the hard stop ---------- */
+      /* A soft warm smoke burst that pops at the leading edge when the runner brakes. */
+      #dash-skid {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 520px;
+        height: 520px;
+        margin: -260px 0 0 -260px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle at 50% 55%,
+          rgba(255, 255, 255, 0.9) 0%,
+          rgba(255, 194, 28, 0.7) 26%,
+          rgba(255, 122, 0, 0.45) 52%,
+          rgba(255, 45, 15, 0) 74%
+        );
+        filter: blur(6px);
+        z-index: 7;
+        will-change: transform, opacity;
+      }
+
+      /* ---------- forward-lean speed slashes trailing the runner's heels ---------- */
+      #dash-slashes {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        display: flex;
+        gap: 30px;
+        z-index: 6;
+        will-change: transform, opacity;
+      }
+      .slash {
+        width: 22px;
+        height: 150px;
+        background: linear-gradient(180deg, var(--c-amber), var(--c-red));
+        transform: skewX(-24deg);
+        border-radius: 6px;
+        filter: drop-shadow(0 0 9px rgba(255, 45, 15, 0.7));
+      }
+
+      /* ---------- main text: white body, black stroke, fire glow, forward lean ---------- */
+      #dash-tilt {
+        transform: skewX(-8deg);
+        position: relative;
+        z-index: 8;
+      }
+      #dash-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-white);
+        text-shadow:
+          14px 0 0 var(--c-red),
+          -14px 0 0 var(--c-orange),
+          0 14px 0 var(--c-red),
+          0 -14px 0 var(--c-orange),
+          10px 10px 0 var(--c-red),
+          -10px 10px 0 var(--c-red),
+          10px -10px 0 var(--c-orange),
+          -10px -10px 0 var(--c-orange),
+          0 0 40px rgba(255, 122, 0, 0.85),
+          22px 26px 0 rgba(20, 10, 4, 0.5);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="retie-02-dash"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 衝刺入 · transparent background (no backdrop clip) -->
+      <div
+        id="dash"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="dash-wrap">
+          <div
+            id="dash-lane"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <!-- afterimage ghost copies (殘影) — literal __FX_TEXT__, sit behind main text -->
+          <div id="dash-ghost-3" class="dash-ghost" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+          <div id="dash-ghost-2" class="dash-ghost" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+          <div id="dash-ghost-1" class="dash-ghost" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+
+          <div id="dash-content">
+            <div
+              id="dash-slashes"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            >
+              <div class="slash"></div>
+              <div class="slash"></div>
+              <div class="slash"></div>
+            </div>
+            <div id="dash-tilt">
+              <div id="dash-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+
+          <div
+            id="dash-skid"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // retie-02-dash — single-scene 衝刺入 (3s @30fps)
+      // 熱血賽事 family: 橘紅火焰 + 動感速度線.
+      // Choreography: 字像衝刺選手從左猛衝入(帶前傾+殘影)煞停.
+      //   left-charge with forward-lean skew + trailing afterimages,
+      //   then a hard brake/skid stop that upright-snaps the text.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (all values precomputed).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- 1) sprint-track lane ignites and rushes with the runner ----
+      tl.set("#dash-lane", { autoAlpha: 0, x: -700, scaleX: 1.3 });
+      tl.to("#dash-lane", { autoAlpha: 0.95, x: 120, duration: 0.26, ease: "power4.out" }, 0.04);
+      tl.to("#dash-lane", { autoAlpha: 0, x: 900, scaleX: 0.75, duration: 0.4, ease: "power2.in" }, 0.34);
+
+      // ---- 2) MAIN TEXT charges in from the left like a sprinter, deep forward lean ----
+      // Big horizontal offset + strong skew (前傾) resolving to a hard stop past center.
+      tl.fromTo(
+        "#dash-text",
+        { autoAlpha: 0, x: -1700, scaleX: 1.5 },
+        { autoAlpha: 1, x: 40, scaleX: 1, duration: 0.32, ease: "power4.out" },
+        0.14
+      );
+      // deep sprint lean while charging, then upright brake as it stops
+      tl.fromTo(
+        "#dash-tilt",
+        { skewX: -34 },
+        { skewX: -8, duration: 0.34, ease: "power3.out" },
+        0.14
+      );
+      // hard brake: overshoot past rest, then skid-settle back (煞停)
+      tl.to("#dash-text", { x: -14, duration: 0.1, ease: "power2.out" }, 0.46);
+      tl.to("#dash-text", { x: 0, duration: 0.22, ease: "back.out(3.2)" }, 0.56);
+
+      // ---- 3) afterimage ghosts (殘影) chase the runner then evaporate ----
+      // Three staggered trailing copies lagging behind the leading text, fading out.
+      tl.set("#dash-ghost-1", { autoAlpha: 0, x: -1700 });
+      tl.set("#dash-ghost-2", { autoAlpha: 0, x: -1700 });
+      tl.set("#dash-ghost-3", { autoAlpha: 0, x: -1700 });
+      tl.to("#dash-ghost-1", { autoAlpha: 1, x: -150, duration: 0.24, ease: "power4.out" }, 0.16);
+      tl.to("#dash-ghost-2", { autoAlpha: 1, x: -300, duration: 0.26, ease: "power4.out" }, 0.18);
+      tl.to("#dash-ghost-3", { autoAlpha: 1, x: -460, duration: 0.28, ease: "power4.out" }, 0.2);
+      // ghosts snap toward the stop point and dissolve (motion trail collapses on brake)
+      tl.to("#dash-ghost-1", { autoAlpha: 0, x: -30, duration: 0.26, ease: "power2.in" }, 0.44);
+      tl.to("#dash-ghost-2", { autoAlpha: 0, x: -70, duration: 0.28, ease: "power2.in" }, 0.46);
+      tl.to("#dash-ghost-3", { autoAlpha: 0, x: -120, duration: 0.3, ease: "power2.in", overwrite: "auto" }, 0.48);
+
+      // ---- 4) heel speed-slashes streak past on the charge ----
+      tl.set("#dash-slashes", {
+        xPercent: -50,
+        yPercent: -50,
+        autoAlpha: 0,
+        x: -820,
+        scaleX: 1.7,
+      });
+      tl.to("#dash-slashes", { autoAlpha: 1, x: -520, scaleX: 1, duration: 0.2, ease: "power4.out" }, 0.18);
+      tl.to("#dash-slashes", { autoAlpha: 0, x: -140, duration: 0.4, ease: "power2.in" }, 0.4);
+
+      // ---- 5) brake / skid dust puff bursts at the stop ----
+      tl.set("#dash-skid", { autoAlpha: 0, scale: 0.4, x: 220 });
+      tl.to("#dash-skid", { autoAlpha: 0.85, scale: 1, duration: 0.16, ease: "power3.out" }, 0.5);
+      tl.to("#dash-skid", { autoAlpha: 0, scale: 1.5, duration: 0.5, ease: "power2.out", overwrite: "auto" }, 0.62);
+
+      // ---- 6) landing heat flare on the text (fire flash on brake impact) ----
+      tl.fromTo(
+        "#dash-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.3)", duration: 0.05, ease: "none" },
+        0.5
+      );
+      tl.to("#dash-text", { filter: "brightness(1)", duration: 0.24, ease: "power1.out" }, 0.55);
+
+      // ---- 7) skid jolt on landing (frame kicks forward then settles) ----
+      tl.to(
+        "#dash-wrap",
+        {
+          keyframes: [
+            { x: 26, y: 0, duration: 0.05 },
+            { x: -16, y: 4, duration: 0.05 },
+            { x: 10, y: -3, duration: 0.05 },
+            { x: -6, y: 2, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        0.5
+      );
+
+      // ---- 8) freeze + subtle forward-lean breathing (ends at rest) ----
+      tl.to(
+        "#dash-text",
+        { scaleX: 1.02, duration: 0.44, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        1.15
+      );
+
+      // ---------- register ----------
+      window.__timelines["retie-02-dash"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

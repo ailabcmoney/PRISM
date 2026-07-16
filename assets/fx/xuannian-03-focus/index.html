@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* 懸念倒數 family palette: deep focus + cool cyan tension + gold reveal */
+        --c-cyan: #24e0ff;
+        --c-cyan-dim: #1aa7c0;
+        --c-gold: #ffcf3f;
+        --c-white: #ffffff;
+        --c-ink: #06090f;
+        --c-ink-soft: rgba(4, 8, 14, 0.92);
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #fc-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- 聚焦暗角 vignette: dim the surround so the eye locks center ---------- */
+      #fc-vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 48% 54% at 50% 50%,
+          rgba(4, 8, 14, 0) 0%,
+          rgba(4, 8, 14, 0) 36%,
+          rgba(4, 8, 14, 0.5) 64%,
+          rgba(4, 8, 14, 0.88) 100%
+        );
+      }
+
+      /* ---------- center stage ---------- */
+      #fc-stage {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1200px;
+        height: 640px;
+        margin: -320px 0 0 -600px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* ---------- DECORATION: camera rack-focus reticle (converging brackets + crosshair) ---------- */
+      /* Fits the "racking focus" motion — a viewfinder locking onto the subject. NOT a sunburst. */
+      #fc-reticle {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1040px;
+        height: 520px;
+        margin: -260px 0 0 -520px;
+      }
+      /* four corner focus brackets */
+      .fc-bracket {
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        border: 7px solid var(--c-cyan);
+        opacity: 0.92;
+        filter: drop-shadow(0 0 10px rgba(36, 224, 255, 0.55));
+      }
+      #fc-b-tl {
+        left: 0;
+        top: 0;
+        border-right: none;
+        border-bottom: none;
+      }
+      #fc-b-tr {
+        right: 0;
+        top: 0;
+        border-left: none;
+        border-bottom: none;
+      }
+      #fc-b-bl {
+        left: 0;
+        bottom: 0;
+        border-right: none;
+        border-top: none;
+      }
+      #fc-b-br {
+        right: 0;
+        bottom: 0;
+        border-left: none;
+        border-top: none;
+      }
+
+      /* crosshair center marker (thin cyan ticks) */
+      #fc-cross {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 96px;
+        height: 96px;
+        margin: -48px 0 0 -48px;
+      }
+      #fc-cross::before,
+      #fc-cross::after {
+        content: "";
+        position: absolute;
+        background: var(--c-cyan);
+        opacity: 0.85;
+        filter: drop-shadow(0 0 8px rgba(36, 224, 255, 0.7));
+      }
+      #fc-cross::before {
+        left: 50%;
+        top: 0;
+        width: 3px;
+        height: 100%;
+        margin-left: -1.5px;
+      }
+      #fc-cross::after {
+        top: 50%;
+        left: 0;
+        height: 3px;
+        width: 100%;
+        margin-top: -1.5px;
+      }
+
+      /* horizontal focus-scan line that sweeps as the lens racks in */
+      #fc-scan {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1160px;
+        height: 4px;
+        margin: -2px 0 0 -580px;
+        background: linear-gradient(
+          90deg,
+          rgba(36, 224, 255, 0) 0%,
+          rgba(36, 224, 255, 0.9) 50%,
+          rgba(36, 224, 255, 0) 100%
+        );
+        filter: drop-shadow(0 0 12px rgba(36, 224, 255, 0.8));
+      }
+
+      /* ---------- main text: cyan-glow white sharp caption, racks from blur to focus ---------- */
+      #fc-text {
+        position: relative;
+        z-index: 6;
+        white-space: nowrap;
+        font-weight: 900;
+        font-size: 210px;
+        line-height: 1.1;
+        color: var(--c-white);
+        -webkit-text-stroke: 11px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow:
+          0 0 36px rgba(36, 224, 255, 0.7),
+          0 0 80px rgba(36, 224, 255, 0.4),
+          0 18px 32px rgba(0, 0, 0, 0.55);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="xuannian-03-focus"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 懸念聚焦 · transparent background (no backdrop clip) -->
+      <div
+        id="fc"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="fc-wrap">
+          <div
+            id="fc-vignette"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <!-- rack-focus reticle: converging viewfinder brackets + crosshair + scan line -->
+          <div
+            id="fc-reticle"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <div id="fc-b-tl" class="fc-bracket"></div>
+            <div id="fc-b-tr" class="fc-bracket"></div>
+            <div id="fc-b-bl" class="fc-bracket"></div>
+            <div id="fc-b-br" class="fc-bracket"></div>
+            <div id="fc-cross"></div>
+            <div id="fc-scan"></div>
+          </div>
+
+          <div id="fc-stage" data-layout-allow-overflow="true">
+            <div id="fc-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // xuannian-03-focus — 懸念聚焦 (3s @30fps)
+      // MAIN MOTION: rack focus. The caption starts heavily blurred /
+      // out-of-focus and slowly resolves to razor-sharp, while a camera
+      // viewfinder reticle (corner brackets + crosshair) converges and a
+      // scan line sweeps — a lens locking onto the subject. Suspense reveal.
+      // Transparent overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random. seek-safe autoAlpha.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // --- initial seek-safe hidden / defocused states ---
+      // text is present but blurred to oblivion + slightly over-scaled (soft / near plane)
+      gsap.set("#fc-text", {
+        autoAlpha: 0,
+        scale: 1.16,
+        filter: "blur(34px) brightness(1.5)",
+      });
+      // reticle brackets start pushed OUT and faint (wide, un-locked frame)
+      gsap.set("#fc-b-tl", { autoAlpha: 0, x: -70, y: -70 });
+      gsap.set("#fc-b-tr", { autoAlpha: 0, x: 70, y: -70 });
+      gsap.set("#fc-b-bl", { autoAlpha: 0, x: -70, y: 70 });
+      gsap.set("#fc-b-br", { autoAlpha: 0, x: 70, y: 70 });
+      gsap.set("#fc-cross", { autoAlpha: 0, scale: 1.8 });
+      gsap.set("#fc-scan", { autoAlpha: 0, scaleX: 0.2 });
+      gsap.set("#fc-vignette", { autoAlpha: 0 });
+
+      // --- vignette dims the surround (dim the room to focus) ---
+      tl.to("#fc-vignette", { autoAlpha: 1, duration: 0.5, ease: "power2.out" }, 0);
+
+      // --- blurred text fades up immediately (visible but unreadable) ---
+      tl.to("#fc-text", { autoAlpha: 1, duration: 0.4, ease: "power1.out" }, 0.05);
+
+      // --- viewfinder brackets converge IN to lock the frame ---
+      tl.to(
+        ["#fc-b-tl", "#fc-b-tr", "#fc-b-bl", "#fc-b-br"],
+        { autoAlpha: 0.92, x: 0, y: 0, duration: 0.55, ease: "power3.out" },
+        0.18
+      );
+      // crosshair snaps in
+      tl.to("#fc-cross", { autoAlpha: 0.85, scale: 1, duration: 0.4, ease: "back.out(2)" }, 0.3);
+
+      // --- focus-scan line sweeps across as the lens racks ---
+      tl.to("#fc-scan", { autoAlpha: 0.9, scaleX: 1, duration: 0.45, ease: "power2.out" }, 0.35);
+      tl.to(
+        "#fc-scan",
+        {
+          keyframes: [
+            { y: -150, duration: 0.55, ease: "sine.inOut" },
+            { y: 150, duration: 0.7, ease: "sine.inOut" },
+            { y: 0, duration: 0.55, ease: "sine.inOut" },
+          ],
+        },
+        0.5
+      );
+
+      // ============================================================
+      // THE FOCUS PULL — text racks from blur(34px) -> razor-sharp.
+      // Slow, deliberate resolve (the choreography): defocused -> clear.
+      // scale eases 1.16 -> 1.0 so it also "settles into plane".
+      // ============================================================
+      tl.to(
+        "#fc-text",
+        {
+          filter: "blur(0px) brightness(1)",
+          scale: 1.0,
+          duration: 1.5,
+          ease: "power2.inOut",
+        },
+        0.55
+      );
+
+      // --- tiny focus-hunt wobble near the end of the pull (lens micro-adjusts) ---
+      // A subtle overshoot into slight blur then back to crisp — the "hunting" beat.
+      tl.to(
+        "#fc-text",
+        {
+          filter: "blur(3px) brightness(1.05)",
+          duration: 0.14,
+          ease: "sine.inOut",
+          overwrite: "auto",
+        },
+        1.75
+      );
+      tl.to(
+        "#fc-text",
+        {
+          filter: "blur(0px) brightness(1)",
+          duration: 0.22,
+          ease: "power2.out",
+          overwrite: "auto",
+        },
+        1.89
+      );
+
+      // --- LOCKED: crosshair + brackets pulse cyan the instant focus lands ---
+      const LOCK = 2.12;
+      tl.to(
+        ["#fc-b-tl", "#fc-b-tr", "#fc-b-bl", "#fc-b-br", "#fc-cross"],
+        {
+          filter: "drop-shadow(0 0 22px rgba(36,224,255,0.95)) brightness(1.6)",
+          duration: 0.14,
+          yoyo: true,
+          repeat: 1,
+          ease: "power1.inOut",
+        },
+        LOCK
+      );
+      // text gets a clean glow snap on lock (crisp "揭曉" pop)
+      tl.to(
+        "#fc-text",
+        {
+          textShadow:
+            "0 0 60px rgba(36,224,255,0.95), 0 0 120px rgba(36,224,255,0.55), 0 18px 32px rgba(0,0,0,0.55)",
+          duration: 0.16,
+          yoyo: true,
+          repeat: 1,
+          ease: "power1.inOut",
+        },
+        LOCK
+      );
+
+      // --- settle: scan line retreats, text breathes once (ends at scale 1) ---
+      tl.to("#fc-scan", { autoAlpha: 0, duration: 0.3, ease: "power1.out" }, LOCK + 0.1);
+      tl.to(
+        "#fc-text",
+        { scale: 1.025, duration: 0.3, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        LOCK + 0.2
+      );
+
+      // ---------- register ----------
+      window.__timelines["xuannian-03-focus"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

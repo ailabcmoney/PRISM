@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* xuannian family — 深色聚焦 + 揭曉感 gold reveal */
+        --c-gold: #f6cf5e;
+        --c-gold-lo: #b3872e;
+        --c-ink: #0a0a0d;
+        --c-velvet: #1a0f14;
+        --c-velvet-hi: #3a2028;
+        --c-white: #fff6e0;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Serif TC", serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #curtain-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- revealed text: gold serif 金句, dark-focus glow ---------- */
+      #curtain-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 100px 200px;
+      }
+      #curtain-glow {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1400px;
+        height: 900px;
+        margin: -450px 0 0 -700px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse closest-side,
+          rgba(246, 207, 94, 0.28) 0%,
+          rgba(246, 207, 94, 0.08) 45%,
+          rgba(246, 207, 94, 0) 72%
+        );
+      }
+      #curtain-text {
+        position: relative;
+        z-index: 3;
+        font-weight: 900;
+        -webkit-text-stroke: 9px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.12;
+        white-space: nowrap;
+        font-size: 200px;
+        letter-spacing: 4px;
+        color: var(--c-gold);
+        background: linear-gradient(180deg, #fff2c4 0%, var(--c-gold) 46%, var(--c-gold-lo) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-shadow:
+          0 6px 0 rgba(0, 0, 0, 0.55),
+          0 0 40px rgba(246, 207, 94, 0.5);
+      }
+      /* thin gold underline rule that draws under the revealed text */
+      #curtain-rule {
+        position: absolute;
+        z-index: 2;
+        left: 50%;
+        bottom: 300px;
+        width: 900px;
+        height: 6px;
+        margin-left: -450px;
+        transform-origin: center;
+        background: linear-gradient(
+          90deg,
+          rgba(246, 207, 94, 0) 0%,
+          var(--c-gold) 18%,
+          #fff2c4 50%,
+          var(--c-gold) 82%,
+          rgba(246, 207, 94, 0) 100%
+        );
+        box-shadow: 0 0 18px rgba(246, 207, 94, 0.7);
+      }
+
+      /* ---------- two velvet curtain panels (dark, family palette) ---------- */
+      .curtain-panel {
+        position: absolute;
+        top: 0;
+        width: 50%;
+        height: 100%;
+        z-index: 6;
+        overflow: hidden;
+      }
+      #curtain-left {
+        left: 0;
+        /* velvet body + soft vertical fold shading + gathered dark edge at parting */
+        background:
+          linear-gradient(90deg, rgba(0, 0, 0, 0) 82%, rgba(0, 0, 0, 0.6) 100%),
+          repeating-linear-gradient(
+            90deg,
+            var(--c-velvet) 0px,
+            var(--c-velvet-hi) 42px,
+            var(--c-velvet) 84px,
+            #120a0e 126px
+          );
+      }
+      #curtain-right {
+        right: 0;
+        background:
+          linear-gradient(90deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0) 18%),
+          repeating-linear-gradient(
+            90deg,
+            #120a0e 0px,
+            var(--c-velvet) 42px,
+            var(--c-velvet-hi) 84px,
+            var(--c-velvet) 126px
+          );
+      }
+      /* gold trim braid running down each parting inner edge */
+      .curtain-trim {
+        position: absolute;
+        top: 0;
+        width: 18px;
+        height: 100%;
+        background: linear-gradient(
+          180deg,
+          var(--c-gold-lo) 0%,
+          var(--c-gold) 20%,
+          #fff2c4 50%,
+          var(--c-gold) 80%,
+          var(--c-gold-lo) 100%
+        );
+        box-shadow: 0 0 24px rgba(246, 207, 94, 0.6);
+      }
+      #curtain-left .curtain-trim {
+        right: 0;
+      }
+      #curtain-right .curtain-trim {
+        left: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="xuannian-02-curtain"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 拉幕 · transparent background (no backdrop clip) -->
+      <div
+        id="curtain"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="curtain-wrap">
+          <div id="curtain-content">
+            <div
+              id="curtain-glow"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            ></div>
+            <div id="curtain-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+          </div>
+          <div id="curtain-rule" data-layout-allow-occlusion="true"></div>
+
+          <!-- two dark curtain panels that pull apart to the sides -->
+          <div id="curtain-left" class="curtain-panel" data-layout-allow-occlusion="true">
+            <div class="curtain-trim"></div>
+          </div>
+          <div id="curtain-right" class="curtain-panel" data-layout-allow-occlusion="true">
+            <div class="curtain-trim"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // xuannian-02-curtain — 拉幕 reveal (3s @30fps)
+      // Two dark velvet panels pull apart to the sides revealing gold text.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // initial state: panels closed (meet at center), text hidden behind them
+      gsap.set("#curtain-left", { xPercent: 0 });
+      gsap.set("#curtain-right", { xPercent: 0 });
+      gsap.set("#curtain-text", { autoAlpha: 0, scale: 0.86 });
+      gsap.set("#curtain-glow", { autoAlpha: 0, scale: 0.7 });
+      gsap.set("#curtain-rule", { autoAlpha: 0, scaleX: 0 });
+
+      // brief settle before the pull (curtains darken, building suspense)
+      tl.fromTo(
+        ".curtain-panel",
+        { filter: "brightness(1)" },
+        { filter: "brightness(0.78)", duration: 0.3, ease: "power1.inOut" },
+        0
+      );
+
+      // THE PULL: left panel slides fully left, right panel fully right — main motion
+      tl.to("#curtain-left", { xPercent: -100, duration: 0.72, ease: "power3.inOut" }, 0.34);
+      tl.to("#curtain-right", { xPercent: 100, duration: 0.72, ease: "power3.inOut" }, 0.34);
+
+      // focus glow blooms as the gap opens
+      tl.to("#curtain-glow", { autoAlpha: 1, scale: 1, duration: 0.6, ease: "power2.out" }, 0.5);
+
+      // revealed gold text rises into place behind the parting curtains
+      tl.to(
+        "#curtain-text",
+        { autoAlpha: 1, scale: 1, duration: 0.5, ease: "back.out(1.5)" },
+        0.6
+      );
+
+      // gold underline rule draws outward once the reveal lands
+      tl.to("#curtain-rule", { autoAlpha: 1, scaleX: 1, duration: 0.4, ease: "power2.out" }, 0.86);
+
+      // reveal shimmer: quick brightness sweep across the text on full open
+      tl.fromTo(
+        "#curtain-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(1.85)", duration: 0.12, ease: "none" },
+        1.06
+      );
+      tl.to(
+        "#curtain-text",
+        { filter: "brightness(1)", duration: 0.3, ease: "power1.out", overwrite: "auto" },
+        1.18
+      );
+
+      // settle: gentle breathing hold on the revealed 金句 (ends at scale 1)
+      tl.to(
+        "#curtain-text",
+        { scale: 1.02, duration: 0.5, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.5
+      );
+
+      // ---------- register ----------
+      window.__timelines["xuannian-02-curtain"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

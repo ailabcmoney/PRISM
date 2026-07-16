@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-orange: #ff7a00;
+        --c-orange-hi: #ffb03a;
+        --c-red: #ff2d1a;
+        --c-gold: #ffd21e;
+        --c-gold-hi: #fff2a8;
+        --c-gold-lo: #d99400;
+        --c-white: #ffffff;
+        --c-ink: #2a1400;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #coin-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #coin-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- falling coins (CSS round coins, gold minted look) ---------- */
+      #coin-rain {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .coin {
+        position: absolute;
+        top: -160px;
+        width: 92px;
+        height: 92px;
+        margin-left: -46px;
+        border-radius: 50%;
+        /* minted disc: bright rim highlight + warm gold body + darker base */
+        background:
+          radial-gradient(circle at 34% 30%, var(--c-gold-hi) 0%, rgba(255, 242, 168, 0) 42%),
+          radial-gradient(circle at 50% 50%, var(--c-gold) 0%, var(--c-gold) 52%, var(--c-gold-lo) 100%);
+        border: 5px solid var(--c-gold-lo);
+        box-shadow:
+          inset 0 4px 8px rgba(255, 255, 255, 0.7),
+          inset 0 -6px 10px rgba(140, 90, 0, 0.55),
+          0 6px 14px rgba(180, 110, 0, 0.4);
+        will-change: transform, opacity;
+      }
+      /* engraved "$" face of the coin (inner ring + mark) */
+      .coin::before {
+        content: "$";
+        position: absolute;
+        inset: 9px;
+        border-radius: 50%;
+        border: 3px dashed rgba(140, 90, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 46px;
+        color: var(--c-gold-lo);
+        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+      }
+
+      /* ---------- coin-pile splash at the base where coins land ---------- */
+      #coin-pile {
+        position: absolute;
+        left: 50%;
+        bottom: 148px;
+        width: 1180px;
+        height: 260px;
+        margin-left: -590px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse 60% 100% at 50% 100%,
+          rgba(255, 210, 30, 0.5) 0%,
+          rgba(255, 176, 58, 0.3) 40%,
+          rgba(255, 122, 0, 0.12) 66%,
+          rgba(255, 122, 0, 0) 84%
+        );
+        filter: blur(4px);
+      }
+
+      /* ---------- impact ring where the text slams down into the coins ---------- */
+      #coin-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 900px;
+        height: 900px;
+        margin: -450px 0 0 -450px;
+        border-radius: 50%;
+        border: 16px solid rgba(255, 210, 30, 0.85);
+        box-shadow: 0 0 60px rgba(255, 176, 58, 0.6);
+      }
+
+      /* ---------- main text: 金幣黃字 深描邊 橘紅陰影, tiny -3° tilt ---------- */
+      #coin-tilt {
+        transform: rotate(-3deg);
+        position: relative;
+        z-index: 8;
+      }
+      #coin-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-gold);
+        background: linear-gradient(
+          to bottom,
+          var(--c-gold-hi) 0%,
+          var(--c-gold) 46%,
+          var(--c-orange-hi) 78%,
+          var(--c-orange) 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        text-shadow:
+          0 6px 0 var(--c-orange),
+          0 12px 0 var(--c-red),
+          16px 0 0 var(--c-red),
+          -16px 0 0 var(--c-red),
+          0 -12px 0 var(--c-red),
+          14px 14px 0 var(--c-red),
+          -14px 14px 0 var(--c-red),
+          0 30px 42px rgba(180, 100, 0, 0.6);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="baochong-04-coinrain"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 金幣雨 · transparent background (no backdrop clip) -->
+      <div
+        id="coin"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="coin-wrap">
+          <div
+            id="coin-pile"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="coin-ring"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="coin-rain"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="coin-content">
+            <div id="coin-tilt">
+              <div id="coin-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // baochong-04-coinrain — single-scene 金幣雨 (3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Choreography: gold coins pour down from the top like rain;
+      // the caption text SLAMS down into the coin shower, kicking up
+      // an impact ring and a pile splash at the base.
+      // Deterministic: no Date.now / Math.random — seeded arrays.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- deterministic coin field (precomputed, no Math.random) ----
+      // Coins spread across the full width, staggered start times & speeds,
+      // each spins as it falls. Two waves for a continuous "rain" feel.
+      const COIN_X = [
+        120, 300, 470, 640, 820, 1000, 1180, 1360, 1540, 1720, 1860,
+        210, 390, 560, 730, 910, 1090, 1270, 1450, 1630, 1800, 60,
+      ];
+      const COIN_DELAY = [
+        0.02, 0.16, 0.30, 0.09, 0.22, 0.05, 0.34, 0.13, 0.26, 0.07, 0.19,
+        0.55, 0.68, 0.80, 0.60, 0.74, 0.86, 0.63, 0.78, 0.90, 0.66, 0.83,
+      ];
+      const COIN_FALL = [
+        1.05, 0.92, 1.18, 0.86, 1.10, 0.96, 1.22, 0.90, 1.14, 0.82, 1.02,
+        1.00, 0.88, 1.16, 0.94, 1.08, 0.84, 1.20, 0.90, 1.12, 0.98, 1.06,
+      ];
+      const COIN_SIZE = [
+        1.0, 0.72, 1.25, 0.88, 1.1, 0.66, 1.35, 0.8, 1.15, 0.7, 1.05,
+        0.92, 1.28, 0.76, 1.18, 0.84, 1.32, 0.68, 1.22, 0.9, 1.12, 0.78,
+      ];
+      const COIN_SPIN = [
+        380, -300, 460, -260, 420, -340, 500, -280, 440, -320, 400,
+        -360, 480, -240, 460, -300, 520, -260, 440, -340, 400, -280,
+      ];
+      const COIN_DRIFT = [
+        -34, 22, -18, 30, -26, 16, -40, 24, -20, 34, -28,
+        20, -32, 26, -16, 30, -38, 18, -24, 32, -22, 28,
+      ];
+      // fall end Y (past the base into the pile), keyed off the pile line
+      const FALL_Y = 1230;
+
+      const rainHost = document.getElementById("coin-rain");
+      const coinEls = COIN_X.map((x, i) => {
+        const el = document.createElement("div");
+        el.className = "coin";
+        el.style.left = x + "px";
+        rainHost.appendChild(el);
+        return el;
+      });
+
+      // ================= COIN RAIN: pour down, spin, drift, land ============
+      coinEls.forEach((el, i) => {
+        // enter (fade in as it clears the top edge), fall with slight sideways drift + spin
+        tl.fromTo(
+          el,
+          { autoAlpha: 0, y: 0, x: 0, rotation: 0, scale: COIN_SIZE[i] },
+          { autoAlpha: 1, duration: 0.12, ease: "none" },
+          COIN_DELAY[i]
+        );
+        tl.to(
+          el,
+          {
+            y: FALL_Y,
+            x: COIN_DRIFT[i],
+            rotation: COIN_SPIN[i],
+            duration: COIN_FALL[i],
+            ease: "power1.in", // gravity accel
+          },
+          COIN_DELAY[i]
+        );
+        // fade out near the pile line so coins vanish into the splash
+        tl.to(
+          el,
+          { autoAlpha: 0, duration: 0.16, ease: "power1.in" },
+          COIN_DELAY[i] + COIN_FALL[i] - 0.14
+        );
+      });
+
+      // ================= COIN PILE: glowing splash builds at the base =======
+      tl.fromTo(
+        "#coin-pile",
+        { autoAlpha: 0, scaleX: 0.5, scaleY: 0.4 },
+        { autoAlpha: 0.9, scaleX: 1, scaleY: 1, duration: 0.5, ease: "power2.out" },
+        0.42
+      );
+      // gentle shimmer breathing on the pile through the hold
+      tl.to(
+        "#coin-pile",
+        { autoAlpha: 0.66, scaleX: 1.04, duration: 0.6, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.0
+      );
+
+      // ================= TEXT SLAM: caption drops into the coin shower ======
+      // starts above, punches down through the rain, overshoots, settles.
+      tl.fromTo(
+        "#coin-tilt",
+        { autoAlpha: 0, y: -520, scale: 1.5, rotation: -3 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.42, ease: "power4.in" },
+        0.5
+      );
+      // impact recoil bounce on landing
+      tl.to("#coin-tilt", { y: -20, duration: 0.1, ease: "power2.out" }, 0.92);
+      tl.to("#coin-tilt", { y: 0, duration: 0.55, ease: "elastic.out(1, 0.4)" }, 1.02);
+
+      // landing brightness pop on the text (coin-gold flash)
+      tl.fromTo(
+        "#coin-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.4)", duration: 0.05, ease: "none" },
+        0.92
+      );
+      tl.to("#coin-text", { filter: "brightness(1)", duration: 0.28, ease: "power1.out" }, 0.98);
+
+      // ================= IMPACT RING: gold shockwave on the slam ============
+      tl.fromTo(
+        "#coin-ring",
+        { autoAlpha: 0, scale: 0.2 },
+        { autoAlpha: 0.9, scale: 0.6, duration: 0.08, ease: "power1.out" },
+        0.92
+      );
+      tl.to(
+        "#coin-ring",
+        { autoAlpha: 0, scale: 1.5, duration: 0.55, ease: "power2.out" },
+        1.0
+      );
+
+      // ================= FULL-FRAME SHAKE on the slam impact ================
+      tl.to(
+        "#coin-wrap",
+        {
+          keyframes: [
+            { x: -16, y: 10, duration: 0.05 },
+            { x: 13, y: -8, duration: 0.05 },
+            { x: -10, y: 6, duration: 0.05 },
+            { x: 6, y: -4, duration: 0.05 },
+            { x: -3, y: 2, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        0.92
+      );
+
+      // ================= HOLD: gentle coin-weight settle bob (ends at rest) =
+      tl.to(
+        "#coin-tilt",
+        { y: -8, duration: 0.5, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        1.7
+      );
+
+      // ---------- register ----------
+      window.__timelines["baochong-04-coinrain"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

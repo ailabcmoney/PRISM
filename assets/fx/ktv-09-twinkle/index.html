@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-cyan: #00e0ff;
+        --c-cyan-soft: #7ff3ff;
+        --c-white: #ffffff;
+        --c-purple: #2a1055;
+        --c-purple-glow: #6a2fd0;
+        --c-ink: #06121a;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #tw-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      /* KTV caption band: sit the text in the lower-third like a sing-along subtitle */
+      #tw-content {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 148px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 0 140px;
+      }
+
+      /* ---------- dreamy purple ambient glow behind the caption band ---------- */
+      #tw-ambient {
+        position: absolute;
+        left: 50%;
+        bottom: 90px;
+        width: 1500px;
+        height: 620px;
+        margin-left: -750px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse 50% 50% at 50% 50%,
+          rgba(106, 47, 208, 0.5) 0%,
+          rgba(42, 16, 85, 0.34) 38%,
+          rgba(42, 16, 85, 0) 72%
+        );
+        filter: blur(6px);
+      }
+
+      /* ---------- twinkle star field: seeded sparkles ON the caption ---------- */
+      #tw-stars {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 148px;
+        height: 300px;
+        pointer-events: none;
+      }
+      .star {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        will-change: opacity, transform;
+      }
+      /* 4-point sparkle drawn in pure CSS (two crossed pinch-diamonds) */
+      .star::before,
+      .star::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        background: var(--c-white);
+        border-radius: 50%;
+      }
+      .star::before {
+        width: 100%;
+        height: 26%;
+        box-shadow: 0 0 10px 2px var(--c-cyan-soft);
+      }
+      .star::after {
+        width: 26%;
+        height: 100%;
+        box-shadow: 0 0 10px 2px var(--c-cyan-soft);
+      }
+
+      /* text + sheen share this positioning box so the sweep tracks the caption */
+      #tw-textbox {
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* ---------- main text: KTV cyan + white, purple-tinted glow ---------- */
+      #tw-text {
+        position: relative;
+        z-index: 5;
+        font-weight: 900;
+        -webkit-text-stroke: 9px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.12;
+        white-space: nowrap;
+        font-size: 172px;
+        letter-spacing: 2px;
+        color: var(--c-white);
+        text-shadow:
+          0 0 22px rgba(0, 224, 255, 0.95),
+          0 0 46px rgba(0, 224, 255, 0.65),
+          0 0 78px rgba(106, 47, 208, 0.55),
+          0 6px 0 rgba(6, 18, 26, 0.5);
+      }
+      /* cyan sheen sweeping the caption (adds musical shimmer) — real element so GSAP can drive it */
+      #tw-sheen {
+        position: absolute;
+        inset: -14px -30px;
+        z-index: 6;
+        background: linear-gradient(
+          105deg,
+          rgba(127, 243, 255, 0) 38%,
+          rgba(127, 243, 255, 0.55) 50%,
+          rgba(127, 243, 255, 0) 62%
+        );
+        mix-blend-mode: screen;
+        opacity: 0;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ktv-09-twinkle"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene KTV twinkle caption · transparent background (no backdrop clip) -->
+      <div
+        id="tw"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="tw-wrap">
+          <div
+            id="tw-ambient"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="tw-content">
+            <div id="tw-textbox">
+              <div id="tw-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div id="tw-sheen"></div>
+            </div>
+          </div>
+          <div
+            id="tw-stars"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ktv-09-twinkle — single-scene KTV 閃爍字幕 (3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Motion: 字帶星星閃爍 — seeded 亮點在字上明滅, 夢幻感.
+      // Deterministic: no Date.now / Math.random (seeded arrays only).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---------- seeded sparkle field (deterministic, no Math.random) ----------
+      // Positions spread across the caption band; each star has its own
+      // twinkle phase/period so the field shimmers asynchronously (夢幻感).
+      const STARS = [
+        { x: 210, y: 96, s: 46, delay: 0.10, period: 0.62 },
+        { x: 360, y: 176, s: 30, delay: 0.42, period: 0.78 },
+        { x: 520, y: 70, s: 54, delay: 0.24, period: 0.70 },
+        { x: 690, y: 200, s: 26, delay: 0.60, period: 0.86 },
+        { x: 830, y: 118, s: 40, delay: 0.16, period: 0.66 },
+        { x: 980, y: 58, s: 34, delay: 0.50, period: 0.82 },
+        { x: 1120, y: 188, s: 48, delay: 0.30, period: 0.72 },
+        { x: 1270, y: 100, s: 28, delay: 0.66, period: 0.90 },
+        { x: 1410, y: 168, s: 44, delay: 0.20, period: 0.68 },
+        { x: 1560, y: 78, s: 32, delay: 0.54, period: 0.80 },
+        { x: 1690, y: 156, s: 38, delay: 0.36, period: 0.76 },
+        { x: 275, y: 214, s: 24, delay: 0.72, period: 0.94 },
+        { x: 900, y: 208, s: 36, delay: 0.46, period: 0.84 },
+        { x: 1340, y: 46, s: 42, delay: 0.28, period: 0.64 },
+      ];
+
+      const starLayer = document.getElementById("tw-stars");
+      STARS.forEach((cfg) => {
+        const el = document.createElement("div");
+        el.className = "star";
+        el.style.left = cfg.x + "px";
+        el.style.top = cfg.y + "px";
+        el.style.width = cfg.s + "px";
+        el.style.height = cfg.s + "px";
+        starLayer.appendChild(el);
+        cfg.el = el;
+      });
+
+      // ---------- entrance: dreamy fade-up + gentle zoom-settle ----------
+      tl.fromTo(
+        "#tw-text",
+        { autoAlpha: 0, scale: 1.14, y: 26, filter: "blur(10px)" },
+        {
+          autoAlpha: 1,
+          scale: 1,
+          y: 0,
+          filter: "blur(0px)",
+          duration: 0.55,
+          ease: "power3.out",
+        },
+        0.06
+      );
+
+      // ambient purple glow blooms in behind the caption
+      tl.fromTo(
+        "#tw-ambient",
+        { autoAlpha: 0, scale: 0.82 },
+        { autoAlpha: 1, scale: 1, duration: 0.7, ease: "sine.out" },
+        0.02
+      );
+      // ambient breathes slowly for the whole hold (dreamy, ends near 1)
+      tl.to(
+        "#tw-ambient",
+        { autoAlpha: 0.78, scale: 1.05, duration: 1.15, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        0.75
+      );
+
+      // ---------- emphasis: cyan sheen sweep across the caption on settle ----------
+      tl.fromTo(
+        "#tw-sheen",
+        { opacity: 0, xPercent: -70 },
+        { opacity: 1, xPercent: 70, duration: 0.45, ease: "power1.inOut" },
+        0.5
+      );
+      tl.to(
+        "#tw-sheen",
+        { opacity: 0, duration: 0.2, ease: "power1.out", overwrite: "auto" },
+        0.96
+      );
+
+      // ---------- MAIN MOTION: per-star twinkle (明滅) ----------
+      // Each star: pop-in, then autonomous flicker on its own seeded period so
+      // the field never blinks in unison — a shimmering star-dusted caption.
+      STARS.forEach((cfg) => {
+        // seeded pop-in (staggered by delay)
+        tl.fromTo(
+          cfg.el,
+          { autoAlpha: 0, scale: 0.2, rotation: -35 },
+          { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.34, ease: "back.out(2.4)" },
+          0.22 + cfg.delay * 0.5
+        );
+        // autonomous twinkle: opacity + scale pulse, yoyo-looped to fill the hold
+        const cycles = Math.max(2, Math.round(2.0 / cfg.period));
+        tl.to(
+          cfg.el,
+          {
+            autoAlpha: 0.18,
+            scale: 0.62,
+            duration: cfg.period,
+            yoyo: true,
+            repeat: cycles,
+            ease: "sine.inOut",
+          },
+          0.5 + cfg.delay
+        );
+      });
+
+      // ---------- text micro-shimmer: subtle glow-brightness pulse (musical律動) ----------
+      tl.to(
+        "#tw-text",
+        {
+          filter: "brightness(1.28)",
+          duration: 0.46,
+          yoyo: true,
+          repeat: 3,
+          ease: "sine.inOut",
+        },
+        0.9
+      );
+
+      // ---------- register ----------
+      window.__timelines["ktv-09-twinkle"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

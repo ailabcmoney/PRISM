@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* 熱血賽事 family palette — 橘紅火焰 + 動感 */
+        --c-orange: #ff7a18;
+        --c-red: #ff2d2d;
+        --c-deep: #c81414;
+        --c-gold: #ffd24a;
+        --c-white: #ffffff;
+        --c-ink: #1a0a00;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #flag-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- 應援旗 SVG waving flag (decoration) ---------- */
+      #flag-svg {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1500px;
+        height: 900px;
+        margin: -450px 0 0 -750px;
+        transform-origin: 18% 50%;
+        overflow: visible;
+      }
+
+      /* ---------- main text: white body, flame orange-red stroke, hot-blooded ---------- */
+      #flag-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 5;
+      }
+      #flag-tilt {
+        transform: rotate(-3deg);
+        position: relative;
+      }
+      #flag-text {
+        font-weight: 900;
+        -webkit-text-stroke: 11px var(--c-deep);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-white);
+        text-shadow:
+          0 0 0 var(--c-red),
+          8px 8px 0 var(--c-red),
+          16px 16px 0 var(--c-orange),
+          22px 26px 0 rgba(200, 20, 20, 0.5),
+          0 0 34px rgba(255, 122, 24, 0.55);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="retie-08-flag"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 應援旗 · transparent background (no backdrop clip) -->
+      <div
+        id="flag"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="flag-wrap">
+          <!-- 應援旗幟 (SVG) — waves via deterministic path keyframes -->
+          <svg
+            id="flag-svg"
+            viewBox="0 0 1500 900"
+            xmlns="http://www.w3.org/2000/svg"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <defs>
+              <linearGradient id="flag-grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ff7a18" />
+                <stop offset="55%" stop-color="#ff2d2d" />
+                <stop offset="100%" stop-color="#c81414" />
+              </linearGradient>
+              <!-- 動感速度線 pattern printed on the flag fabric -->
+              <pattern
+                id="flag-streaks"
+                width="120"
+                height="120"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(-18)"
+              >
+                <rect width="120" height="120" fill="none" />
+                <rect x="0" width="10" height="120" fill="rgba(255,255,255,0.16)" />
+                <rect x="34" width="6" height="120" fill="rgba(255,255,255,0.10)" />
+                <rect x="70" width="14" height="120" fill="rgba(255,210,74,0.18)" />
+              </pattern>
+              <clipPath id="flag-clip">
+                <path id="flag-clip-path" d="" />
+              </clipPath>
+            </defs>
+
+            <!-- flagpole (plants first) -->
+            <g id="flag-pole">
+              <rect x="262" y="70" width="26" height="820" rx="13" fill="#1a0a00" />
+              <rect x="262" y="70" width="12" height="820" rx="6" fill="rgba(255,255,255,0.28)" />
+              <circle cx="275" cy="60" r="26" fill="#ffd24a" />
+              <circle cx="275" cy="60" r="26" fill="none" stroke="#c81414" stroke-width="6" />
+            </g>
+
+            <!-- waving flag body -->
+            <g id="flag-body">
+              <path id="flag-fabric" d="" fill="url(#flag-grad)" />
+              <path id="flag-fabric-streaks" d="" fill="url(#flag-streaks)" />
+              <path
+                id="flag-edge"
+                d=""
+                fill="none"
+                stroke="#ffd24a"
+                stroke-width="10"
+                stroke-linejoin="round"
+              />
+              <!-- swallowtail pennant tail -->
+              <path id="flag-tail" d="" fill="#c81414" />
+            </g>
+          </svg>
+
+          <div id="flag-content">
+            <div id="flag-tilt">
+              <div id="flag-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // retie-08-flag — 應援旗 (cheering flag) single-scene overlay (3s @30fps)
+      // Choreography: 旗桿插地 → 旗幟揮舞飄動 → 字在旗前登場 → 隨旗擺盪.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random — the wave is driven by a
+      // precomputed set of flag-path keyframes (seeded sine phases).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // ---- flag geometry: pole anchor x=288, flag spans to x~1320 ----
+      // Build a waving flag outline from a top edge + bottom edge, each a
+      // sine ripple with a fixed phase. We precompute N discrete wave states
+      // so playback is fully deterministic and seek-safe.
+      const AX = 288; // attach x (right of pole)
+      const TOP = 150; // flag top at pole
+      const BOT = 470; // flag bottom at pole
+      const RIGHT = 1320; // free (fly) end x
+      const SEG = 12; // horizontal segments across the flag
+
+      // seeded phase offsets (no Math.random): fixed irrational-ish spread
+      const PHASE = [0.0, 0.55, 1.15, 1.72, 2.3, 2.95, 3.6, 4.2, 4.9, 5.5, 6.1, 6.75, 7.4];
+
+      // Build one flag fabric path at wave-time t (0..2pi drift) & amplitude amp.
+      function edgeY(baseY, i, t, amp) {
+        const fx = i / SEG; // 0 at pole, 1 at fly end
+        // amplitude grows toward the free end (pole end is pinned)
+        const grow = fx * fx;
+        return baseY + Math.sin(t + PHASE[i] + baseY * 0.01) * amp * grow;
+      }
+      function flagPaths(t, amp, unfurl) {
+        // unfurl 0..1 controls how far the flag has spread from the pole
+        const rightX = AX + (RIGHT - AX) * unfurl;
+        let top = `M ${AX} ${TOP}`;
+        for (let i = 1; i <= SEG; i++) {
+          const x = AX + ((rightX - AX) * i) / SEG;
+          top += ` L ${x.toFixed(1)} ${edgeY(TOP, i, t, amp).toFixed(1)}`;
+        }
+        // down the fly edge (with a subtle swallowtail notch handled by tail path)
+        let path = top;
+        for (let i = SEG; i >= 0; i--) {
+          const x = AX + ((rightX - AX) * i) / SEG;
+          path += ` L ${x.toFixed(1)} ${edgeY(BOT, i, t, amp).toFixed(1)}`;
+        }
+        path += " Z";
+
+        // swallowtail pennant tail hanging just below the fly end
+        const flyTop = edgeY(TOP, SEG, t, amp);
+        const flyBot = edgeY(BOT, SEG, t, amp);
+        const midY = (flyTop + flyBot) / 2;
+        const tail =
+          `M ${rightX.toFixed(1)} ${flyTop.toFixed(1)}` +
+          ` L ${(rightX + 70).toFixed(1)} ${(flyTop - 8).toFixed(1)}` +
+          ` L ${(rightX + 18).toFixed(1)} ${midY.toFixed(1)}` +
+          ` L ${(rightX + 70).toFixed(1)} ${(flyBot + 8).toFixed(1)}` +
+          ` L ${rightX.toFixed(1)} ${flyBot.toFixed(1)} Z`;
+        return { fabric: path, tail };
+      }
+
+      // A driver object GSAP animates; on update we regenerate the paths.
+      const wave = { t: 0, amp: 8, unfurl: 0 };
+      const fabricEl = document.getElementById("flag-fabric");
+      const streakEl = document.getElementById("flag-fabric-streaks");
+      const edgeEl = document.getElementById("flag-edge");
+      const tailEl = document.getElementById("flag-tail");
+      function applyFlag() {
+        const p = flagPaths(wave.t, wave.amp, wave.unfurl);
+        fabricEl.setAttribute("d", p.fabric);
+        streakEl.setAttribute("d", p.fabric);
+        edgeEl.setAttribute("d", p.fabric);
+        tailEl.setAttribute("d", p.tail);
+      }
+      applyFlag();
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // 1) pole plants down (drops in from top, seek-safe autoAlpha reveal)
+      tl.fromTo(
+        "#flag-pole",
+        { autoAlpha: 0, y: -60 },
+        { autoAlpha: 1, y: 0, duration: 0.3, ease: "back.out(2)" },
+        0.0
+      );
+
+      // 2) flag unfurls from the pole (spreads out) + becomes visible
+      tl.fromTo(
+        "#flag-body",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.18, ease: "none" },
+        0.22
+      );
+      tl.to(
+        wave,
+        { unfurl: 1, amp: 26, duration: 0.5, ease: "power3.out", onUpdate: applyFlag },
+        0.22
+      );
+
+      // 3) continuous wave drift for the whole clip (t advances -> ripple travels)
+      tl.to(
+        wave,
+        { t: Math.PI * 6, duration: 2.6, ease: "none", onUpdate: applyFlag },
+        0.22
+      );
+
+      // whole-flag banner sway (waving in the wind), synced sine on the svg
+      tl.to(
+        "#flag-svg",
+        {
+          keyframes: [
+            { rotation: 2.4, duration: 0.6 },
+            { rotation: -1.8, duration: 0.6 },
+            { rotation: 1.6, duration: 0.6 },
+            { rotation: -1.0, duration: 0.55 },
+            { rotation: 0, duration: 0.5 },
+          ],
+          ease: "sine.inOut",
+          transformOrigin: "18% 50%",
+        },
+        0.5
+      );
+
+      // 4) 字在旗前登場 — text pops in front of the flag with a hot-blooded slam
+      tl.fromTo(
+        "#flag-text",
+        { autoAlpha: 0, scale: 2.4, y: 30 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.34, ease: "back.out(1.8)" },
+        0.72
+      );
+      // landing flame pulse on the text
+      tl.fromTo(
+        "#flag-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(1.9)", duration: 0.06, ease: "none" },
+        1.0
+      );
+      tl.to("#flag-text", { filter: "brightness(1)", duration: 0.24, ease: "power1.out" }, 1.06);
+
+      // 5) text sways with the flag (small banner-ride sway, ends neutral)
+      tl.to(
+        "#flag-tilt",
+        {
+          keyframes: [
+            { rotation: -3 + 2.2, duration: 0.55 },
+            { rotation: -3 - 1.6, duration: 0.55 },
+            { rotation: -3 + 1.2, duration: 0.5 },
+            { rotation: -3, duration: 0.5 },
+          ],
+          ease: "sine.inOut",
+        },
+        1.15
+      );
+
+      // ---------- register ----------
+      window.__timelines["retie-08-flag"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

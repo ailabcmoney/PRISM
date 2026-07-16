@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&family=Oswald:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-orange: #ff7a00; /* 金橘 (family lead) */
+        --c-red: #e11414; /* 衝擊紅 */
+        --c-gold: #ffcc22; /* 金幣黃 */
+        --c-white: #ffffff;
+        --c-ink: #120a04;
+        --c-flap-a: #241608; /* flap tile top */
+        --c-flap-b: #1a0f05; /* flap tile bottom */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #board-wrap {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 34px;
+      }
+
+      /* ---------- headline caption (金橘描邊, scoreboard label) ---------- */
+      #board-title {
+        font-weight: 900;
+        font-size: 128px;
+        line-height: 1.05;
+        white-space: nowrap;
+        color: var(--c-gold);
+        -webkit-text-stroke: 11px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow:
+          10px 0 0 var(--c-red),
+          -10px 0 0 var(--c-red),
+          0 10px 0 var(--c-red),
+          0 -10px 0 var(--c-red),
+          8px 8px 0 var(--c-red),
+          -8px 8px 0 var(--c-red),
+          8px -8px 0 var(--c-red),
+          -8px -8px 0 var(--c-red),
+          0 20px 34px rgba(0, 0, 0, 0.5);
+        transform-origin: 50% 100%;
+      }
+
+      /* ---------- the split-flap scoreboard panel ---------- */
+      #board-panel {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 30px;
+        padding: 40px 56px;
+        border-radius: 26px;
+        /* confined board, semi-opaque — NOT a full-frame opaque backdrop */
+        background: linear-gradient(180deg, rgba(28, 16, 6, 0.94), rgba(14, 8, 3, 0.96));
+        border: 7px solid var(--c-orange);
+        box-shadow:
+          0 0 0 4px var(--c-ink),
+          0 0 46px rgba(255, 122, 0, 0.55),
+          0 26px 60px rgba(0, 0, 0, 0.55),
+          inset 0 0 40px rgba(0, 0, 0, 0.6);
+      }
+      /* corner rivets/bolts — scoreboard hardware decoration */
+      .rivet {
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, var(--c-gold), #8a5a0a 70%, #3a2504);
+        box-shadow: 0 0 6px rgba(0, 0, 0, 0.7);
+      }
+      .rivet.tl { left: 16px; top: 16px; }
+      .rivet.tr { right: 16px; top: 16px; }
+      .rivet.bl { left: 16px; bottom: 16px; }
+      .rivet.br { right: 16px; bottom: 16px; }
+
+      /* team side label chips (UI counter feel) */
+      .side-tag {
+        font-family: "Oswald", "Noto Sans TC", sans-serif;
+        font-weight: 700;
+        font-size: 40px;
+        letter-spacing: 4px;
+        color: var(--c-ink);
+        background: var(--c-gold);
+        padding: 6px 20px 8px;
+        border-radius: 10px;
+        box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.25);
+      }
+      .side-tag.away {
+        color: var(--c-white);
+        background: var(--c-red);
+      }
+
+      .score-group {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+      .digits {
+        display: flex;
+        gap: 12px;
+      }
+
+      /* ---------- one split-flap tile (airport departure board) ---------- */
+      .flap {
+        position: relative;
+        width: 132px;
+        height: 190px;
+        border-radius: 12px;
+        overflow: hidden;
+        background: linear-gradient(180deg, var(--c-flap-a) 0 50%, var(--c-flap-b) 50% 100%);
+        box-shadow:
+          inset 0 0 0 3px rgba(255, 204, 34, 0.18),
+          inset 0 8px 16px rgba(0, 0, 0, 0.55),
+          0 6px 14px rgba(0, 0, 0, 0.45);
+      }
+      /* the mechanical seam across the middle — the flap's signature line */
+      .flap::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 5px;
+        transform: translateY(-50%);
+        background: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0.85),
+          rgba(255, 204, 34, 0.25) 50%,
+          rgba(0, 0, 0, 0.85)
+        );
+        z-index: 4;
+      }
+      /* tiny hinge pins on the seam sides */
+      .flap::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: -1px;
+        right: -1px;
+        height: 14px;
+        transform: translateY(-50%);
+        background:
+          radial-gradient(circle at 6px 50%, var(--c-orange) 0 4px, transparent 5px) left/16px 100% no-repeat,
+          radial-gradient(circle at calc(100% - 6px) 50%, var(--c-orange) 0 4px, transparent 5px) right/16px 100% no-repeat;
+        z-index: 5;
+      }
+      /* the flipping character — sits above seam, gets swapped by the timeline */
+      .flap-char {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: "Oswald", "Noto Sans TC", sans-serif;
+        font-weight: 700;
+        font-size: 148px;
+        line-height: 1;
+        color: var(--c-gold);
+        text-shadow: 0 4px 10px rgba(0, 0, 0, 0.7);
+        z-index: 3;
+        transform-origin: 50% 50%;
+        backface-visibility: hidden;
+      }
+      /* away score tiles read in red-orange to distinguish teams */
+      .away .flap-char {
+        color: var(--c-orange);
+      }
+
+      /* center 比分 colon / VS separator */
+      #vs {
+        display: flex;
+        flex-direction: column;
+        gap: 26px;
+        padding: 0 6px;
+      }
+      #vs .dot {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--c-orange);
+        box-shadow: 0 0 16px var(--c-orange);
+      }
+
+      /* LED win-glow that lights up on the freeze (定格亮起) */
+      #board-glow {
+        position: absolute;
+        inset: -30px;
+        border-radius: 40px;
+        pointer-events: none;
+        background: radial-gradient(
+          ellipse at center,
+          rgba(255, 122, 0, 0.55) 0%,
+          rgba(255, 122, 0, 0) 62%
+        );
+        z-index: -1;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="baochong-02-scoreboard"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 比分板 · transparent background (no backdrop clip) -->
+      <div
+        id="board"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="board-wrap">
+          <div id="board-title" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+
+          <div id="board-panel" data-layout-allow-occlusion="true">
+            <div id="board-glow" data-layout-allow-overflow="true"></div>
+            <span class="rivet tl"></span>
+            <span class="rivet tr"></span>
+            <span class="rivet bl"></span>
+            <span class="rivet br"></span>
+
+            <!-- HOME score -->
+            <div class="score-group">
+              <span class="side-tag home">HOME</span>
+              <div class="digits">
+                <div class="flap" data-tile="h0"><div class="flap-char" data-layout-allow-overflow="true">0</div></div>
+                <div class="flap" data-tile="h1"><div class="flap-char" data-layout-allow-overflow="true">0</div></div>
+              </div>
+            </div>
+
+            <!-- separator -->
+            <div id="vs">
+              <span class="dot"></span>
+              <span class="dot"></span>
+            </div>
+
+            <!-- AWAY score -->
+            <div class="score-group away">
+              <span class="side-tag away">AWAY</span>
+              <div class="digits">
+                <div class="flap" data-tile="a0"><div class="flap-char" data-layout-allow-overflow="true">0</div></div>
+                <div class="flap" data-tile="a1"><div class="flap-char" data-layout-allow-overflow="true">0</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // baochong-02-scoreboard — 比分板 split-flap counter (3s @30fps)
+      // Choreography: 翻牌式比分板數字翻動(機場翻牌) → 定格亮起
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: seeded/precomputed flip sequences, no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- deterministic flip sequences: each tile cascades through a fixed
+      //      list of chars then LOCKS on its final digit (airport split-flap). ----
+      // Final score locked as HOME 07 : 12 AWAY (all precomputed, no randomness).
+      const TILES = {
+        h0: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"], // lands 0
+        h1: ["0", "3", "6", "9", "2", "5", "8", "1", "4", "7"], // lands 7
+        a0: ["0", "2", "4", "6", "8", "0", "1"], // lands 1
+        a1: ["0", "5", "1", "7", "3", "9", "4", "0", "6", "8", "2"], // lands 2
+      };
+
+      // Entrance: panel + title slam-in (scoreboard powers on)
+      tl.fromTo(
+        "#board-panel",
+        { autoAlpha: 0, scale: 0.72, y: 40 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.34, ease: "back.out(1.7)" },
+        0.05
+      );
+      tl.fromTo(
+        "#board-title",
+        { autoAlpha: 0, scale: 0.6, y: -30 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.3, ease: "back.out(2)" },
+        0.14
+      );
+
+      // ---- split-flap flipping ----
+      // FULLY SEEK-SAFE: the visible character is a pure function of tl.time()
+      // via a timeline onUpdate (works when the renderer seeks to any frame,
+      // not just during linear play). The mechanical flap snap (scaleY/y/filter)
+      // rides on per-step fromTo tweens, which are inherently seek-safe.
+      const FLIP_START = 0.42; // when the numbers start rolling
+      const FLIP_WINDOW = 1.35; // total roll duration before all lock
+
+      // precompute each tile's timing table (deterministic)
+      const PLAN = Object.keys(TILES).map((key, tileIdx) => {
+        const seq = TILES[key];
+        const el = document.querySelector('[data-tile="' + key + '"] .flap-char');
+        const tileDelay = tileIdx * 0.06; // outer digits settle first
+        const steps = seq.length;
+        const span = FLIP_WINDOW - tileDelay;
+        const stepDur = span / steps;
+        const startAt = FLIP_START + tileDelay;
+        return { el, seq, steps, stepDur, startAt };
+      });
+
+      // per-step flap snap tweens (motion only — char text handled by onUpdate)
+      PLAN.forEach(({ el, seq, steps, stepDur, startAt }) => {
+        seq.forEach((_ch, i) => {
+          const at = startAt + i * stepDur;
+          const isLast = i === steps - 1;
+          tl.fromTo(
+            el,
+            { scaleY: 0.15, y: -14, filter: "brightness(0.5)" },
+            {
+              scaleY: 1,
+              y: 0,
+              filter: "brightness(1)",
+              duration: isLast ? stepDur * 1.6 : stepDur * 0.9,
+              ease: isLast ? "back.out(2.2)" : "power3.out",
+            },
+            at
+          );
+        });
+      });
+
+      // seek-safe character resolver: derive the shown digit from current time
+      function applyDigits() {
+        const t = tl.time();
+        PLAN.forEach(({ el, seq, steps, stepDur, startAt }) => {
+          let idx;
+          if (t < startAt) idx = 0;
+          else {
+            idx = Math.floor((t - startAt) / stepDur);
+            if (idx > steps - 1) idx = steps - 1;
+          }
+          const ch = seq[idx];
+          if (el.textContent !== ch) el.textContent = ch;
+        });
+      }
+      tl.eventCallback("onUpdate", applyDigits);
+
+      // ---- 定格亮起: on lock, the whole board flashes bright + glow blooms ----
+      const LOCK = FLIP_START + FLIP_WINDOW; // ~1.77s
+      tl.fromTo(
+        "#board-panel",
+        { filter: "brightness(1)" },
+        { filter: "brightness(1.9)", duration: 0.08, ease: "none" },
+        LOCK
+      );
+      tl.to("#board-panel", { filter: "brightness(1)", duration: 0.3, ease: "power1.out" }, LOCK + 0.08);
+
+      // LED glow blooms up on lock, then settles to a steady win-light
+      tl.fromTo(
+        "#board-glow",
+        { autoAlpha: 0, scale: 0.6 },
+        { autoAlpha: 1, scale: 1.15, duration: 0.22, ease: "back.out(1.8)" },
+        LOCK
+      );
+      tl.to("#board-glow", { scale: 1, duration: 0.4, ease: "power1.out" }, LOCK + 0.22);
+
+      // celebratory landing bounce of the panel + title punch
+      tl.to(
+        "#board-panel",
+        {
+          keyframes: [
+            { y: -14, duration: 0.09 },
+            { y: 6, duration: 0.08 },
+            { y: 0, duration: 0.1 },
+          ],
+          ease: "none",
+        },
+        LOCK
+      );
+      tl.to(
+        "#board-title",
+        { scale: 1.08, duration: 0.16, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        LOCK
+      );
+
+      // gentle breathing hold on the lit board (ends at rest, scale 1)
+      tl.to(
+        "#board-glow",
+        { autoAlpha: 0.82, duration: 0.4, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        LOCK + 0.5
+      );
+
+      // ---------- register ----------
+      window.__timelines["baochong-02-scoreboard"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

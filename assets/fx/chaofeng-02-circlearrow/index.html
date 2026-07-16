@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* chaofeng family — 紅筆批改感：紅圈紅箭頭圈住重點 */
+        --c-red: #e6291c;        /* red-pen ink */
+        --c-red-bright: #ff4433; /* brighter red for the highlight pass */
+        --c-red-dark: #a8140b;   /* deeper red under-stroke */
+        --c-ink: #241f1a;        /* handwritten near-black text body */
+        --c-cream: #fffdf5;      /* paper-cream text fill (批改在白紙上) */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #ca-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #ca-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* the whole mark+text group sits at frame centre, tilted like a scrawled note */
+      #ca-stage {
+        position: relative;
+        transform: rotate(-2.5deg);
+        will-change: transform;
+      }
+
+      /* ---------- main text: bold CJK caption, cream fill + ink stroke ---------- */
+      #ca-text {
+        position: relative;
+        z-index: 3;
+        font-weight: 900;
+        color: var(--c-cream);
+        -webkit-text-stroke: 10px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.08;
+        white-space: nowrap;
+        font-size: 188px;
+        letter-spacing: 2px;
+        padding: 8px 40px;
+        text-shadow:
+          8px 9px 0 rgba(36, 31, 26, 0.28),
+          0 0 2px rgba(36, 31, 26, 0.4);
+        will-change: transform, opacity;
+      }
+
+      /* ---------- red-pen marks: hand-drawn circle + stab arrow ---------- */
+      #ca-marks {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1500px;
+        height: 900px;
+        margin: -450px 0 0 -750px;
+        pointer-events: none;
+        overflow: visible;
+        z-index: 4;
+      }
+      #ca-marks svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .pen {
+        fill: none;
+        stroke: var(--c-red);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        /* felt-tip red-pen wobble = subtle jitter shadow */
+        filter: drop-shadow(2px 3px 0 rgba(168, 20, 11, 0.45));
+      }
+      /* the brighter emphasis stroke retraced over the loop on the hit */
+      #mark-circle2 {
+        stroke: var(--c-red-bright);
+        opacity: 0.9;
+      }
+
+      /* ---------- 批改 exclamation scrawled by the arrow tip ---------- */
+      #ca-bang {
+        position: absolute;
+        z-index: 4;
+        font-family: "Noto Sans TC", sans-serif;
+        font-weight: 900;
+        font-size: 150px;
+        color: var(--c-red);
+        -webkit-text-stroke: 4px var(--c-red-dark);
+        paint-order: stroke fill;
+        text-shadow: 3px 4px 0 rgba(168, 20, 11, 0.4);
+        transform: rotate(12deg);
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="chaofeng-02-circlearrow"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 紅圈箭頭 · transparent background (no backdrop clip) -->
+      <div
+        id="ca"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="ca-wrap">
+          <div id="ca-content">
+            <div
+              id="ca-stage"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            >
+              <div id="ca-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+
+              <!-- red-pen circle + stab arrow drawn AROUND the caption -->
+              <div
+                id="ca-marks"
+                data-layout-allow-overflow="true"
+                data-layout-allow-occlusion="true"
+              >
+                <svg viewBox="0 0 1500 900" preserveAspectRatio="none">
+                  <!-- hand-drawn ellipse looping around the whole caption (over-shoots the start) -->
+                  <path
+                    id="mark-circle"
+                    class="pen"
+                    stroke-width="16"
+                    d="M410 470
+                       C360 300 560 214 770 210
+                       C1010 205 1170 300 1148 470
+                       C1128 636 940 706 730 700
+                       C500 693 356 620 372 452
+                       C382 344 470 300 560 286"
+                  />
+                  <!-- brighter retrace on the loop for the emphasis punch -->
+                  <path
+                    id="mark-circle2"
+                    class="pen"
+                    stroke-width="10"
+                    d="M410 470
+                       C360 300 560 214 770 210
+                       C1010 205 1170 300 1148 470
+                       C1128 636 940 706 730 700
+                       C500 693 356 620 372 452"
+                  />
+                  <!-- stab arrow driving IN from the top-right toward the loop -->
+                  <path
+                    id="mark-arrow"
+                    class="pen"
+                    stroke-width="18"
+                    d="M1418 96
+                       C1300 150 1230 226 1176 330"
+                  />
+                  <!-- arrowhead barbs at the tip -->
+                  <path
+                    id="mark-arrowhead"
+                    class="pen"
+                    stroke-width="18"
+                    d="M1176 330 L1246 330 M1176 330 L1200 262"
+                  />
+                </svg>
+              </div>
+
+              <!-- red exclamation scrawled beside the arrow tip -->
+              <div id="ca-bang">！</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // chaofeng-02-circlearrow — 紅圈箭頭 · 3s @30fps
+      // 嘲諷吐槽家族：紅筆圈住重點 + 紅箭頭指入 (SVG 手繪感描出)。
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded/precomputed).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // stroke-dash setup so every red-pen mark can be "drawn" on
+      const marks = [
+        { sel: "#mark-circle", len: 3200 },
+        { sel: "#mark-circle2", len: 2900 },
+        { sel: "#mark-arrow", len: 300 },
+        { sel: "#mark-arrowhead", len: 150 },
+      ];
+      marks.forEach((m) => {
+        gsap.set(m.sel, { strokeDasharray: m.len, strokeDashoffset: m.len, autoAlpha: 1 });
+      });
+
+      // ---------- 1) caption pops in first (something to circle) ----------
+      tl.fromTo(
+        "#ca-text",
+        { autoAlpha: 0, scale: 0.82, y: 8 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.26, ease: "back.out(1.9)" },
+        0.04
+      );
+
+      // ---------- 2) red pen loops AROUND the caption (main motion) ----------
+      // the circle draws on in one confident sweep — this IS the effect
+      tl.to("#mark-circle", { strokeDashoffset: 0, duration: 0.62, ease: "power2.inOut" }, 0.28);
+
+      // ---------- 3) stab arrow drives IN toward the loop right as the circle closes ----------
+      tl.to("#mark-arrow", { strokeDashoffset: 0, duration: 0.22, ease: "power3.in" }, 0.82);
+      tl.to("#mark-arrowhead", { strokeDashoffset: 0, duration: 0.1, ease: "power2.out" }, 1.02);
+
+      // impact when the arrow lands: whole stage jolts + brighter retrace snaps over the loop
+      tl.to(
+        "#ca-wrap",
+        {
+          keyframes: [
+            { x: -16, y: 8, duration: 0.05 },
+            { x: 13, y: -6, duration: 0.05 },
+            { x: -8, y: 4, duration: 0.05 },
+            { x: 5, y: -3, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        1.06
+      );
+      // caption flashes emphasis-red on the hit, then settles back to cream
+      tl.to("#ca-text", { color: "#ffe9e5", duration: 0.06, ease: "none" }, 1.06);
+      tl.to("#ca-text", { color: "#fffdf5", duration: 0.3, ease: "power1.out" }, 1.14);
+      // brighter loop retrace + exclamation stab
+      tl.to("#mark-circle2", { strokeDashoffset: 0, duration: 0.32, ease: "power2.out" }, 1.08);
+      tl.fromTo(
+        "#ca-bang",
+        { autoAlpha: 0, scale: 0.3, rotation: -20 },
+        { autoAlpha: 1, scale: 1, rotation: 12, duration: 0.2, ease: "back.out(3)" },
+        1.12
+      );
+
+      // position the exclamation near the arrow tip (right of the loop)
+      gsap.set("#ca-bang", { right: -60, top: -30 });
+
+      // ---------- 4) settle: the whole scrawl breathes, ends cleanly at rest ----------
+      // yoyo + even repeat returns to rotation 0 at 1.5 + 0.35*4 = 2.9s (no reset tween needed)
+      tl.to(
+        "#ca-stage",
+        { rotation: -1.2, duration: 0.35, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        1.5
+      );
+      // exclamation gives a tiny insistent wobble alongside
+      tl.to(
+        "#ca-bang",
+        { rotation: 16, duration: 0.35, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        1.5
+      );
+
+      // ---------- register ----------
+      window.__timelines["chaofeng-02-circlearrow"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

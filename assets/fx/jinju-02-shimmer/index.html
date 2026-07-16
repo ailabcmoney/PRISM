@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-gold: #ffc83d;
+        --c-gold-hi: #ffe6a3;
+        --c-gold-deep: #b8862a;
+        --c-ink: #0a0a0a;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Serif TC", serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #jinju-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- vignette 抽暗: soft radial darkening toward edges ----------
+         Semi-transparent (never fully opaque) so the overlay stays composable.
+         Sets the jinju black-gold high-class mood. */
+      #jinju-vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 70% 62% at 50% 50%,
+          rgba(0, 0, 0, 0) 40%,
+          rgba(0, 0, 0, 0.34) 78%,
+          rgba(0, 0, 0, 0.52) 100%
+        );
+      }
+
+      #jinju-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 100px 160px;
+      }
+
+      /* ---------- DECORATION (this effect's own): thin gold corner-bracket frame ----------
+         Four elegant right-angle brackets that frame the 金句 — quiet, luxe, NOT a
+         sunburst. A faint specular glint travels along the top rule in sync with the
+         text shimmer, tying the decoration to the main motion. */
+      #jinju-frame {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1360px;
+        height: 440px;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+      .frame-corner {
+        position: absolute;
+        width: 90px;
+        height: 90px;
+      }
+      .frame-corner::before,
+      .frame-corner::after {
+        content: "";
+        position: absolute;
+        background: linear-gradient(
+          90deg,
+          var(--c-gold-deep),
+          var(--c-gold) 55%,
+          var(--c-gold-hi)
+        );
+        box-shadow: 0 0 10px rgba(255, 200, 61, 0.45);
+      }
+      /* horizontal arm */
+      .frame-corner::before {
+        height: 3px;
+        width: 90px;
+      }
+      /* vertical arm */
+      .frame-corner::after {
+        width: 3px;
+        height: 90px;
+      }
+      #fc-tl {
+        left: 0;
+        top: 0;
+      }
+      #fc-tr {
+        right: 0;
+        top: 0;
+        transform: scaleX(-1);
+      }
+      #fc-bl {
+        left: 0;
+        bottom: 0;
+        transform: scaleY(-1);
+      }
+      #fc-br {
+        right: 0;
+        bottom: 0;
+        transform: scale(-1, -1);
+      }
+
+      /* the traveling glint riding the top edge of the frame (decoration shimmer) */
+      #jinju-glint {
+        position: absolute;
+        top: -6px;
+        left: 0;
+        width: 240px;
+        height: 14px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse 50% 50% at 50% 50%,
+          rgba(255, 245, 214, 0.95) 0%,
+          rgba(255, 224, 150, 0.5) 40%,
+          rgba(255, 200, 61, 0) 75%
+        );
+        filter: blur(1px);
+        pointer-events: none;
+      }
+
+      /* ---------- TEXT STACK ----------
+         Two identical layers stacked in the same cell: a base gold-foil layer, and a
+         bright SHIMMER layer clipped to a narrow diagonal highlight band that sweeps
+         left -> right across the glyphs. */
+      #jinju-textstack {
+        position: relative;
+        display: inline-block;
+      }
+
+      /* shared glyph shape for both layers */
+      .jinju-text {
+        font-weight: 900;
+        line-height: 1.18;
+        white-space: nowrap;
+        font-size: 176px;
+        letter-spacing: 0.02em;
+        text-align: center;
+      }
+
+      /* BASE layer: 金色襯線字, gold-foil vertical gradient + soft glow */
+      #jinju-text {
+        position: relative;
+        color: var(--c-gold);
+        background: linear-gradient(
+          180deg,
+          var(--c-gold-hi) 0%,
+          var(--c-gold) 44%,
+          var(--c-gold-deep) 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        -webkit-text-stroke: 2px rgba(10, 10, 10, 0.55);
+        paint-order: stroke fill;
+        filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.55))
+          drop-shadow(0 0 34px rgba(255, 200, 61, 0.28));
+      }
+
+      /* SHIMMER layer: same glyphs, bright near-white fill, revealed only through a
+         narrow diagonal window (mask) that GSAP sweeps left -> right.
+         --sweep drives both the mask position and the highlight streak. */
+      #jinju-shimmer {
+        position: absolute;
+        left: 0;
+        top: 0;
+        --sweep: -30%;
+        color: #ffffff;
+        background: linear-gradient(
+          105deg,
+          rgba(255, 255, 255, 0) calc(var(--sweep) - 14%),
+          rgba(255, 252, 240, 0.85) calc(var(--sweep) - 4%),
+          #ffffff var(--sweep),
+          rgba(255, 246, 214, 0.9) calc(var(--sweep) + 4%),
+          rgba(255, 255, 255, 0) calc(var(--sweep) + 14%)
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        -webkit-mask-image: linear-gradient(
+          105deg,
+          rgba(0, 0, 0, 0) calc(var(--sweep) - 12%),
+          rgba(0, 0, 0, 1) var(--sweep),
+          rgba(0, 0, 0, 0) calc(var(--sweep) + 12%)
+        );
+        mask-image: linear-gradient(
+          105deg,
+          rgba(0, 0, 0, 0) calc(var(--sweep) - 12%),
+          rgba(0, 0, 0, 1) var(--sweep),
+          rgba(0, 0, 0, 0) calc(var(--sweep) + 12%)
+        );
+        filter: drop-shadow(0 0 18px rgba(255, 240, 200, 0.75));
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jinju-02-shimmer"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 金句掃光 · transparent background (no backdrop clip) -->
+      <div
+        id="jinju"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="jinju-wrap">
+          <div
+            id="jinju-vignette"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="jinju-content">
+            <!-- gold corner-bracket frame + traveling glint (decoration) -->
+            <div
+              id="jinju-frame"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            >
+              <span id="fc-tl" class="frame-corner"></span>
+              <span id="fc-tr" class="frame-corner"></span>
+              <span id="fc-bl" class="frame-corner"></span>
+              <span id="fc-br" class="frame-corner"></span>
+              <span id="jinju-glint"></span>
+            </div>
+            <!-- two-layer text: base gold foil + swept shimmer highlight -->
+            <div id="jinju-textstack">
+              <div id="jinju-text" class="jinju-text" data-layout-allow-occlusion="true">
+                __FX_TEXT__
+              </div>
+              <div id="jinju-shimmer" class="jinju-text" aria-hidden="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jinju-02-shimmer — 金句「掃光」single-scene overlay (3s @30fps)
+      // FAMILY (jinju): 黑金高級感, Noto Serif TC 襯線, 金色 #FFC83D, vignette 抽暗,
+      //   慢而優雅, 無綜藝爆點.
+      // MOTION = shimmer: 金色字先柔和定位 (淡入 + 微上浮 settle), 然後一道 shimmer
+      //   高光由左掃到右穿過每個字; frame 的 glint 同步滑過上邊框. 收尾補一道更淡的
+      //   迴掃再定住. Elegant, no 綜藝 punch.
+      // DECORATION (this effect's own): 四角金色細角框 + 沿上邊滑動的高光點 —
+      //   NOT the seed's yellow radial sunburst.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (no randomness used at all).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // vignette 抽暗: slow, gentle darken-in.
+      tl.fromTo(
+        "#jinju-vignette",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.9, ease: "power1.out" },
+        0.0
+      );
+
+      // corner brackets settle in — a soft scale-from-94% + fade, elegant not punchy.
+      tl.fromTo(
+        "#jinju-frame",
+        { autoAlpha: 0, scale: 0.94 },
+        { autoAlpha: 1, scale: 1, duration: 0.8, ease: "power2.out" },
+        0.15
+      );
+
+      // BASE gold text 定位: 柔和淡入 + 微上浮 (y 30 -> 0), blur 消散. Lands by ~1.1s.
+      tl.fromTo(
+        "#jinju-text",
+        {
+          autoAlpha: 0,
+          y: 30,
+          filter:
+            "blur(10px) drop-shadow(0 6px 20px rgba(0,0,0,0.55)) drop-shadow(0 0 34px rgba(255,200,61,0.28))",
+        },
+        {
+          autoAlpha: 1,
+          y: 0,
+          filter:
+            "blur(0px) drop-shadow(0 6px 20px rgba(0,0,0,0.55)) drop-shadow(0 0 34px rgba(255,200,61,0.28))",
+          duration: 0.85,
+          ease: "power2.out",
+        },
+        0.25
+      );
+
+      // shimmer layer fades in aligned to the base; its highlight stays invisible until
+      // the sweep enters (--sweep starts off-glyph at -30%).
+      tl.fromTo(
+        "#jinju-shimmer",
+        { autoAlpha: 0, y: 30 },
+        { autoAlpha: 1, y: 0, duration: 0.85, ease: "power2.out" },
+        0.25
+      );
+
+      // ---------- MAIN SHIMMER: 高光由左掃到右 ----------
+      // Drive the CSS custom property --sweep from off-left (-30%) to off-right (130%).
+      // The clipped highlight band traverses every glyph L->R. Smooth, unhurried.
+      tl.fromTo(
+        "#jinju-shimmer",
+        { "--sweep": "-30%" },
+        { "--sweep": "130%", duration: 1.15, ease: "power1.inOut" },
+        1.15
+      );
+
+      // frame glint rides the top edge L->R in lockstep with the text shimmer.
+      tl.fromTo(
+        "#jinju-glint",
+        { autoAlpha: 0, x: -140 },
+        { autoAlpha: 0.9, x: 200, duration: 0.28, ease: "sine.out" },
+        1.15
+      );
+      tl.to("#jinju-glint", { x: 1160, duration: 0.72, ease: "power1.inOut" }, 1.43);
+      tl.to("#jinju-glint", { autoAlpha: 0, x: 1300, duration: 0.28, ease: "sine.in" }, 2.15);
+
+      // ---------- SETTLE + faint return sweep ----------
+      // A softer, slower shimmer whispers back R->L for a luxe "polish" finish.
+      tl.fromTo(
+        "#jinju-shimmer",
+        { "--sweep": "130%" },
+        { "--sweep": "40%", duration: 0.7, ease: "sine.inOut" },
+        2.35
+      );
+      // park the highlight off-glyph at the very end so the resting frame is clean gold.
+      tl.set("#jinju-shimmer", { "--sweep": "-30%" }, 2.999);
+
+      // whole line drifts up a whisper and holds — keeps 上浮 alive, ends static.
+      tl.to("#jinju-textstack", { y: -5, duration: 0.9, ease: "sine.inOut" }, 1.9);
+
+      // ---------- register ----------
+      window.__timelines["jinju-02-shimmer"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

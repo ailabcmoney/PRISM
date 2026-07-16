@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* ganga family: muted gray-blue, cold, quiet, low-saturation */
+        --c-slate: #8a97a6;
+        --c-slate-deep: #5c6875;
+        --c-dust: #b7ad9a;
+        --c-ink: #2b3138;
+        --c-fog: #cdd4db;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #tw-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #tw-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- cold ground haze: a faint low horizontal band the tumbleweed rolls along ---------- */
+      #tw-haze {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 300px;
+        height: 220px;
+        background: linear-gradient(
+          to bottom,
+          rgba(138, 151, 166, 0) 0%,
+          rgba(138, 151, 166, 0.16) 55%,
+          rgba(138, 151, 166, 0) 100%
+        );
+        -webkit-mask-image: linear-gradient(
+          to right,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 20%,
+          rgba(0, 0, 0, 1) 80%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        mask-image: linear-gradient(
+          to right,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 20%,
+          rgba(0, 0, 0, 1) 80%,
+          rgba(0, 0, 0, 0) 100%
+        );
+      }
+
+      /* ---------- the tumbleweed: an SVG ball of dry twigs rolling left -> right ---------- */
+      #tw-ball {
+        position: absolute;
+        left: 0;
+        top: 690px;
+        width: 240px;
+        height: 240px;
+        margin-left: -280px; /* start fully off-screen left */
+      }
+      #tw-ball svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .tw-twig {
+        fill: none;
+        stroke: var(--c-dust);
+        stroke-linecap: round;
+        opacity: 0.9;
+      }
+      .tw-twig-2 {
+        stroke: var(--c-slate);
+        opacity: 0.75;
+      }
+      .tw-twig-3 {
+        stroke: var(--c-slate-deep);
+        opacity: 0.6;
+      }
+
+      /* dry dust puff trailing the roll (soft, low opacity) */
+      #tw-dust {
+        position: absolute;
+        left: 0;
+        top: 760px;
+        width: 180px;
+        height: 90px;
+        margin-left: -260px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse at 50% 60%,
+          rgba(183, 173, 154, 0.35) 0%,
+          rgba(183, 173, 154, 0) 70%
+        );
+      }
+
+      /* ---------- main text: cold, dry, muted gray-blue, thin flat shadow ---------- */
+      #tw-tilt {
+        position: relative;
+        z-index: 5;
+      }
+      #tw-text {
+        font-weight: 900;
+        -webkit-text-stroke: 9px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 178px;
+        letter-spacing: 4px;
+        color: var(--c-fog);
+        text-shadow:
+          6px 8px 0 rgba(43, 49, 56, 0.55),
+          0 0 40px rgba(92, 104, 117, 0.25);
+      }
+      /* per-character cold reveal wrapper */
+      .tw-char {
+        display: inline-block;
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ganga-03-tumbleweed"
+      data-start="0"
+      data-duration="3.2"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 尷尬冷場·風滾草 · transparent background (no backdrop clip) -->
+      <div
+        id="tw"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3.2"
+        data-track-index="1"
+      >
+        <div id="tw-wrap">
+          <div id="tw-haze" data-layout-allow-overflow="true"></div>
+
+          <!-- dust puff behind the ball -->
+          <div id="tw-dust" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></div>
+
+          <!-- the rolling tumbleweed (SVG twig-ball) -->
+          <div
+            id="tw-ball"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <!-- outer rim -->
+              <circle class="tw-twig tw-twig-3" cx="120" cy="120" r="108" stroke-width="4" />
+              <!-- criss-crossing dry twigs (deterministic hand-placed lines) -->
+              <path class="tw-twig" stroke-width="5" d="M22 96 L214 132" />
+              <path class="tw-twig tw-twig-2" stroke-width="4" d="M40 42 L196 210" />
+              <path class="tw-twig" stroke-width="4" d="M18 150 L206 78" />
+              <path class="tw-twig tw-twig-3" stroke-width="5" d="M118 14 L124 226" />
+              <path class="tw-twig tw-twig-2" stroke-width="4" d="M60 210 L182 26" />
+              <path class="tw-twig" stroke-width="3" d="M30 120 L212 120" />
+              <path class="tw-twig tw-twig-2" stroke-width="3" d="M78 20 L160 220" />
+              <path class="tw-twig tw-twig-3" stroke-width="3" d="M20 70 L200 176" />
+              <path class="tw-twig" stroke-width="3" d="M46 190 L204 62" />
+              <path class="tw-twig tw-twig-2" stroke-width="3" d="M96 26 L138 214" />
+              <!-- small forked ends for a scruffy dry look -->
+              <path class="tw-twig tw-twig-3" stroke-width="3" d="M214 132 L232 118 M214 132 L230 148" />
+              <path class="tw-twig tw-twig-3" stroke-width="3" d="M22 96 L6 84 M22 96 L8 110" />
+            </svg>
+          </div>
+
+          <div id="tw-content">
+            <div id="tw-tilt">
+              <div id="tw-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ganga-03-tumbleweed — 尷尬冷場·風滾草 (3.2s @30fps)
+      // Cold, dry, quiet. A twig-ball tumbleweed rolls left -> right;
+      // the caption appears dry & cold, char by char (no burst, no punch).
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded arrays only).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // ---- split main text into per-char spans for a dry, staggered cold reveal ----
+      (function splitText() {
+        var el = document.getElementById("tw-text");
+        var raw = el.textContent;
+        el.textContent = "";
+        for (var i = 0; i < raw.length; i++) {
+          var ch = raw[i];
+          var span = document.createElement("span");
+          span.className = "tw-char";
+          // preserve spaces as non-breaking so layout holds
+          span.textContent = ch === " " ? " " : ch;
+          el.appendChild(span);
+        }
+      })();
+
+      var chars = gsap.utils.toArray("#tw-text .tw-char");
+
+      // deterministic tiny per-char cold jitter (precomputed, seed-free arrays)
+      var jitterY = [7, -5, 6, -4, 5, -6, 4, -5, 6, -4, 5, -6, 7, -5, 4];
+      var jitterR = [-3, 2, -2, 3, -2, 2, -3, 2, -2, 3, -2, 2, -3, 2, -2];
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---------- the tumbleweed roll: full sweep left -> right across the frame ----------
+      // ball travels from -280px (off left) to ~2100px (off right); rotates many turns.
+      tl.fromTo(
+        "#tw-ball",
+        { x: 0, rotation: 0, autoAlpha: 0 },
+        { autoAlpha: 0.95, duration: 0.35, ease: "power1.out" },
+        0.0
+      );
+      tl.to(
+        "#tw-ball",
+        { x: 2380, rotation: 1150, duration: 2.9, ease: "power1.inOut" },
+        0.0
+      );
+      // gentle vertical bob as it rolls over the ground (uneven, dry terrain)
+      tl.to(
+        "#tw-ball",
+        {
+          keyframes: [
+            { y: -14, duration: 0.5 },
+            { y: 4, duration: 0.5 },
+            { y: -10, duration: 0.5 },
+            { y: 6, duration: 0.5 },
+            { y: -6, duration: 0.5 },
+            { y: 0, duration: 0.4 },
+          ],
+          ease: "sine.inOut",
+        },
+        0.0
+      );
+      // fade the ball out as it exits right
+      tl.to("#tw-ball", { autoAlpha: 0, duration: 0.4, ease: "power1.in" }, 2.6);
+
+      // ---------- dust puff follows the ball, lagging slightly ----------
+      tl.fromTo(
+        "#tw-dust",
+        { x: 0, autoAlpha: 0, scaleX: 1 },
+        { autoAlpha: 0.8, duration: 0.4, ease: "power1.out" },
+        0.05
+      );
+      tl.to("#tw-dust", { x: 2360, scaleX: 1.4, duration: 2.9, ease: "power1.inOut" }, 0.05);
+      tl.to("#tw-dust", { autoAlpha: 0, duration: 0.5, ease: "power1.in" }, 2.5);
+
+      // ---------- faint ground haze drifts in and lingers (cold emptiness) ----------
+      tl.fromTo(
+        "#tw-haze",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.9, ease: "power1.out" },
+        0.1
+      );
+
+      // ---------- caption appears DRY & COLD: no punch, slow char-by-char settle ----------
+      // Each char eases up from a small offset with a faint cold jitter, staggered late
+      // so the text lands only after the tumbleweed has already crossed center — the
+      // hallmark awkward "...still nothing to say" cold-open beat.
+      chars.forEach(function (c, i) {
+        var t = 1.15 + i * 0.06;
+        tl.fromTo(
+          c,
+          {
+            autoAlpha: 0,
+            y: jitterY[i % jitterY.length],
+            rotation: jitterR[i % jitterR.length],
+            filter: "blur(6px)",
+          },
+          {
+            autoAlpha: 1,
+            y: 0,
+            rotation: 0,
+            filter: "blur(0px)",
+            duration: 0.5,
+            ease: "power2.out",
+          },
+          t
+        );
+      });
+
+      // ---------- a single, cold, resigned "sigh" settle on the whole line ----------
+      // barely-there downward drift then rest — deflated, not triumphant.
+      tl.fromTo(
+        "#tw-tilt",
+        { y: -6 },
+        { y: 0, duration: 0.8, ease: "power1.out" },
+        1.2
+      );
+      tl.to(
+        "#tw-text",
+        { filter: "brightness(0.92)", duration: 0.9, ease: "sine.inOut" },
+        2.1
+      );
+      tl.to(
+        "#tw-text",
+        { filter: "brightness(1)", duration: 0.6, ease: "sine.inOut" },
+        3.0
+      );
+
+      // ---------- register ----------
+      window.__timelines["ganga-03-tumbleweed"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

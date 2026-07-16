@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-gold: #ffc83d;
+        --c-gold-hi: #ffe6a3;
+        --c-gold-deep: #b8862a;
+        --c-ink: #0a0a0a;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Serif TC", serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #jinju-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- vignette 抽暗: soft radial darkening toward edges ----------
+         Semi-transparent (never fully opaque) so the overlay stays composable.
+         Sets the jinju black-gold high-class mood; deepens a touch as the paper
+         finishes unfolding so the words read framed and premium. */
+      #jinju-vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 74% 66% at 50% 50%,
+          rgba(0, 0, 0, 0) 40%,
+          rgba(0, 0, 0, 0.34) 80%,
+          rgba(0, 0, 0, 0.54) 100%
+        );
+      }
+
+      #jinju-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 100px 160px;
+      }
+
+      /* ---------- STAGE that holds the unfolding paper + text ----------
+         Everything reveals from a horizontal centre line (transform-origin at the
+         seam) so it reads as paper/卷軸 opening top+bottom about the middle. */
+      #jinju-stage {
+        position: relative;
+        display: inline-block;
+      }
+
+      /* ---------- DECORATION (this effect's own): a translucent "paper" panel
+         framed by a thin gold border, plus a bright gold SEAM (the fold line the
+         paper opens from) and its soft glow. NOT the seed's yellow radial 集中線
+         sunburst — this is a scroll/紙張 unfolding about a centre seam. All drawn
+         in CSS, semi-transparent so the overlay stays composable. ---------- */
+      #jinju-paper {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: calc(100% + 150px);
+        height: calc(100% + 96px);
+        transform: translate(-50%, -50%) scaleY(0.02);
+        transform-origin: 50% 50%; /* opens about the horizontal centre line */
+        border-radius: 10px;
+        border: 2px solid rgba(255, 200, 61, 0.42);
+        /* faint warm parchment sheen, mostly transparent (composable overlay) */
+        background: linear-gradient(
+          180deg,
+          rgba(28, 22, 10, 0.34) 0%,
+          rgba(16, 13, 7, 0.28) 50%,
+          rgba(28, 22, 10, 0.34) 100%
+        );
+        box-shadow:
+          0 20px 60px rgba(0, 0, 0, 0.45),
+          inset 0 0 60px rgba(255, 200, 61, 0.06);
+        pointer-events: none;
+      }
+      /* a subtle inner double-rule near the top & bottom edges — like a scroll trim */
+      #jinju-paper::before {
+        content: "";
+        position: absolute;
+        left: 18px;
+        right: 18px;
+        top: 14px;
+        bottom: 14px;
+        border-top: 1px solid rgba(255, 214, 120, 0.28);
+        border-bottom: 1px solid rgba(255, 214, 120, 0.28);
+        border-radius: 6px;
+      }
+
+      /* the bright gold SEAM: the fold line the paper unfolds from. It flares
+         wide at the start (the sealed crease) then thins as the paper opens. */
+      #jinju-seam {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: calc(100% + 220px);
+        height: 6px;
+        margin-top: -3px;
+        margin-left: calc((100% + 220px) / -2); /* centre horizontally (no CSS transform) */
+        transform-origin: 50% 50%;
+        border-radius: 6px;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 200, 61, 0) 0%,
+          rgba(255, 224, 150, 0.95) 22%,
+          var(--c-gold-hi) 50%,
+          rgba(255, 224, 150, 0.95) 78%,
+          rgba(255, 200, 61, 0) 100%
+        );
+        box-shadow:
+          0 0 22px rgba(255, 210, 96, 0.85),
+          0 0 60px rgba(255, 200, 61, 0.5);
+        pointer-events: none;
+      }
+
+      /* ---------- MAIN TEXT: 金色襯線字, revealed by the unfolding paper ----------
+         The text itself unfolds: scaleY 0 -> 1 about its own middle so glyphs open
+         out from the seam. It rides a warm gold gradient with a restrained glow. */
+      #jinju-textwrap {
+        position: relative;
+        display: inline-block;
+        overflow: hidden; /* clips the text as it unfolds from the centre line */
+        padding: 6px 4px;
+      }
+      #jinju-text {
+        font-weight: 900;
+        line-height: 1.18;
+        white-space: nowrap;
+        font-size: 178px;
+        letter-spacing: 0.02em;
+        text-align: center;
+        transform: scaleY(0.02);
+        transform-origin: 50% 50%; /* unfolds about its horizontal centre line */
+        color: var(--c-gold);
+        background: linear-gradient(
+          180deg,
+          var(--c-gold-hi) 0%,
+          var(--c-gold) 46%,
+          var(--c-gold-deep) 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        -webkit-text-stroke: 2px rgba(10, 10, 10, 0.5);
+        paint-order: stroke fill;
+        text-shadow:
+          0 0 18px rgba(255, 210, 96, 0.42),
+          0 0 52px rgba(255, 200, 61, 0.28),
+          0 6px 22px rgba(0, 0, 0, 0.55);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jinju-09-unfold"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 金句「紙張攤開」 · transparent background (no backdrop clip) -->
+      <div
+        id="jinju"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="jinju-wrap">
+          <div
+            id="jinju-vignette"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="jinju-content">
+            <div id="jinju-stage">
+              <!-- decoration: the unfolding paper panel + the bright gold fold seam -->
+              <div
+                id="jinju-paper"
+                data-layout-allow-overflow="true"
+                data-layout-allow-occlusion="true"
+              ></div>
+              <div
+                id="jinju-seam"
+                data-layout-allow-overflow="true"
+                data-layout-allow-occlusion="true"
+              ></div>
+              <!-- gold serif text that unfolds (scaleY 0->1) from the centre line -->
+              <div id="jinju-textwrap">
+                <div id="jinju-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jinju-09-unfold — 金句「紙張攤開」single-scene overlay (3s @30fps)
+      // FAMILY (jinju): 黑金高級感, Noto Serif TC 襯線, 金色 #FFC83D, vignette 抽暗,
+      //   慢而優雅, 無綜藝爆點.
+      // MOTION = unfold: 像紙張 / 卷軸從中線攤開露出字. A bright gold seam (the sealed
+      //   crease) flares along the centre line, then the paper panel and the text both
+      //   open out vertically (scaleY 0 -> 1) about that middle line — top & bottom
+      //   halves swing apart to reveal the words. Slow, graceful, no 綜藝爆點.
+      // DECORATION (this effect's own): a translucent parchment panel with a thin gold
+      //   border + a bright gold fold seam & glow that opens the crease. NOT the seed's
+      //   yellow radial 集中線 sunburst (no rays).
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (no randomness used at all).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // vignette 抽暗: slow gentle darken-in that settles as the paper finishes opening.
+      tl.fromTo(
+        "#jinju-vignette",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 1.1, ease: "power1.out" },
+        0.0
+      );
+
+      // ---------- STEP 1: the sealed crease flares along the centre line ----------
+      // The gold seam fades in and stretches horizontally (scaleX 0.1 -> 1) — the fold
+      // line lights up before anything opens. It reads as the sealed edge of the paper.
+      tl.fromTo(
+        "#jinju-seam",
+        { autoAlpha: 0, scaleX: 0.1 },
+        { autoAlpha: 1, scaleX: 1, duration: 0.5, ease: "power3.out" },
+        0.12
+      );
+
+      // ---------- STEP 2: the paper UNFOLDS about the centre line ----------
+      // scaleY 0.02 -> 1: top & bottom halves swing open from the seam. Elegant
+      // power3.out ease (a graceful open, not a snap). The panel gives the text
+      // something to unfold "on".
+      tl.fromTo(
+        "#jinju-paper",
+        { scaleY: 0.02, autoAlpha: 0 },
+        { scaleY: 1, autoAlpha: 1, duration: 0.85, ease: "power3.out" },
+        0.42
+      );
+
+      // ---------- STEP 3: the TEXT unfolds in lockstep, revealed by the opening ------
+      // The glyphs themselves open out (scaleY 0.02 -> 1) about their middle, fading in
+      // as they unfold — as if printed on the paper and revealed by the crease opening.
+      tl.fromTo(
+        "#jinju-text",
+        { scaleY: 0.02, autoAlpha: 0, filter: "brightness(0.7)" },
+        {
+          scaleY: 1,
+          autoAlpha: 1,
+          filter: "brightness(1)",
+          duration: 0.82,
+          ease: "power3.out",
+        },
+        0.5
+      );
+
+      // as the paper reaches full open, the bright seam settles down to a calm gold
+      // rule (thins + dims) — the crease relaxing now the scroll is open.
+      tl.to(
+        "#jinju-seam",
+        { autoAlpha: 0.35, scaleY: 0.5, duration: 0.6, ease: "power1.inOut" },
+        1.12
+      );
+
+      // ---------- SETTLE: a gentle warm-gold glow swell, then hold ----------
+      // Once open, the text glow rides up a touch then eases to a stable warm level —
+      // graceful, no punch. Ends static.
+      tl.to(
+        "#jinju-text",
+        { filter: "brightness(1.24)", duration: 0.55, ease: "sine.inOut", overwrite: "auto" },
+        1.25
+      );
+      tl.to(
+        "#jinju-text",
+        { filter: "brightness(1.06)", duration: 0.7, ease: "sine.inOut" },
+        1.85
+      );
+
+      // the whole open scroll drifts up a whisper and holds — keeps a living stillness.
+      tl.to("#jinju-stage", { y: -6, duration: 1.0, ease: "sine.inOut" }, 1.5);
+
+      // ---------- register ----------
+      window.__timelines["jinju-09-unfold"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-gold: #ffc83d;
+        --c-gold-hi: #ffe6a3;
+        --c-gold-deep: #b8862a;
+        --c-ink: #0a0a0a;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Serif TC", serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #jinju-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- vignette 抽暗: heavy theater-style darkening that CLOSES IN ----------
+         Spotlight decoration #1. The dark ring collapses toward the text so the
+         surroundings sink into shadow — semi-transparent (never fully opaque) so the
+         overlay stays composable over footage. Animated via transform:scale on the
+         gradient layer (starts wide/soft, ends tight/deep). */
+      #jinju-vignette {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 2600px;
+        height: 2600px;
+        margin: -1300px 0 0 -1300px;
+        transform-origin: 50% 50%;
+        background: radial-gradient(
+          circle closest-side at 50% 50%,
+          rgba(0, 0, 0, 0) 26%,
+          rgba(0, 0, 0, 0.28) 42%,
+          rgba(0, 0, 0, 0.6) 66%,
+          rgba(0, 0, 0, 0.78) 100%
+        );
+      }
+
+      #jinju-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 100px 160px;
+      }
+
+      /* ---------- 聚光燈光錐 spotlight cone (家族裝飾: 一束由上斜射的暖金光柱) ----------
+         Spotlight decoration #2 — the defining motif. A soft conic beam of warm gold
+         light angled down onto the text, as if a single lamp is lit above. Built as a
+         tall gradient wedge, clipped to a cone and feathered with a soft mask, tinted
+         with the gold palette. NOT the seed's radial sunburst — one directional beam. */
+      #jinju-beam {
+        position: absolute;
+        left: 50%;
+        top: -260px;
+        width: 1180px;
+        height: 1560px;
+        margin-left: -590px;
+        transform-origin: 50% 8%;
+        pointer-events: none;
+        /* wedge of light: bright warm core fading down and outward */
+        background: linear-gradient(
+          180deg,
+          rgba(255, 230, 163, 0.55) 0%,
+          rgba(255, 200, 61, 0.34) 30%,
+          rgba(255, 200, 61, 0.16) 58%,
+          rgba(255, 200, 61, 0.04) 82%,
+          rgba(255, 200, 61, 0) 100%
+        );
+        /* soft cone silhouette: narrow at the lamp (top), wide at the stage (bottom) */
+        -webkit-clip-path: polygon(43% 0%, 57% 0%, 100% 100%, 0% 100%);
+        clip-path: polygon(43% 0%, 57% 0%, 100% 100%, 0% 100%);
+        /* feather the beam edges so it reads as glow, not a hard triangle */
+        -webkit-mask-image: radial-gradient(
+          ellipse 62% 84% at 50% 30%,
+          rgba(0, 0, 0, 1) 40%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        mask-image: radial-gradient(
+          ellipse 62% 84% at 50% 30%,
+          rgba(0, 0, 0, 1) 40%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        filter: blur(6px);
+      }
+
+      /* the bright elliptical "pool" the spotlight lands in, centered on the text */
+      #jinju-pool {
+        position: absolute;
+        width: 1280px;
+        height: 440px;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        pointer-events: none;
+        background: radial-gradient(
+          ellipse 50% 50% at 50% 50%,
+          rgba(255, 230, 163, 0.3) 0%,
+          rgba(255, 200, 61, 0.14) 44%,
+          rgba(255, 200, 61, 0) 74%
+        );
+      }
+
+      /* ---------- main text: 金色襯線字, gold-foil gradient. Starts near-black (in shadow),
+         the spotlight "lights it up" via brightness during the reveal. ---------- */
+      #jinju-text-box {
+        position: relative;
+      }
+      #jinju-text {
+        position: relative;
+        font-weight: 900;
+        line-height: 1.18;
+        white-space: nowrap;
+        font-size: 176px;
+        letter-spacing: 0.02em;
+        text-align: center;
+        color: var(--c-gold);
+        background: linear-gradient(
+          180deg,
+          var(--c-gold-hi) 0%,
+          var(--c-gold) 44%,
+          var(--c-gold-deep) 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        -webkit-text-stroke: 2px rgba(10, 10, 10, 0.55);
+        paint-order: stroke fill;
+        filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.6))
+          drop-shadow(0 0 30px rgba(255, 200, 61, 0.22));
+      }
+
+      /* specular sweep: a bright diagonal band that travels ACROSS the text box once,
+         like the spotlight beam raking over the surface as it settles. mix-blend:screen
+         so it only adds light over lit pixels; sits directly over the glyphs. */
+      #jinju-sweep {
+        position: absolute;
+        inset: -20px -60px;
+        pointer-events: none;
+        mix-blend-mode: screen;
+        background: linear-gradient(
+          105deg,
+          rgba(255, 255, 255, 0) 42%,
+          rgba(255, 246, 214, 0.85) 50%,
+          rgba(255, 255, 255, 0) 58%
+        );
+        background-size: 260% 100%;
+        background-position: 100% 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jinju-03-spotlight"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 金句「聚光」浮字 · transparent background (no backdrop clip) -->
+      <div
+        id="jinju"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="jinju-wrap">
+          <div
+            id="jinju-vignette"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="jinju-beam"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="jinju-content">
+            <div
+              id="jinju-pool"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            ></div>
+            <div id="jinju-text-box">
+              <div id="jinju-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div id="jinju-sweep"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jinju-03-spotlight — 金句「聚光」single-scene overlay (3s @30fps)
+      // FAMILY (jinju): 黑金高級感, Noto Serif TC 襯線, 金色 #FFC83D, vignette 抽暗,
+      //   慢而優雅, 無綜藝爆點.
+      // MOTION = spotlight (聚光): 一束暖金光錐從上斜射, 把原本沉在暗影裡的字「打亮」;
+      //   周圍 vignette 收暗（暗環向內收）, 光池 pool 亮起, 一道 specular sweep 掃過字面.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (no randomness used at all).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // vignette 抽暗: the dark ring CLOSES IN — starts wide & soft, contracts tight &
+      // deep around the text, sinking the surroundings into shadow (聚光 core feel).
+      tl.fromTo(
+        "#jinju-vignette",
+        { autoAlpha: 0, scale: 1.55 },
+        { autoAlpha: 1, scale: 1, duration: 1.3, ease: "power2.inOut" },
+        0.0
+      );
+
+      // 光錐 beam: the spotlight "switches on" — swings down into place (slight tilt
+      // settle) and brightens. Angled from the top like a single overhead lamp.
+      tl.fromTo(
+        "#jinju-beam",
+        { autoAlpha: 0, rotation: -7, scaleY: 0.86, filter: "blur(18px)" },
+        {
+          autoAlpha: 1,
+          rotation: 0,
+          scaleY: 1,
+          filter: "blur(6px)",
+          duration: 0.9,
+          ease: "power3.out",
+        },
+        0.15
+      );
+      // subtle lamp settle as it stabilizes (dims a touch then holds) — quiet, not 綜藝.
+      tl.to("#jinju-beam", { autoAlpha: 0.82, duration: 0.5, ease: "sine.inOut" }, 1.15);
+
+      // MAIN REVEAL: text is lit OUT OF DARKNESS. It begins near-black (brightness 0.06)
+      // and low, then the spotlight raises its brightness up as it rises into the pool.
+      tl.fromTo(
+        "#jinju-text",
+        {
+          autoAlpha: 0,
+          y: 26,
+          scale: 0.985,
+          filter:
+            "brightness(0.06) drop-shadow(0 6px 20px rgba(0,0,0,0.6)) drop-shadow(0 0 30px rgba(255,200,61,0.22))",
+        },
+        {
+          autoAlpha: 1,
+          y: 0,
+          scale: 1,
+          filter:
+            "brightness(1) drop-shadow(0 6px 20px rgba(0,0,0,0.6)) drop-shadow(0 0 30px rgba(255,200,61,0.22))",
+          duration: 1.1,
+          ease: "power2.out",
+        },
+        0.45
+      );
+      // a gentle over-bright bloom at the moment the beam fully lands, then settle to 1.
+      // overwrite:"auto" so each filter tween cleanly supersedes the prior on #jinju-text.
+      tl.to(
+        "#jinju-text",
+        {
+          filter:
+            "brightness(1.42) drop-shadow(0 6px 20px rgba(0,0,0,0.6)) drop-shadow(0 0 44px rgba(255,200,61,0.4))",
+          duration: 0.28,
+          ease: "sine.out",
+          overwrite: "auto",
+        },
+        1.05
+      );
+      tl.to(
+        "#jinju-text",
+        {
+          filter:
+            "brightness(1) drop-shadow(0 6px 20px rgba(0,0,0,0.6)) drop-shadow(0 0 30px rgba(255,200,61,0.22))",
+          duration: 0.6,
+          ease: "sine.inOut",
+          overwrite: "auto",
+        },
+        1.33
+      );
+
+      // 光池 pool: the bright landing pool swells in under the text, then breathes down.
+      tl.fromTo(
+        "#jinju-pool",
+        { autoAlpha: 0, scale: 0.7 },
+        { autoAlpha: 1, scale: 1, duration: 1.0, ease: "sine.out" },
+        0.5
+      );
+      tl.to("#jinju-pool", { autoAlpha: 0.62, duration: 0.9, ease: "sine.inOut" }, 1.7);
+
+      // specular sweep: one bright rake across the text as the beam settles (100% -> -60%).
+      tl.fromTo(
+        "#jinju-sweep",
+        { autoAlpha: 0, backgroundPosition: "100% 0" },
+        { autoAlpha: 1, backgroundPosition: "-60% 0", duration: 0.85, ease: "power1.inOut" },
+        1.0
+      );
+      tl.to("#jinju-sweep", { autoAlpha: 0, duration: 0.3, ease: "power1.out" }, 1.85);
+
+      // final settle: the lit line drifts up a whisper and holds under the beam —
+      // keeps the elegant hold alive, ends static (no 綜藝 punch).
+      tl.to("#jinju-text", { y: -5, duration: 0.9, ease: "sine.inOut" }, 2.05);
+
+      // ---------- register ----------
+      window.__timelines["jinju-03-spotlight"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

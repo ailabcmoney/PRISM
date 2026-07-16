@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-orange: #ff7a00;
+        --c-orange-hi: #ffb03a;
+        --c-red: #ff2d1a;
+        --c-gold: #ffd21e;
+        --c-white: #ffffff;
+        --c-ink: #1a0d00;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #rocket-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #rocket-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- launch smoke plume (bottom, warm) ---------- */
+      #rocket-smoke {
+        position: absolute;
+        left: 50%;
+        bottom: -160px;
+        width: 900px;
+        height: 620px;
+        margin-left: -450px;
+        border-radius: 50% 50% 46% 46%;
+        background: radial-gradient(
+          ellipse 60% 100% at 50% 100%,
+          rgba(255, 176, 58, 0.55) 0%,
+          rgba(255, 122, 0, 0.32) 34%,
+          rgba(255, 45, 26, 0.14) 58%,
+          rgba(255, 122, 0, 0) 78%
+        );
+        filter: blur(6px);
+      }
+
+      /* ---------- exhaust flame column (behind text, erupts upward) ---------- */
+      #rocket-flame {
+        position: absolute;
+        left: 50%;
+        bottom: -40px;
+        width: 340px;
+        height: 900px;
+        margin-left: -170px;
+        transform-origin: 50% 100%;
+        background: linear-gradient(
+          to top,
+          rgba(255, 255, 255, 0.95) 0%,
+          var(--c-gold) 14%,
+          var(--c-orange-hi) 34%,
+          var(--c-orange) 56%,
+          rgba(255, 45, 26, 0.72) 78%,
+          rgba(255, 45, 26, 0) 100%
+        );
+        -webkit-mask-image: radial-gradient(
+          ellipse 42% 100% at 50% 0%,
+          #000 0%,
+          #000 46%,
+          rgba(0, 0, 0, 0.4) 72%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        mask-image: radial-gradient(
+          ellipse 42% 100% at 50% 0%,
+          #000 0%,
+          #000 46%,
+          rgba(0, 0, 0, 0.4) 72%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        filter: blur(2px);
+      }
+
+      /* ---------- ember sparks (deterministic positions) ---------- */
+      .ember {
+        position: absolute;
+        left: 50%;
+        bottom: 120px;
+        width: 16px;
+        height: 16px;
+        margin-left: -8px;
+        border-radius: 50%;
+        background: radial-gradient(circle, var(--c-gold) 0%, var(--c-orange) 55%, rgba(255, 45, 26, 0) 100%);
+        will-change: transform, opacity;
+      }
+
+      /* ---------- speed lines (upward thrust streaks, warm) ---------- */
+      #rocket-streaks {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 760px;
+        height: 1300px;
+        margin: -650px 0 0 -380px;
+        background: repeating-linear-gradient(
+          to right,
+          rgba(255, 210, 30, 0) 0px,
+          rgba(255, 210, 30, 0) 34px,
+          rgba(255, 176, 58, 0.55) 34px,
+          rgba(255, 176, 58, 0.55) 38px,
+          rgba(255, 122, 0, 0) 46px
+        );
+        -webkit-mask-image: linear-gradient(
+          to top,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 0.9) 22%,
+          rgba(0, 0, 0, 0) 70%
+        );
+        mask-image: linear-gradient(
+          to top,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 0.9) 22%,
+          rgba(0, 0, 0, 0) 70%
+        );
+      }
+
+      /* ---------- main text: 金橘字 深描邊 紅陰影, tiny +2° tilt ---------- */
+      #rocket-tilt {
+        transform: rotate(2deg);
+        position: relative;
+        z-index: 6;
+      }
+      #rocket-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-gold);
+        background: linear-gradient(to bottom, var(--c-gold) 0%, var(--c-orange-hi) 52%, var(--c-orange) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        text-shadow:
+          0 6px 0 var(--c-orange),
+          0 12px 0 var(--c-red),
+          16px 0 0 var(--c-red),
+          -16px 0 0 var(--c-red),
+          0 -14px 0 var(--c-red),
+          14px 14px 0 var(--c-red),
+          -14px 14px 0 var(--c-red),
+          0 34px 44px rgba(255, 45, 26, 0.55);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="baochong-03-rocket"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 火箭噴發 · transparent background (no backdrop clip) -->
+      <div
+        id="rocket"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="rocket-wrap">
+          <div
+            id="rocket-streaks"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="rocket-smoke"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="rocket-flame"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="rocket-embers" data-layout-allow-overflow="true"></div>
+          <div id="rocket-content">
+            <div id="rocket-tilt">
+              <div id="rocket-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // baochong-03-rocket — single-scene 火箭噴發 (3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Choreography: rocket thrusts text up from the bottom into
+      // position, tail flame erupts, embers spray, landing recoil.
+      // Deterministic: no Date.now / Math.random — seeded arrays.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } });
+
+      // ---- deterministic ember field (precomputed, no Math.random) ----
+      const EMBER_ANGLES = [-58, -34, -18, -6, 8, 22, 40, 62, -46, 14, 30, -26];
+      const EMBER_DIST = [420, 300, 520, 360, 480, 320, 440, 280, 500, 380, 340, 460];
+      const EMBER_DELAY = [0.30, 0.33, 0.31, 0.35, 0.32, 0.36, 0.30, 0.34, 0.37, 0.31, 0.33, 0.35];
+      const EMBER_SIZE = [1.0, 0.7, 1.3, 0.85, 1.15, 0.75, 1.05, 0.65, 1.25, 0.9, 0.8, 1.1];
+      const emberHost = document.getElementById("rocket-embers");
+      const emberEls = EMBER_ANGLES.map((ang, i) => {
+        const el = document.createElement("div");
+        el.className = "ember";
+        el.style.transform = `scale(${EMBER_SIZE[i]})`;
+        emberHost.appendChild(el);
+        return el;
+      });
+
+      // ================= LAUNCH: text thrust up from bottom =================
+      // text starts far below frame, rockets up, overshoots, settles.
+      tl.fromTo(
+        "#rocket-tilt",
+        { autoAlpha: 0, y: 1180, scale: 0.82 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.5, ease: "power4.out" },
+        0.18
+      );
+      // landing recoil dip (rocket cuts thrust, text settles with a tiny bounce)
+      tl.to("#rocket-tilt", { y: -26, duration: 0.12, ease: "power2.out" }, 0.68);
+      tl.to("#rocket-tilt", { y: 0, duration: 0.5, ease: "elastic.out(1, 0.42)" }, 0.8);
+
+      // ignition brightness pop on the text when thrust peaks
+      tl.fromTo(
+        "#rocket-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.2)", duration: 0.06, ease: "none" },
+        0.6
+      );
+      tl.to("#rocket-text", { filter: "brightness(1)", duration: 0.3, ease: "power1.out" }, 0.66);
+
+      // ================= EXHAUST FLAME: erupts upward, then flickers =========
+      tl.fromTo(
+        "#rocket-flame",
+        { autoAlpha: 0, scaleY: 0.1, scaleX: 0.6 },
+        { autoAlpha: 0.95, scaleY: 1, scaleX: 1, duration: 0.34, ease: "power2.out" },
+        0.16
+      );
+      // deterministic flame flicker (scaleY + scaleX jitter, then taper away)
+      tl.to(
+        "#rocket-flame",
+        {
+          keyframes: [
+            { scaleY: 0.86, scaleX: 1.08, duration: 0.09 },
+            { scaleY: 1.06, scaleX: 0.92, duration: 0.09 },
+            { scaleY: 0.9, scaleX: 1.05, duration: 0.09 },
+            { scaleY: 1.02, scaleX: 0.95, duration: 0.09 },
+            { scaleY: 0.94, scaleX: 1.03, duration: 0.09 },
+          ],
+          ease: "sine.inOut",
+        },
+        0.5
+      );
+      // thrust cuts out after launch — flame recedes and fades
+      tl.to(
+        "#rocket-flame",
+        { autoAlpha: 0, scaleY: 0.12, duration: 0.55, ease: "power2.in" },
+        1.05
+      );
+
+      // ================= SMOKE PLUME: swells then dissipates ================
+      tl.fromTo(
+        "#rocket-smoke",
+        { autoAlpha: 0, scale: 0.4, y: 120 },
+        { autoAlpha: 0.9, scale: 1, y: 0, duration: 0.5, ease: "power2.out" },
+        0.2
+      );
+      tl.to("#rocket-smoke", { autoAlpha: 0, scale: 1.35, y: -60, duration: 1.0, ease: "power1.in" }, 0.95);
+
+      // ================= UPWARD SPEED STREAKS ==============================
+      tl.fromTo(
+        "#rocket-streaks",
+        { autoAlpha: 0, y: 260, scaleY: 1.2 },
+        { autoAlpha: 0.85, y: -120, duration: 0.34, ease: "power2.out" },
+        0.18
+      );
+      tl.to("#rocket-streaks", { autoAlpha: 0, y: -420, duration: 0.6, ease: "power2.in" }, 0.56);
+
+      // ================= EMBER SPRAY (deterministic burst) ==================
+      emberEls.forEach((el, i) => {
+        const ang = (EMBER_ANGLES[i] * Math.PI) / 180;
+        const dist = EMBER_DIST[i];
+        const dx = Math.sin(ang) * dist;
+        const dy = -Math.cos(ang) * dist * 0.62; // biased upward
+        tl.fromTo(
+          el,
+          { autoAlpha: 0, x: 0, y: 0 },
+          {
+            autoAlpha: 1,
+            x: dx,
+            y: dy,
+            duration: 0.34,
+            ease: "power3.out",
+          },
+          EMBER_DELAY[i]
+        );
+        // arc down + fade (gravity), lands under the text
+        tl.to(
+          el,
+          { autoAlpha: 0, y: dy + 280, x: dx * 1.12, duration: 0.6, ease: "power1.in" },
+          EMBER_DELAY[i] + 0.34
+        );
+      });
+
+      // ================= HOLD: gentle thrust-idle bob (ends at rest) ========
+      tl.to(
+        "#rocket-tilt",
+        { y: -10, duration: 0.55, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        1.45
+      );
+
+      // ---------- register ----------
+      window.__timelines["baochong-03-rocket"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

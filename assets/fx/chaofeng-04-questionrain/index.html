@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* chaofeng family — 便利貼黃 + 紅筆批改毒舌質疑 */
+        --c-note: #ffe14d;      /* sticky-note yellow (main face) */
+        --c-red: #e23b2e;       /* red-pen ink */
+        --c-red-dark: #b21f16;  /* deeper red for stroke */
+        --c-red-soft: #ff6a5e;  /* lighter falling ? for depth */
+        --c-ink: #2b2620;       /* handwritten near-black */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #qr-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #qr-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* ---------- falling 「？」 rain (red-pen question marks) ---------- */
+      #qr-rain {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 8;
+      }
+      .qmark {
+        position: absolute;
+        top: 0;
+        left: 0;
+        font-weight: 900;
+        line-height: 1;
+        color: var(--c-red);
+        /* red-pen ? with a hand-drawn ink weight + soft dropshadow */
+        -webkit-text-stroke: 6px var(--c-red-dark);
+        paint-order: stroke fill;
+        text-shadow: 5px 6px 0 rgba(0, 0, 0, 0.18);
+        will-change: transform, opacity;
+      }
+      /* back-layer marks: softer red, smaller stroke = depth */
+      .qmark.back {
+        color: var(--c-red-soft);
+        -webkit-text-stroke: 4px var(--c-red);
+        text-shadow: 4px 5px 0 rgba(0, 0, 0, 0.12);
+      }
+
+      /* ---------- main caption: 便利貼黃字紅筆描邊 (帶懷疑地抖) ---------- */
+      #qr-tilt {
+        position: relative;
+        transform: rotate(-2.5deg);
+        z-index: 20;
+      }
+      #qr-text {
+        position: relative;
+        font-weight: 900;
+        color: var(--c-note);
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        letter-spacing: 2px;
+        /* red-pen double-ink offset behind the yellow face (批改感) */
+        text-shadow:
+          9px 10px 0 var(--c-red),
+          -6px -6px 0 var(--c-red-dark),
+          16px 18px 0 rgba(0, 0, 0, 0.28);
+        will-change: transform, opacity;
+      }
+
+      /* ---------- big hovering 質疑「？」 flanking the caption ---------- */
+      .qr-big {
+        position: absolute;
+        top: 50%;
+        font-weight: 900;
+        font-size: 300px;
+        line-height: 1;
+        color: var(--c-red);
+        -webkit-text-stroke: 14px var(--c-red-dark);
+        paint-order: stroke fill;
+        text-shadow: 8px 10px 0 rgba(0, 0, 0, 0.22);
+        z-index: 15;
+        will-change: transform, opacity;
+      }
+      #qr-big-l {
+        left: 150px;
+        margin-top: -150px;
+        transform: rotate(-14deg);
+      }
+      #qr-big-r {
+        right: 150px;
+        margin-top: -150px;
+        transform: rotate(16deg);
+      }
+
+      /* ---------- red-pen 「?」 doubt scrawl drawn under the caption ---------- */
+      #qr-scrawl {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 900px;
+        height: 520px;
+        margin: -190px 0 0 -450px;
+        pointer-events: none;
+        overflow: visible;
+        z-index: 12;
+      }
+      #qr-scrawl svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .pen {
+        fill: none;
+        stroke: var(--c-red);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="chaofeng-04-questionrain"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 問號雨 · transparent background (no backdrop clip) -->
+      <div
+        id="qr"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="qr-wrap">
+          <!-- 紅色「？」雨（JS 產生，precomputed 無亂數） -->
+          <div
+            id="qr-rain"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <!-- big flanking 質疑問號 -->
+          <div id="qr-big-l" class="qr-big" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">？</div>
+          <div id="qr-big-r" class="qr-big" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">？</div>
+
+          <div id="qr-content">
+            <div id="qr-tilt">
+              <div id="qr-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+
+          <!-- red-pen 質疑 scrawl: a big hand-drawn ? drawn on under the text -->
+          <div id="qr-scrawl" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">
+            <svg viewBox="0 0 900 520" preserveAspectRatio="none">
+              <!-- sloppy hand-drawn question-mark hook -->
+              <path
+                id="scrawl-hook"
+                class="pen"
+                stroke-width="16"
+                d="M362 150
+                   C356 96 402 58 452 60
+                   C512 62 552 104 548 156
+                   C544 208 500 232 470 264
+                   C446 290 442 320 446 352"
+              />
+              <!-- the dot of the question mark (a short jab) -->
+              <path
+                id="scrawl-dot"
+                class="pen"
+                stroke-width="18"
+                d="M444 410 L446 442"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // chaofeng-04-questionrain — 問號雨 (question rain) · 3s @30fps
+      // 嘲諷吐槽家族：紅色「？」如雨落下，主字帶懷疑地抖，
+      // 收尾用紅筆畫上一個大問號 + 兩側質疑巨大問號。
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: precomputed seeded arrays, no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      const W = 1920;
+      const H = 1080;
+
+      // --- deterministic pseudo-random (mulberry32) so the rain looks scattered
+      //     but is 100% reproducible frame-for-frame (no Math.random). ---
+      function mulberry32(a) {
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const rnd = mulberry32(0x51ce);
+
+      // --- build the 「？」 rain drops (precomputed geometry) ---
+      const rain = document.getElementById("qr-rain");
+      const DROPS = 22;
+      const drops = [];
+      for (let i = 0; i < DROPS; i++) {
+        const back = i % 2 === 0; // alternate depth layers
+        const el = document.createElement("div");
+        el.className = "qmark" + (back ? " back" : "");
+        el.textContent = "？";
+        // spread columns across the frame, jittered deterministically
+        const col = (i / DROPS) * (W + 160) - 80;
+        const x = col + (rnd() - 0.5) * 120;
+        const size = (back ? 46 : 70) + rnd() * (back ? 34 : 62);
+        const startY = -260 - rnd() * 520;        // staggered above the frame
+        const endY = H + 120;                       // fall past the bottom edge
+        const tilt = (rnd() - 0.5) * 46;            // each ? leans a little
+        const spin = (rnd() - 0.5) * 40;            // gains a bit of spin falling
+        const delay = 0.04 + rnd() * 1.15;          // scattered launch times
+        const dur = 0.95 + rnd() * 0.65;            // fall speeds vary
+        const sway = (rnd() - 0.5) * 90;            // horizontal drift while falling
+        el.style.fontSize = size + "px";
+        gsap.set(el, { x: x, y: startY, rotation: tilt, autoAlpha: 0 });
+        rain.appendChild(el);
+        drops.push({ el, x, startY, endY, tilt, spin, delay, dur, sway });
+      }
+
+      // animate each drop: fade in near the top, fall + drift + spin, fade at bottom
+      drops.forEach((d) => {
+        tl.to(d.el, { autoAlpha: 1, duration: 0.14, ease: "none" }, d.delay);
+        tl.to(
+          d.el,
+          {
+            y: d.endY,
+            x: d.x + d.sway,
+            rotation: d.tilt + d.spin,
+            duration: d.dur,
+            ease: "power1.in", // accelerates like gravity
+          },
+          d.delay
+        );
+        // fade back out as it nears the floor so drops don't pile up at the edge
+        tl.to(d.el, { autoAlpha: 0, duration: 0.22, ease: "none" }, d.delay + d.dur - 0.2);
+      });
+
+      // ---------- main caption drops in dubiously (帶懷疑地抖) ----------
+      tl.fromTo(
+        "#qr-text",
+        { autoAlpha: 0, scale: 1.28, y: -46, rotation: -2.5 },
+        { autoAlpha: 1, scale: 1, y: 0, rotation: -2.5, duration: 0.34, ease: "back.out(1.8)" },
+        0.22
+      );
+
+      // skeptical head-shake: caption wobbles side to side with a doubtful tilt.
+      // yoyo + even repeat returns exactly to rotation 0 so it rests clean.
+      tl.to(
+        "#qr-tilt",
+        {
+          keyframes: [
+            { rotation: 3.5, x: 10, duration: 0.12 },
+            { rotation: -3.5, x: -10, duration: 0.12 },
+            { rotation: 2.6, x: 7, duration: 0.12 },
+            { rotation: -2.6, x: -7, duration: 0.12 },
+            { rotation: 1.6, x: 4, duration: 0.12 },
+            { rotation: -1.6, x: -4, duration: 0.12 },
+            { rotation: 0, x: 0, duration: 0.12 },
+          ],
+          ease: "sine.inOut",
+        },
+        0.6
+      );
+
+      // ---------- two giant 質疑「？」 pop in flanking the caption ----------
+      tl.fromTo(
+        "#qr-big-l",
+        { autoAlpha: 0, scale: 0.3, rotation: -40 },
+        { autoAlpha: 0.92, scale: 1, rotation: -14, duration: 0.3, ease: "back.out(2.4)" },
+        0.5
+      );
+      tl.fromTo(
+        "#qr-big-r",
+        { autoAlpha: 0, scale: 0.3, rotation: 44 },
+        { autoAlpha: 0.92, scale: 1, rotation: 16, duration: 0.3, ease: "back.out(2.4)" },
+        0.62
+      );
+      // the flanking ? bob impatiently (質疑鼓動) — yoyo/even repeat ends at rest
+      tl.to("#qr-big-l", { y: -22, rotation: -18, duration: 0.42, yoyo: true, repeat: 2, ease: "sine.inOut" }, 0.95);
+      tl.to("#qr-big-r", { y: -22, rotation: 20, duration: 0.42, yoyo: true, repeat: 2, ease: "sine.inOut" }, 1.05);
+
+      // ---------- red-pen 質疑問號 draws on under the caption ----------
+      const marks = [
+        { sel: "#scrawl-hook", len: 720, at: 1.0, dur: 0.5, ease: "power1.inOut" },
+        { sel: "#scrawl-dot", len: 60, at: 1.55, dur: 0.14, ease: "power2.out" },
+      ];
+      marks.forEach((m) => {
+        gsap.set(m.sel, { strokeDasharray: m.len, strokeDashoffset: m.len, autoAlpha: 1 });
+        tl.to(m.sel, { strokeDashoffset: 0, duration: m.dur, ease: m.ease }, m.at);
+      });
+
+      // ---------- caption keeps a tiny doubtful breathing tilt, ends clean ----------
+      tl.to(
+        "#qr-text",
+        { rotation: 1.2, duration: 0.36, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.8
+      );
+
+      // ---------- register ----------
+      window.__timelines["chaofeng-04-questionrain"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

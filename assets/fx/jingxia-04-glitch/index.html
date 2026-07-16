@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* jingxia 驚嚇/衝擊 — 故障 glitch 版：紅黑警報 + RGB 分離的紅/青訊號色 */
+        --c-red: #ff2233; /* 紅色通道 / 警報紅 */
+        --c-red-deep: #a00810;
+        --c-cyan: #14e6ff; /* 藍/青色通道 (RGB split 的另一半) */
+        --c-black: #070709;
+        --c-white: #ffffff;
+        --c-scan: rgba(255, 34, 51, 0.14); /* 掃描線紅 */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #gl-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #gl-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- decoration: scanline field (thin red interlace lines) ---------- */
+      #gl-scan {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+          0deg,
+          var(--c-scan) 0px,
+          var(--c-scan) 2px,
+          rgba(0, 0, 0, 0) 2px,
+          rgba(0, 0, 0, 0) 6px
+        );
+        opacity: 0;
+        mix-blend-mode: screen;
+      }
+
+      /* ---------- decoration: horizontal glitch displacement bars ---------- */
+      /* thin red/cyan datamosh slices that snap across the frame */
+      #gl-bars {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .gl-bar {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        opacity: 0;
+        mix-blend-mode: screen;
+      }
+
+      /* ---------- decoration: corner signal / HUD tick marks (cyan) ---------- */
+      #gl-ticks {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+      }
+      #gl-ticks .tk {
+        fill: none;
+        stroke: var(--c-cyan);
+        stroke-width: 5;
+        stroke-linecap: square;
+        filter: drop-shadow(0 0 6px rgba(20, 230, 255, 0.7));
+      }
+
+      /* ---------- main text: three RGB channels stacked (red / cyan / white core) ---------- */
+      #gl-tilt {
+        transform: rotate(-2deg);
+        position: relative;
+        z-index: 5;
+      }
+      .gl-layer {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        font-weight: 900;
+        line-height: 1.05;
+        white-space: nowrap;
+        font-size: 200px;
+        letter-spacing: 2px;
+        will-change: transform, clip-path;
+      }
+      /* white core carries the black outline body (readability anchor) */
+      #gl-core {
+        color: var(--c-white);
+        -webkit-text-stroke: 14px var(--c-black);
+        paint-order: stroke fill;
+        text-shadow:
+          0 0 3px rgba(20, 230, 255, 0.5),
+          22px 26px 0 rgba(7, 7, 9, 0.55);
+        z-index: 3;
+      }
+      /* red channel — screen-blended, shoved LEFT during glitch */
+      #gl-red {
+        color: var(--c-red);
+        -webkit-text-stroke: 2px var(--c-red);
+        mix-blend-mode: screen;
+        z-index: 4;
+      }
+      /* cyan channel — screen-blended, shoved RIGHT during glitch */
+      #gl-cyan {
+        color: var(--c-cyan);
+        -webkit-text-stroke: 2px var(--c-cyan);
+        mix-blend-mode: screen;
+        z-index: 4;
+      }
+      /* invisible sizer keeps the flex layout box the right size */
+      #gl-sizer {
+        font-weight: 900;
+        -webkit-text-stroke: 14px transparent;
+        line-height: 1.05;
+        white-space: nowrap;
+        font-size: 200px;
+        letter-spacing: 2px;
+        color: transparent;
+        visibility: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jingxia-04-glitch"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 故障 glitch · transparent background (no backdrop clip) -->
+      <div
+        id="gl"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="gl-wrap">
+          <!-- scanline interlace field -->
+          <div
+            id="gl-scan"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <!-- horizontal datamosh displacement bars (built by JS, deterministic) -->
+          <div
+            id="gl-bars"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <!-- corner signal tick marks (cyan HUD accents) -->
+          <svg
+            id="gl-ticks"
+            viewBox="0 0 1920 1080"
+            preserveAspectRatio="none"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <!-- top-left -->
+            <path class="tk" d="M120 150 L120 90 L200 90" />
+            <!-- top-right -->
+            <path class="tk" d="M1800 150 L1800 90 L1720 90" />
+            <!-- bottom-left -->
+            <path class="tk" d="M120 930 L120 990 L200 990" />
+            <!-- bottom-right -->
+            <path class="tk" d="M1800 930 L1800 990 L1720 990" />
+          </svg>
+
+          <div id="gl-content">
+            <div id="gl-tilt">
+              <!-- sizer reserves the layout box; three channel copies stack centered on it -->
+              <div id="gl-sizer" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div id="gl-red" class="gl-layer" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div id="gl-cyan" class="gl-layer" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div id="gl-core" class="gl-layer" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jingxia-04-glitch — 故障 (驚嚇/衝擊 red-alert, 3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded arrays only).
+      // Choreography: RGB 分離故障抖動 — 紅/青通道左右錯位 + 掃描線，
+      //   字先破碎(clip-path slice 亂序閃現)再重組對齊，之後殘留週期性
+      //   glitch 抖動閃爍。The MOTION is signal-corruption, not a slam.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // ---- deterministic datamosh bars (seeded arrays only) ----
+      const BAR_TOP = [140, 300, 470, 560, 700, 820, 900, 380];
+      const BAR_H = [22, 12, 30, 16, 40, 14, 26, 18];
+      const BAR_COL = [
+        "var(--c-red)", "var(--c-cyan)", "var(--c-red)", "var(--c-cyan)",
+        "var(--c-red)", "var(--c-cyan)", "var(--c-cyan)", "var(--c-red)",
+      ];
+      const BAR_SHIFT = [-90, 120, -60, 80, -140, 50, -100, 70];
+      const barsHost = document.getElementById("gl-bars");
+      const bars = [];
+      for (let i = 0; i < BAR_TOP.length; i++) {
+        const b = document.createElement("div");
+        b.className = "gl-bar";
+        b.style.top = BAR_TOP[i] + "px";
+        b.style.height = BAR_H[i] + "px";
+        b.style.background = BAR_COL[i];
+        barsHost.appendChild(b);
+        bars.push(b);
+      }
+
+      // ---- prime the cyan tick marks for a draw-on reveal ----
+      document.querySelectorAll("#gl-ticks path").forEach((p) => {
+        const len = p.getTotalLength();
+        p.style.strokeDasharray = len;
+        p.style.strokeDashoffset = len;
+      });
+
+      // ---- seeded jitter tables for the RGB-split shudder ----
+      // paired red-left / cyan-right displacements — the classic chromatic tear
+      const JIT_RED = [-26, 14, -34, 8, -20, 30, -12, 22, -30, 6];
+      const JIT_CYAN = [24, -12, 30, -6, 18, -28, 10, -20, 26, -4];
+      const JIT_Y = [4, -6, 3, -5, 6, -3, 5, -4, 2, -6];
+
+      // ---- deterministic "shatter" clip-path slices for the reassembly ----
+      // each slice reveals a horizontal band; seeded order = digital corruption look
+      const SLICE = [
+        "inset(0% 0 82% 0)",
+        "inset(70% 0 18% 0)",
+        "inset(30% 0 55% 0)",
+        "inset(88% 0 0% 0)",
+        "inset(14% 0 74% 0)",
+        "inset(55% 0 30% 0)",
+        "inset(45% 0 42% 0)",
+        "inset(22% 0 66% 0)",
+      ];
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- seek-safe initial states (autoAlpha reveals) ----
+      gsap.set(["#gl-core", "#gl-red", "#gl-cyan"], { autoAlpha: 0 });
+      gsap.set("#gl-scan", { autoAlpha: 0 });
+      gsap.set("#gl-ticks", { autoAlpha: 0 });
+      // channels pre-offset for the split
+      gsap.set("#gl-red", { x: -60 });
+      gsap.set("#gl-cyan", { x: 60 });
+
+      // ============================================================
+      // ENTRANCE PHASE 1 — SIGNAL BREAKS IN (0.00–0.30)
+      // scanlines snap on, datamosh bars tear across, text flickers in as
+      // broken clip-path slices (garbage frames) with hard RGB separation.
+      // ============================================================
+
+      // scanline field flickers on (interlace boot)
+      tl.to(
+        "#gl-scan",
+        {
+          keyframes: [
+            { autoAlpha: 0.9, duration: 0.03 },
+            { autoAlpha: 0.2, duration: 0.03 },
+            { autoAlpha: 0.75, duration: 0.03 },
+            { autoAlpha: 0.45, duration: 0.04 },
+          ],
+          ease: "none",
+        },
+        0
+      );
+
+      // datamosh bars rip across the frame (staggered, screen-blended)
+      tl.fromTo(
+        bars,
+        { autoAlpha: 0, x: 0 },
+        {
+          autoAlpha: 0.85,
+          x: (i) => BAR_SHIFT[i],
+          duration: 0.06,
+          ease: "steps(1)",
+          stagger: 0.02,
+        },
+        0.02
+      );
+      tl.to(bars, { autoAlpha: 0, duration: 0.14, ease: "steps(2)", stagger: 0.015 }, 0.16);
+
+      // text materializes as CORRUPTED slices — each channel flickers through a
+      // different garbage band (steps ease = digital stutter, no smoothing)
+      tl.set(["#gl-core", "#gl-red", "#gl-cyan"], { autoAlpha: 1 }, 0.06);
+      tl.fromTo(
+        "#gl-core",
+        { clipPath: SLICE[0], webkitClipPath: SLICE[0] },
+        {
+          keyframes: [
+            { clipPath: SLICE[2], webkitClipPath: SLICE[2], duration: 0.04 },
+            { clipPath: SLICE[5], webkitClipPath: SLICE[5], duration: 0.04 },
+            { clipPath: SLICE[1], webkitClipPath: SLICE[1], duration: 0.04 },
+            { clipPath: SLICE[6], webkitClipPath: SLICE[6], duration: 0.04 },
+            { clipPath: "inset(0% 0 0% 0)", webkitClipPath: "inset(0% 0 0% 0)", duration: 0.05 },
+          ],
+          ease: "steps(1)",
+        },
+        0.06
+      );
+      tl.fromTo(
+        "#gl-red",
+        { clipPath: SLICE[3], webkitClipPath: SLICE[3] },
+        {
+          keyframes: [
+            { clipPath: SLICE[4], webkitClipPath: SLICE[4], duration: 0.04 },
+            { clipPath: SLICE[7], webkitClipPath: SLICE[7], duration: 0.04 },
+            { clipPath: SLICE[2], webkitClipPath: SLICE[2], duration: 0.04 },
+            { clipPath: "inset(0% 0 0% 0)", webkitClipPath: "inset(0% 0 0% 0)", duration: 0.09 },
+          ],
+          ease: "steps(1)",
+        },
+        0.06
+      );
+      tl.fromTo(
+        "#gl-cyan",
+        { clipPath: SLICE[6], webkitClipPath: SLICE[6] },
+        {
+          keyframes: [
+            { clipPath: SLICE[1], webkitClipPath: SLICE[1], duration: 0.04 },
+            { clipPath: SLICE[3], webkitClipPath: SLICE[3], duration: 0.04 },
+            { clipPath: SLICE[5], webkitClipPath: SLICE[5], duration: 0.04 },
+            { clipPath: "inset(0% 0 0% 0)", webkitClipPath: "inset(0% 0 0% 0)", duration: 0.09 },
+          ],
+          ease: "steps(1)",
+        },
+        0.06
+      );
+
+      // hard RGB-split jitter shudder during the corruption (red/cyan tear apart)
+      tl.to(
+        "#gl-red",
+        {
+          keyframes: JIT_RED.map((v, i) => ({ x: v, y: JIT_Y[i], duration: 0.025 })),
+          ease: "steps(1)",
+        },
+        0.06
+      );
+      tl.to(
+        "#gl-cyan",
+        {
+          keyframes: JIT_CYAN.map((v, i) => ({ x: v, y: -JIT_Y[i], duration: 0.025 })),
+          ease: "steps(1)",
+        },
+        0.06
+      );
+      // whole frame stutter-jolt (glitch chop, not a smooth shake)
+      tl.to(
+        "#gl-wrap",
+        {
+          keyframes: [
+            { x: -20, duration: 0.03 },
+            { x: 14, duration: 0.03 },
+            { x: -10, duration: 0.03 },
+            { x: 6, duration: 0.03 },
+            { x: 0, duration: 0.03 },
+          ],
+          ease: "steps(1)",
+        },
+        0.08
+      );
+
+      // ============================================================
+      // ENTRANCE PHASE 2 — CHANNELS SNAP INTO ALIGNMENT (0.30–0.52)
+      // the tearing red/cyan channels violently converge onto the white core
+      // = the "signal locks" money beat. brightness spike on lock.
+      // ============================================================
+      tl.to("#gl-core", { clipPath: "inset(0% 0 0% 0)", webkitClipPath: "inset(0% 0 0% 0)", duration: 0.01 }, 0.30);
+      tl.to("#gl-red", { clipPath: "inset(0% 0 0% 0)", webkitClipPath: "inset(0% 0 0% 0)", duration: 0.01 }, 0.30);
+      tl.to("#gl-cyan", { clipPath: "inset(0% 0 0% 0)", webkitClipPath: "inset(0% 0 0% 0)", duration: 0.01 }, 0.30);
+
+      // channels converge (RGB re-registers) — slight overshoot then settle
+      tl.to("#gl-red", { x: 0, y: 0, duration: 0.16, ease: "back.out(2.4)", overwrite: "auto" }, 0.30);
+      tl.to("#gl-cyan", { x: 0, y: 0, duration: 0.16, ease: "back.out(2.4)", overwrite: "auto" }, 0.30);
+
+      // signal-lock brightness pop on the core
+      tl.fromTo(
+        "#gl-core",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.5)", duration: 0.05, ease: "none", overwrite: "auto" },
+        0.32
+      );
+      tl.to("#gl-core", { filter: "brightness(1)", duration: 0.2, ease: "power1.out", overwrite: "auto" }, 0.37);
+
+      // cyan HUD ticks draw on as the signal locks
+      tl.to("#gl-ticks", { autoAlpha: 1, duration: 0.06, ease: "steps(1)" }, 0.30);
+      tl.to("#gl-ticks .tk", { strokeDashoffset: 0, duration: 0.22, ease: "power3.out", stagger: 0.03 }, 0.30);
+
+      // scanlines settle to a faint residual (still "on a screen")
+      tl.to("#gl-scan", { autoAlpha: 0.28, duration: 0.2, ease: "power1.out" }, 0.34);
+
+      // ============================================================
+      // EMPHASIS / HOLD — periodic GLITCH RELAPSES (0.6–2.6)
+      // the locked text keeps twitching: brief RGB-split jitter bursts +
+      // a datamosh bar flash, so it reads "unstable signal", not static.
+      // ============================================================
+
+      // gentle residual scanline flicker through the hold (keeps it alive)
+      tl.to("#gl-scan", { autoAlpha: 0.18, duration: 0.4, yoyo: true, repeat: 2, ease: "sine.inOut", overwrite: "auto" }, 0.6);
+
+      // relapse 1 (~0.9s) — quick chromatic tear + snap back
+      tl.to("#gl-red", { x: -22, duration: 0.04, ease: "steps(1)", overwrite: "auto" }, 0.88);
+      tl.to("#gl-cyan", { x: 22, duration: 0.04, ease: "steps(1)", overwrite: "auto" }, 0.88);
+      tl.to("#gl-red", { x: 0, duration: 0.08, ease: "power2.out", overwrite: "auto" }, 0.96);
+      tl.to("#gl-cyan", { x: 0, duration: 0.08, ease: "power2.out", overwrite: "auto" }, 0.96);
+      tl.fromTo(bars[2], { autoAlpha: 0, x: 0 }, { autoAlpha: 0.8, x: -70, duration: 0.05, ease: "steps(1)" }, 0.9);
+      tl.to(bars[2], { autoAlpha: 0, duration: 0.08, ease: "steps(2)" }, 0.98);
+
+      // relapse 2 (~1.6s) — sharper double-tear + scanline flare + bar
+      tl.to(
+        "#gl-red",
+        {
+          keyframes: [
+            { x: 30, duration: 0.03 },
+            { x: -18, duration: 0.03 },
+            { x: 0, duration: 0.06 },
+          ],
+          ease: "steps(1)",
+          overwrite: "auto",
+        },
+        1.58
+      );
+      tl.to(
+        "#gl-cyan",
+        {
+          keyframes: [
+            { x: -30, duration: 0.03 },
+            { x: 18, duration: 0.03 },
+            { x: 0, duration: 0.06 },
+          ],
+          ease: "steps(1)",
+          overwrite: "auto",
+        },
+        1.58
+      );
+      tl.to("#gl-scan", { autoAlpha: 0.7, duration: 0.05, yoyo: true, repeat: 1, ease: "steps(1)", overwrite: "auto" }, 1.58);
+      tl.fromTo(bars[4], { autoAlpha: 0, x: 0 }, { autoAlpha: 0.85, x: 110, duration: 0.05, ease: "steps(1)" }, 1.6);
+      tl.to(bars[4], { autoAlpha: 0, duration: 0.1, ease: "steps(2)" }, 1.68);
+      // tiny frame chop on the relapse
+      tl.to("#gl-wrap", { keyframes: [ { x: 10, duration: 0.03 }, { x: -6, duration: 0.03 }, { x: 0, duration: 0.03 } ], ease: "steps(1)" }, 1.6);
+
+      // relapse 3 (~2.2s) — brief core dropout flicker + micro tear
+      tl.to("#gl-core", { autoAlpha: 0.55, duration: 0.03, yoyo: true, repeat: 1, ease: "steps(1)", overwrite: "auto" }, 2.2);
+      tl.to("#gl-red", { x: -16, duration: 0.03, yoyo: true, repeat: 1, ease: "steps(1)", overwrite: "auto" }, 2.2);
+      tl.to("#gl-cyan", { x: 16, duration: 0.03, yoyo: true, repeat: 1, ease: "steps(1)", overwrite: "auto" }, 2.2);
+
+      // ---- guarantee clean resting state for seek-safety (ends aligned & visible) ----
+      tl.set(["#gl-red", "#gl-cyan"], { x: 0, y: 0 }, 2.5);
+      tl.set("#gl-core", { autoAlpha: 1, filter: "brightness(1)" }, 2.5);
+
+      // ---------- register ----------
+      window.__timelines["jingxia-04-glitch"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

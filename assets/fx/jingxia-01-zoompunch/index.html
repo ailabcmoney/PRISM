@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* jingxia 驚嚇/衝擊 — 紅黑警報色 */
+        --c-red: #ff2318;
+        --c-red-deep: #b30d05;
+        --c-black: #0a0a0a;
+        --c-white: #ffffff;
+        --c-warn: #ff5a2c;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #zp-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #zp-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- impact shockwave ring (red alert, transparent gaps) ---------- */
+      #zp-shock {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 900px;
+        height: 900px;
+        margin: -450px 0 0 -450px;
+        border-radius: 50%;
+        border: 22px solid var(--c-red);
+        box-shadow:
+          0 0 0 8px rgba(255, 35, 24, 0.35),
+          inset 0 0 60px rgba(255, 35, 24, 0.4);
+        opacity: 0;
+      }
+
+      /* ---------- crack shards firing outward on impact ---------- */
+      #zp-cracks {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1600px;
+        height: 1600px;
+        margin: -800px 0 0 -800px;
+        pointer-events: none;
+      }
+      .zp-shard {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 6px;
+        height: 340px;
+        margin-left: -3px;
+        transform-origin: 50% 0%;
+        background: linear-gradient(
+          to bottom,
+          var(--c-red) 0%,
+          var(--c-red-deep) 55%,
+          rgba(179, 13, 5, 0) 100%
+        );
+        opacity: 0;
+        filter: drop-shadow(0 0 6px rgba(255, 35, 24, 0.7));
+      }
+
+      /* ---------- lightning bolts (SVG) crackling across the frame ---------- */
+      #zp-bolts {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      #zp-bolts path {
+        fill: none;
+        stroke: var(--c-warn);
+        stroke-width: 7;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        filter: drop-shadow(0 0 10px rgba(255, 90, 44, 0.9));
+        opacity: 0;
+      }
+
+      /* ---------- danger stripe bars top & bottom (hazard tape) ---------- */
+      .zp-hazard {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        height: 46px;
+        opacity: 0;
+        background: repeating-linear-gradient(
+          -45deg,
+          var(--c-red) 0 46px,
+          var(--c-black) 46px 92px
+        );
+      }
+      #zp-hazard-top {
+        top: 96px;
+      }
+      #zp-hazard-bot {
+        bottom: 96px;
+      }
+
+      /* ---------- main text: 紅字黑描邊 白裂光, -3° tilt ---------- */
+      #zp-tilt {
+        transform: rotate(-3deg);
+        position: relative;
+        z-index: 5;
+      }
+      /* impact glint overlay — white flash clipped to the text via blend */
+      #zp-glint {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 700px;
+        height: 700px;
+        margin: -350px 0 0 -350px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle closest-side,
+          rgba(255, 255, 255, 0.95) 0%,
+          rgba(255, 90, 44, 0.5) 40%,
+          rgba(255, 90, 44, 0) 72%
+        );
+        opacity: 0;
+        z-index: 6;
+        mix-blend-mode: screen;
+        pointer-events: none;
+      }
+      #zp-text {
+        font-weight: 900;
+        -webkit-text-stroke: 14px var(--c-black);
+        paint-order: stroke fill;
+        line-height: 1.05;
+        white-space: nowrap;
+        font-size: 200px;
+        letter-spacing: 2px;
+        color: var(--c-red);
+        text-shadow:
+          0 0 2px var(--c-white),
+          22px 0 0 var(--c-black),
+          -22px 0 0 var(--c-black),
+          0 22px 0 var(--c-black),
+          0 -22px 0 var(--c-black),
+          16px 16px 0 var(--c-black),
+          -16px 16px 0 var(--c-black),
+          16px -16px 0 var(--c-black),
+          -16px -16px 0 var(--c-black),
+          26px 30px 0 rgba(179, 13, 5, 0.6);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jingxia-01-zoompunch"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 驚嚇衝擊 zoompunch · transparent background (no backdrop clip) -->
+      <div
+        id="zp"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="zp-wrap">
+          <!-- hazard tape bars -->
+          <div id="zp-hazard-top" class="zp-hazard"></div>
+          <div id="zp-hazard-bot" class="zp-hazard"></div>
+
+          <!-- impact shockwave -->
+          <div
+            id="zp-shock"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <!-- crack shards (built by JS, deterministic angles) -->
+          <div
+            id="zp-cracks"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <!-- lightning bolts -->
+          <svg
+            id="zp-bolts"
+            viewBox="0 0 1920 1080"
+            preserveAspectRatio="none"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <path d="M300 40 L360 300 L280 320 L400 560" />
+            <path d="M1620 40 L1560 300 L1640 320 L1520 560" />
+            <path d="M240 1040 L320 780 L250 760 L380 520" />
+            <path d="M1680 1040 L1600 780 L1670 760 L1540 520" />
+          </svg>
+
+          <div id="zp-content">
+            <div id="zp-tilt">
+              <div id="zp-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+
+          <!-- impact glint flash overlay -->
+          <div
+            id="zp-glint"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jingxia-01-zoompunch — 猛推近 (驚嚇/衝擊 red-alert, 3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded arrays only).
+      // Choreography: 字從超大(5x)猛縮進定位(expo)，撞擊定格微彈。
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // --- deterministic crack shards: precomputed radial angles ---
+      const SHARD_ANGLES = [
+        8, 27, 51, 74, 96, 119, 141, 163, 187, 209, 231, 254, 276, 298, 322, 344,
+      ];
+      const SHARD_LEN = [
+        1.0, 0.72, 0.9, 0.62, 1.05, 0.68, 0.95, 0.58, 1.02, 0.7, 0.88, 0.6, 1.08,
+        0.66, 0.92, 0.64,
+      ];
+      const cracksHost = document.getElementById("zp-cracks");
+      const shards = [];
+      for (let i = 0; i < SHARD_ANGLES.length; i++) {
+        const s = document.createElement("div");
+        s.className = "zp-shard";
+        s.style.transform = "rotate(" + SHARD_ANGLES[i] + "deg) scaleY(0.15)";
+        cracksHost.appendChild(s);
+        shards.push(s);
+      }
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ============================================================
+      // ENTRANCE — 猛推近 zoompunch: text rushes in from 5x, expo-decel
+      // slamming down to place. Blur trails off as it locks. Lands @0.42.
+      // ============================================================
+      // scale rush 5x -> impact scale (0.9) via expo, blur trails off. Lands @0.42.
+      tl.fromTo(
+        "#zp-text",
+        { autoAlpha: 0, scale: 5, filter: "blur(14px)" },
+        {
+          autoAlpha: 1,
+          scale: 0.9,
+          filter: "blur(0px)",
+          duration: 0.36,
+          ease: "expo.out",
+        },
+        0.06
+      );
+
+      // IMPACT micro-bounce: overshoot then settle (撞擊定格微彈) — sequential, no overlap
+      tl.to("#zp-text", { scale: 1.06, duration: 0.1, ease: "power2.out" }, 0.42);
+      tl.to("#zp-text", { scale: 1, duration: 0.16, ease: "back.out(3)" }, 0.52);
+
+      // landing brightness flash via a dedicated wrapper (keeps filter off #zp-text)
+      tl.fromTo(
+        "#zp-glint",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.05, ease: "none" },
+        0.42
+      );
+      tl.to("#zp-glint", { autoAlpha: 0, duration: 0.2, ease: "power1.out" }, 0.47);
+
+      // ============================================================
+      // FULL-FRAME PUNCH SHAKE — heavy on landing (驚嚇緊張)
+      // ============================================================
+      tl.to(
+        "#zp-wrap",
+        {
+          keyframes: [
+            { x: -30, y: 16, duration: 0.045 },
+            { x: 26, y: -13, duration: 0.045 },
+            { x: -19, y: 10, duration: 0.045 },
+            { x: 13, y: -7, duration: 0.045 },
+            { x: -7, y: 4, duration: 0.045 },
+            { x: 3, y: -2, duration: 0.045 },
+            { x: 0, y: 0, duration: 0.045 },
+          ],
+          ease: "none",
+        },
+        0.42
+      );
+
+      // ============================================================
+      // DECORATION — all fired ON impact (not before)
+      // ============================================================
+
+      // shockwave ring: punch out from center, fade
+      tl.fromTo(
+        "#zp-shock",
+        { autoAlpha: 0.95, scale: 0.12 },
+        { autoAlpha: 0, scale: 1.15, duration: 0.5, ease: "power2.out" },
+        0.42
+      );
+
+      // crack shards: fire outward radially, then retract slightly
+      tl.to(
+        shards,
+        {
+          autoAlpha: 1,
+          scaleY: (i) => SHARD_LEN[i],
+          duration: 0.16,
+          ease: "power3.out",
+        },
+        0.42
+      );
+      tl.to(shards, { autoAlpha: 0, duration: 0.45, ease: "power1.in" }, 0.62);
+
+      // lightning bolts: two quick red-alert flickers
+      tl.fromTo(
+        "#zp-bolts path",
+        { autoAlpha: 0 },
+        {
+          autoAlpha: 1,
+          duration: 0.04,
+          ease: "none",
+          stagger: 0.02,
+        },
+        0.42
+      );
+      tl.to("#zp-bolts path", { autoAlpha: 0, duration: 0.06, ease: "none" }, 0.56);
+      tl.to("#zp-bolts path", { autoAlpha: 0.9, duration: 0.03, ease: "none" }, 0.68);
+      tl.to("#zp-bolts path", { autoAlpha: 0, duration: 0.18, ease: "power1.in" }, 0.74);
+
+      // hazard tape bars: snap in on impact, hold, hold to end
+      tl.fromTo(
+        ".zp-hazard",
+        { autoAlpha: 0, y: (i) => (i === 0 ? -20 : 20) },
+        { autoAlpha: 0.92, y: 0, duration: 0.14, ease: "back.out(2)" },
+        0.44
+      );
+
+      // ============================================================
+      // HOLD — tense breathing pulse (ends at scale 1, seek-safe)
+      // ============================================================
+      tl.to(
+        "#zp-text",
+        { scale: 1.025, duration: 0.36, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        1.05
+      );
+
+      // subtle hazard flicker during hold (alert vibe)
+      tl.to(
+        ".zp-hazard",
+        { autoAlpha: 0.65, duration: 0.5, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.1
+      );
+
+      // ---------- register ----------
+      window.__timelines["jingxia-01-zoompunch"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

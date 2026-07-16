@@ -1,0 +1,12 @@
+{
+  "assets": [
+    {
+      "id": "font_main",
+      "kind": "font",
+      "file": "fonts/jf-openhuninn-2.1.ttf",
+      "tags": [],
+      "desc": "jf open粉圓（字幕＋花字）",
+      "source": "justfont (OFL 1.1)"
+    }
+  ]
+}

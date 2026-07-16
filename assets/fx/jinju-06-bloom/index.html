@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-gold: #ffc83d;
+        --c-gold-hi: #ffe6a3;
+        --c-gold-deep: #b8862a;
+        --c-ink: #0a0a0a;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Serif TC", serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #jinju-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- vignette 抽暗: soft radial darkening toward edges ----------
+         Semi-transparent (never fully opaque) so the overlay stays composable.
+         Sets the jinju black-gold high-class mood; deepens as the bloom peaks so
+         the surrounding frame reads darker while the words glow brighter. */
+      #jinju-vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 72% 64% at 50% 50%,
+          rgba(0, 0, 0, 0) 38%,
+          rgba(0, 0, 0, 0.36) 78%,
+          rgba(0, 0, 0, 0.56) 100%
+        );
+      }
+
+      #jinju-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 100px 160px;
+      }
+
+      /* ---------- DECORATION (this effect's own): a soft radial bloom halo +
+         two concentric gold aura rings that expand outward as the glow blooms.
+         This is a BLOOM of light, NOT a sunburst / 集中線 — no hard rays, only
+         soft feathered gradients that swell from the centre. ---------- */
+      #jinju-halo {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1500px;
+        height: 1500px;
+        margin: -750px 0 0 -750px;
+        transform: scale(0.6);
+        pointer-events: none;
+      }
+      /* central soft glow pool — the light source of the bloom */
+      #jinju-glow {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle closest-side,
+          rgba(255, 224, 150, 0.5) 0%,
+          rgba(255, 200, 61, 0.28) 34%,
+          rgba(255, 200, 61, 0.1) 58%,
+          rgba(255, 200, 61, 0) 74%
+        );
+        filter: blur(6px);
+      }
+      /* two feathered aura rings that ripple outward during the bloom */
+      .jinju-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        border-radius: 50%;
+        transform: translate(-50%, -50%) scale(0.4);
+        pointer-events: none;
+      }
+      #jinju-ring-a {
+        width: 900px;
+        height: 900px;
+        background: radial-gradient(
+          circle closest-side,
+          rgba(255, 200, 61, 0) 60%,
+          rgba(255, 214, 120, 0.34) 82%,
+          rgba(255, 224, 150, 0.06) 93%,
+          rgba(255, 200, 61, 0) 100%
+        );
+        filter: blur(3px);
+      }
+      #jinju-ring-b {
+        width: 1240px;
+        height: 1240px;
+        background: radial-gradient(
+          circle closest-side,
+          rgba(255, 200, 61, 0) 64%,
+          rgba(255, 206, 96, 0.22) 84%,
+          rgba(255, 200, 61, 0) 100%
+        );
+        filter: blur(5px);
+      }
+
+      /* ---------- MAIN TEXT: 金色襯線字, glow blooms dark -> bright ----------
+         The text starts near-dark (dim gold, no glow) and BLOOMS: a gold aura
+         swells around every glyph via a growing text-shadow halo, driven by the
+         --bloom custom property GSAP animates. brightness rides up in parallel. */
+      #jinju-textwrap {
+        position: relative;
+        display: inline-block;
+      }
+      #jinju-text {
+        /* --bloom: 0 = dark/no-glow, 1 = full bloom. Radii + alpha scale off it. */
+        --bloom: 0;
+        font-weight: 900;
+        line-height: 1.18;
+        white-space: nowrap;
+        font-size: 178px;
+        letter-spacing: 0.02em;
+        text-align: center;
+        color: var(--c-gold);
+        background: linear-gradient(
+          180deg,
+          var(--c-gold-hi) 0%,
+          var(--c-gold) 46%,
+          var(--c-gold-deep) 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        -webkit-text-stroke: 2px rgba(10, 10, 10, 0.5);
+        paint-order: stroke fill;
+        /* glow halo grows with --bloom: inner tight halo + wide soft aura.
+           At --bloom 0 the blur radii and alphas collapse to ~nothing (dark). */
+        text-shadow:
+          0 0 calc(14px * var(--bloom)) rgba(255, 232, 170, calc(0.9 * var(--bloom))),
+          0 0 calc(40px * var(--bloom)) rgba(255, 210, 96, calc(0.8 * var(--bloom))),
+          0 0 calc(96px * var(--bloom)) rgba(255, 200, 61, calc(0.6 * var(--bloom))),
+          0 6px 22px rgba(0, 0, 0, 0.55);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jinju-06-bloom"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 金句光暈 · transparent background (no backdrop clip) -->
+      <div
+        id="jinju"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="jinju-wrap">
+          <div
+            id="jinju-vignette"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="jinju-content">
+            <!-- bloom halo: central glow pool + two expanding aura rings (decoration) -->
+            <div
+              id="jinju-halo"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            >
+              <span id="jinju-glow"></span>
+              <span id="jinju-ring-a" class="jinju-ring"></span>
+              <span id="jinju-ring-b" class="jinju-ring"></span>
+            </div>
+            <!-- gold serif text whose glow blooms from dark to bright -->
+            <div id="jinju-textwrap">
+              <div id="jinju-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jinju-06-bloom — 金句「光暈」single-scene overlay (3s @30fps)
+      // FAMILY (jinju): 黑金高級感, Noto Serif TC 襯線, 金色 #FFC83D, vignette 抽暗,
+      //   慢而優雅, 無綜藝爆點.
+      // MOTION = bloom: 字先在暗處微微定位 (dim gold, 幾乎無光暈), 然後柔光暈由暗到亮
+      //   綻放 — text-shadow 輝光半徑與亮度漸強, 亮度到頂後緩緩回落到穩定的溫暖金光.
+      //   Slow, graceful, no 綜藝爆點.
+      // DECORATION (this effect's own): 中央柔光池 + 兩圈羽化金色光環由中心向外擴張,
+      //   與字的輝光同步呼吸 — 全是柔和羽化漸層, NOT the seed's yellow radial 集中線
+      //   sunburst (no hard rays).
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (no randomness used at all).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // vignette 抽暗: slow gentle darken-in, deepens further as the bloom peaks so
+      // the surround reads darker while the words glow brighter.
+      tl.fromTo(
+        "#jinju-vignette",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 1.0, ease: "power1.out" },
+        0.0
+      );
+
+      // text 定位 (in the dark): soft fade + a whisper of upward settle, still dim
+      // (--bloom 0, brightness low). No punch — it simply appears in shadow.
+      tl.fromTo(
+        "#jinju-text",
+        { autoAlpha: 0, y: 26, scale: 0.985, filter: "brightness(0.62)" },
+        {
+          autoAlpha: 1,
+          y: 0,
+          scale: 1,
+          filter: "brightness(0.62)",
+          duration: 0.85,
+          ease: "power2.out",
+        },
+        0.15
+      );
+
+      // ---------- MAIN BLOOM: 柔光暈由暗到亮綻放 ----------
+      // Drive --bloom 0 -> 1: the text-shadow halo radii + alphas swell around every
+      // glyph. In parallel brightness rides up so the gold goes from shadowed to
+      // radiant. Unhurried power2 bloom-in.
+      tl.to(
+        "#jinju-text",
+        { "--bloom": 1, duration: 1.15, ease: "power2.inOut" },
+        0.95
+      );
+      tl.to(
+        "#jinju-text",
+        { filter: "brightness(1.32)", duration: 1.1, ease: "power2.inOut", overwrite: "auto" },
+        1.0
+      );
+
+      // central glow pool blooms open in lockstep with the text glow.
+      tl.fromTo(
+        "#jinju-glow",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 1.1, ease: "power2.out" },
+        0.95
+      );
+      tl.fromTo(
+        "#jinju-halo",
+        { scale: 0.6 },
+        { scale: 1.0, duration: 1.25, ease: "power2.out" },
+        0.95
+      );
+
+      // two aura rings ripple outward from the centre as the bloom opens — feathered,
+      // soft, staggered. They fade as they reach full radius (a settling glow-ring).
+      tl.fromTo(
+        "#jinju-ring-a",
+        { scale: 0.4, autoAlpha: 0 },
+        { scale: 1.0, autoAlpha: 0.9, duration: 0.7, ease: "power2.out" },
+        1.02
+      );
+      tl.to("#jinju-ring-a", { scale: 1.16, autoAlpha: 0, duration: 0.85, ease: "power1.out" }, 1.72);
+      tl.fromTo(
+        "#jinju-ring-b",
+        { scale: 0.4, autoAlpha: 0 },
+        { scale: 1.0, autoAlpha: 0.85, duration: 0.85, ease: "power2.out" },
+        1.18
+      );
+      tl.to("#jinju-ring-b", { scale: 1.14, autoAlpha: 0, duration: 0.9, ease: "power1.out" }, 2.03);
+
+      // ---------- SETTLE: 亮度回落到穩定的溫暖金光 ----------
+      // After peak, brightness eases back down and the halo softens slightly to a
+      // calm resting glow — elegant, holds warm gold (still blooming, not dark).
+      tl.to("#jinju-text", { filter: "brightness(1.08)", duration: 0.85, ease: "sine.inOut" }, 2.15);
+      tl.to("#jinju-text", { "--bloom": 0.82, duration: 0.85, ease: "sine.inOut" }, 2.15);
+      // glow pool eases to a gentle steady level.
+      tl.to("#jinju-glow", { autoAlpha: 0.7, duration: 0.85, ease: "sine.inOut" }, 2.15);
+
+      // whole line drifts up a whisper and holds — keeps 上浮 alive, ends static.
+      tl.to("#jinju-textwrap", { y: -5, duration: 1.0, ease: "sine.inOut" }, 1.6);
+
+      // ---------- register ----------
+      window.__timelines["jinju-06-bloom"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

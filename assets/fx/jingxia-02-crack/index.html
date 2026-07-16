@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* jingxia 驚嚇/衝擊 — 紅黑警報色 (裂frame 版：冷裂光白 + 紅警) */
+        --c-red: #ff2318;
+        --c-red-deep: #a00b04;
+        --c-black: #0a0a0a;
+        --c-white: #ffffff;
+        --c-glass: #ffe9e6; /* 裂縫冷白高光 */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #cr-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #cr-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- SVG fracture web: crack lines splitting the frame ---------- */
+      #cr-fracture {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      /* dark seam under-stroke (the gap/void of the crack) */
+      #cr-fracture .seam {
+        fill: none;
+        stroke: var(--c-black);
+        stroke-width: 14;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        opacity: 0;
+      }
+      /* bright fracture edge (the fresh-broken glowing rim) */
+      #cr-fracture .edge {
+        fill: none;
+        stroke: var(--c-red);
+        stroke-width: 5;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        filter: drop-shadow(0 0 9px rgba(255, 35, 24, 0.85));
+        opacity: 0;
+      }
+      /* thin cold-white glint riding the crack */
+      #cr-fracture .glint {
+        fill: none;
+        stroke: var(--c-glass);
+        stroke-width: 2;
+        stroke-linecap: round;
+        opacity: 0;
+      }
+
+      /* ---------- flying glass shards ejected from the seams ---------- */
+      #cr-shards {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .cr-shard {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 0;
+        height: 0;
+        border-style: solid;
+        opacity: 0;
+        filter: drop-shadow(0 0 5px rgba(255, 35, 24, 0.6));
+      }
+
+      /* ---------- red-alert impact flash (radial, transparent edges) ---------- */
+      #cr-flash {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1700px;
+        height: 1700px;
+        margin: -850px 0 0 -850px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle closest-side,
+          rgba(255, 60, 40, 0.5) 0%,
+          rgba(255, 35, 24, 0.28) 42%,
+          rgba(255, 35, 24, 0) 70%
+        );
+        opacity: 0;
+      }
+
+      /* ---------- main text: cold-fracture red on black, split into halves ---------- */
+      #cr-tilt {
+        transform: rotate(-2deg);
+        position: relative;
+        z-index: 5;
+      }
+      /* two stacked copies clipped as top / bottom slabs that crack apart */
+      .cr-slab {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        font-weight: 900;
+        -webkit-text-stroke: 13px var(--c-black);
+        paint-order: stroke fill;
+        line-height: 1.05;
+        white-space: nowrap;
+        font-size: 200px;
+        letter-spacing: 2px;
+        color: var(--c-red);
+        text-shadow:
+          0 0 2px var(--c-glass),
+          20px 0 0 var(--c-black),
+          -20px 0 0 var(--c-black),
+          0 20px 0 var(--c-black),
+          0 -20px 0 var(--c-black),
+          15px 15px 0 var(--c-black),
+          -15px 15px 0 var(--c-black),
+          15px -15px 0 var(--c-black),
+          -15px -15px 0 var(--c-black),
+          26px 30px 0 rgba(160, 11, 4, 0.55);
+      }
+      /* jagged split along the middle — top half & bottom half */
+      #cr-slab-top {
+        clip-path: polygon(
+          0 0, 100% 0, 100% 46%, 86% 52%, 70% 47%, 55% 55%,
+          40% 49%, 26% 56%, 12% 50%, 0 54%
+        );
+      }
+      #cr-slab-bot {
+        clip-path: polygon(
+          0 54%, 12% 50%, 26% 56%, 40% 49%, 55% 55%, 70% 47%,
+          86% 52%, 100% 46%, 100% 100%, 0 100%
+        );
+      }
+      /* invisible sizer keeps the flex layout box the right size */
+      #cr-sizer {
+        font-weight: 900;
+        -webkit-text-stroke: 13px transparent;
+        line-height: 1.05;
+        white-space: nowrap;
+        font-size: 200px;
+        letter-spacing: 2px;
+        color: transparent;
+        visibility: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jingxia-02-crack"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 裂frame · transparent background (no backdrop clip) -->
+      <div
+        id="cr"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="cr-wrap">
+          <!-- red-alert impact flash -->
+          <div
+            id="cr-flash"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <!-- SVG fracture web (three layers per crack: seam / edge / glint) -->
+          <svg
+            id="cr-fracture"
+            viewBox="0 0 1920 1080"
+            preserveAspectRatio="none"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <!-- seam layer (dark voids) -->
+            <g class="seam-layer">
+              <path class="seam" d="M960 540 L1180 300 L1360 150 L1520 20" />
+              <path class="seam" d="M960 540 L1240 470 L1520 430 L1760 380 L1920 360" />
+              <path class="seam" d="M960 540 L1150 720 L1300 900 L1420 1080" />
+              <path class="seam" d="M960 540 L760 690 L560 850 L400 1010 L300 1080" />
+              <path class="seam" d="M960 540 L700 470 L440 430 L200 400 L0 380" />
+              <path class="seam" d="M960 540 L800 320 L650 160 L540 20" />
+              <path class="seam" d="M1240 470 L1300 620 L1240 470" />
+              <path class="seam" d="M760 690 L860 560 L760 690" />
+            </g>
+            <!-- bright edge layer -->
+            <g class="edge-layer">
+              <path class="edge" d="M960 540 L1180 300 L1360 150 L1520 20" />
+              <path class="edge" d="M960 540 L1240 470 L1520 430 L1760 380 L1920 360" />
+              <path class="edge" d="M960 540 L1150 720 L1300 900 L1420 1080" />
+              <path class="edge" d="M960 540 L760 690 L560 850 L400 1010 L300 1080" />
+              <path class="edge" d="M960 540 L700 470 L440 430 L200 400 L0 380" />
+              <path class="edge" d="M960 540 L800 320 L650 160 L540 20" />
+            </g>
+            <!-- cold-white glint layer -->
+            <g class="glint-layer">
+              <path class="glint" d="M960 540 L1180 300 L1360 150 L1520 20" />
+              <path class="glint" d="M960 540 L1150 720 L1300 900 L1420 1080" />
+              <path class="glint" d="M960 540 L440 430 L200 400 L0 380" />
+              <path class="glint" d="M960 540 L650 160 L540 20" />
+            </g>
+          </svg>
+
+          <!-- flying glass shards (built by JS, deterministic) -->
+          <div
+            id="cr-shards"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <div id="cr-content">
+            <div id="cr-tilt">
+              <!-- sizer reserves the layout box; two clipped slabs sit centered on it -->
+              <div id="cr-sizer" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div id="cr-slab-top" class="cr-slab" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div id="cr-slab-bot" class="cr-slab" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jingxia-02-crack — 裂frame (驚嚇/衝擊 red-alert, 3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded arrays only).
+      // Choreography: 畫面裂痕(SVG 裂紋)炸開，字從裂縫中崩出——
+      //   cracks fracture out from center, then the text's two jagged
+      //   halves are ejected from the seam and slam back together.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // ---- prime SVG crack paths for a draw-on (stroke-dash) reveal ----
+      const crackPaths = document.querySelectorAll("#cr-fracture path");
+      crackPaths.forEach((p) => {
+        const len = p.getTotalLength();
+        p.style.strokeDasharray = len;
+        p.style.strokeDashoffset = len;
+      });
+
+      // ---- deterministic flying glass shards (triangles) from the seam ----
+      // seeded arrays only — no randomness.
+      const SH_ANG = [18, 52, 96, 138, 172, 210, 246, 284, 318, 350, 72, 300];
+      const SH_DIST = [520, 610, 470, 660, 540, 620, 500, 640, 560, 600, 580, 490];
+      const SH_SIZE = [26, 34, 20, 40, 24, 30, 22, 38, 28, 32, 18, 36];
+      const SH_ROT = [140, -210, 190, -260, 160, -230, 200, -180, 150, -240, 170, -200];
+      const shardsHost = document.getElementById("cr-shards");
+      const shards = [];
+      for (let i = 0; i < SH_ANG.length; i++) {
+        const s = document.createElement("div");
+        s.className = "cr-shard";
+        const sz = SH_SIZE[i];
+        // build a triangular glass sliver via borders (red rim, dark body)
+        s.style.borderWidth = sz * 1.6 + "px " + sz * 0.5 + "px 0 " + sz * 0.5 + "px";
+        s.style.borderColor =
+          (i % 2 ? "var(--c-red)" : "var(--c-glass)") +
+          " transparent transparent transparent";
+        s.style.marginLeft = -sz * 0.5 + "px";
+        s.style.marginTop = -sz * 0.8 + "px";
+        shardsHost.appendChild(s);
+        shards.push(s);
+      }
+      function shardXY(i) {
+        const a = (SH_ANG[i] * Math.PI) / 180;
+        return { x: Math.cos(a) * SH_DIST[i], y: Math.sin(a) * SH_DIST[i] };
+      }
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // seek-safe initial states (autoAlpha reveals)
+      gsap.set("#cr-flash", { autoAlpha: 0 });
+      gsap.set("#cr-slab-top", { autoAlpha: 0 });
+      gsap.set("#cr-slab-bot", { autoAlpha: 0 });
+
+      // ============================================================
+      // ENTRANCE PHASE 1 — the frame CRACKS (0.00–0.34)
+      // fracture lines rip outward from center; a hard red flash on the
+      // first fracture; whole frame jolts.
+      // ============================================================
+
+      // red-alert flash at the instant of fracture
+      tl.fromTo(
+        "#cr-flash",
+        { autoAlpha: 0, scale: 0.2 },
+        { autoAlpha: 1, scale: 1.05, duration: 0.12, ease: "power3.out" },
+        0.02
+      );
+      tl.to("#cr-flash", { autoAlpha: 0, duration: 0.34, ease: "power2.in" }, 0.14);
+
+      // seams (dark voids) rip open first
+      tl.to(
+        "#cr-fracture .seam",
+        { opacity: 0.95, strokeDashoffset: 0, duration: 0.26, ease: "power4.out", stagger: 0.018 },
+        0.03
+      );
+      // glowing red edges chase the seams a hair behind
+      tl.to(
+        "#cr-fracture .edge",
+        { opacity: 1, strokeDashoffset: 0, duration: 0.24, ease: "power4.out", stagger: 0.016 },
+        0.05
+      );
+      // cold-white glints snap along last
+      tl.to(
+        "#cr-fracture .glint",
+        { opacity: 0.9, strokeDashoffset: 0, duration: 0.18, ease: "power3.out", stagger: 0.02 },
+        0.08
+      );
+
+      // sharp double frame-jolt as it cracks (驚嚇 impact shake)
+      tl.to(
+        "#cr-wrap",
+        {
+          keyframes: [
+            { x: -34, y: 18, duration: 0.04 },
+            { x: 30, y: -15, duration: 0.04 },
+            { x: -22, y: 12, duration: 0.04 },
+            { x: 15, y: -8, duration: 0.04 },
+            { x: -8, y: 4, duration: 0.04 },
+            { x: 3, y: -2, duration: 0.04 },
+            { x: 0, y: 0, duration: 0.04 },
+          ],
+          ease: "none",
+        },
+        0.03
+      );
+
+      // ============================================================
+      // ENTRANCE PHASE 2 — text BURSTS from the crack (0.30–0.62)
+      // two jagged halves are flung apart out of the seam, then violently
+      // snap back together locking into place.
+      // ============================================================
+
+      // start halves split & offset (as if born from the crack), invisible
+      tl.set("#cr-slab-top", { y: -140, x: 40, rotation: -6, autoAlpha: 0, filter: "blur(10px)" }, 0.30);
+      tl.set("#cr-slab-bot", { y: 140, x: -40, rotation: 6, autoAlpha: 0, filter: "blur(10px)" }, 0.30);
+
+      // halves erupt into view from the seam
+      tl.to(
+        "#cr-slab-top",
+        { autoAlpha: 1, y: -70, x: 20, duration: 0.1, ease: "power2.out" },
+        0.32
+      );
+      tl.to(
+        "#cr-slab-bot",
+        { autoAlpha: 1, y: 70, x: -20, duration: 0.1, ease: "power2.out" },
+        0.32
+      );
+
+      // SLAM the halves back together (crack closes) — the money beat
+      tl.to(
+        "#cr-slab-top",
+        { y: 0, x: 0, rotation: 0, filter: "blur(0px)", duration: 0.22, ease: "back.out(2.2)", overwrite: "auto" },
+        0.42
+      );
+      tl.to(
+        "#cr-slab-bot",
+        { y: 0, x: 0, rotation: 0, filter: "blur(0px)", duration: 0.22, ease: "back.out(2.2)", overwrite: "auto" },
+        0.42
+      );
+
+      // impact glint flash on the reunited text
+      tl.fromTo(
+        ".cr-slab",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.7)", duration: 0.05, ease: "none", overwrite: "auto" },
+        0.5
+      );
+      tl.to(
+        ".cr-slab",
+        { filter: "brightness(1)", duration: 0.22, ease: "power1.out", overwrite: "auto" },
+        0.55
+      );
+
+      // second (smaller) frame-jolt on the re-slam
+      tl.to(
+        "#cr-wrap",
+        {
+          keyframes: [
+            { x: -16, y: 8, duration: 0.04 },
+            { x: 12, y: -6, duration: 0.04 },
+            { x: -7, y: 3, duration: 0.04 },
+            { x: 0, y: 0, duration: 0.04 },
+          ],
+          ease: "none",
+        },
+        0.5
+      );
+
+      // ============================================================
+      // glass shards ejected from the seam ON the re-slam, then fall away
+      // ============================================================
+      tl.fromTo(
+        shards,
+        { autoAlpha: 0, x: 0, y: 0, rotation: 0, scale: 0.4 },
+        {
+          autoAlpha: 1,
+          x: (i) => shardXY(i).x,
+          y: (i) => shardXY(i).y,
+          rotation: (i) => SH_ROT[i],
+          scale: 1,
+          duration: 0.4,
+          ease: "power3.out",
+        },
+        0.48
+      );
+      tl.to(
+        shards,
+        { autoAlpha: 0, y: "+=120", duration: 0.4, ease: "power1.in" },
+        0.72
+      );
+
+      // ============================================================
+      // EMPHASIS / HOLD — the healed crack keeps a tense red flicker,
+      // text breathes. Cracks fade to a faint residual scar (not gone).
+      // ============================================================
+
+      // edges & glints dim to a lingering scar; seams stay faint
+      tl.to("#cr-fracture .edge", { opacity: 0.32, duration: 0.5, ease: "power1.out" }, 0.75);
+      tl.to("#cr-fracture .glint", { opacity: 0.0, duration: 0.4, ease: "power1.out" }, 0.75);
+      tl.to("#cr-fracture .seam", { opacity: 0.45, duration: 0.5, ease: "power1.out" }, 0.75);
+
+      // tense red-alert flicker on the residual crack edges (驚嚇 vibe)
+      tl.to(
+        "#cr-fracture .edge",
+        { opacity: 0.7, duration: 0.28, yoyo: true, repeat: 3, ease: "sine.inOut", overwrite: "auto" },
+        1.2
+      );
+
+      // text breathing pulse (ends at scale 1, seek-safe)
+      tl.to(
+        ".cr-slab",
+        { scale: 1.025, duration: 0.38, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        1.15
+      );
+
+      // ---------- register ----------
+      window.__timelines["jingxia-02-crack"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

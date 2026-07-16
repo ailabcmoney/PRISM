@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-cyan: #00e0ff;
+        --c-cyan-deep: #06b6d4;
+        --c-white: #ffffff;
+        --c-ink: #071426;
+        --c-purple: #4a1f7a;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #rb-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* KTV caption band sits low, like a karaoke subtitle strip */
+      #rb-band {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 150px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* ---------- dark-purple ambient KTV mood glow ---------- */
+      #rb-glow {
+        position: absolute;
+        left: 50%;
+        bottom: 190px;
+        width: 1600px;
+        height: 620px;
+        margin-left: -800px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse 50% 50% at 50% 50%,
+          rgba(74, 31, 122, 0.55) 0%,
+          rgba(30, 12, 60, 0.32) 42%,
+          rgba(0, 224, 255, 0.08) 66%,
+          rgba(0, 0, 0, 0) 78%
+        );
+        filter: blur(6px);
+      }
+
+      /* ---------- THIS EFFECT'S OWN DECORATION: floating rainbow spectrum haze ----------
+         a soft band of the full spectrum that hangs above the caption and washes
+         in as the sweep runs — the "rainbow in the air" that the text catches.
+         (NOT the seed's yellow sunburst — a horizontal drifting spectrum band.)  */
+      #rb-sky {
+        position: absolute;
+        left: 50%;
+        bottom: 300px;
+        width: 1500px;
+        height: 300px;
+        margin-left: -750px;
+        border-radius: 50%;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 60, 90, 0) 0%,
+          rgba(255, 60, 90, 0.5) 12%,
+          rgba(255, 170, 40, 0.5) 28%,
+          rgba(120, 235, 90, 0.5) 44%,
+          rgba(0, 224, 255, 0.55) 60%,
+          rgba(90, 140, 255, 0.5) 76%,
+          rgba(200, 90, 255, 0.5) 90%,
+          rgba(200, 90, 255, 0) 100%
+        );
+        -webkit-mask-image: radial-gradient(
+          ellipse 60% 90% at 50% 50%,
+          rgba(0, 0, 0, 1) 20%,
+          rgba(0, 0, 0, 0) 82%
+        );
+        mask-image: radial-gradient(
+          ellipse 60% 90% at 50% 50%,
+          rgba(0, 0, 0, 1) 20%,
+          rgba(0, 0, 0, 0) 82%
+        );
+        filter: blur(24px);
+        opacity: 0;
+        transform-origin: center;
+      }
+
+      /* ---------- traveling rainbow PRISM bar that leads the sweep ----------
+         a vertical bar carrying the full spectrum, rides left->right and
+         "paints" each glyph the instant it passes. This is the sweep front. */
+      #rb-prism {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        width: 42px;
+        height: 250px;
+        margin-top: -125px;
+        border-radius: 21px;
+        background: linear-gradient(
+          to bottom,
+          #ff3c5a 0%,
+          #ff9a2e 18%,
+          #ffe23a 34%,
+          #6ceb5a 52%,
+          #00e0ff 70%,
+          #5a8cff 84%,
+          #c85aff 100%
+        );
+        box-shadow:
+          0 0 34px 10px rgba(255, 255, 255, 0.55),
+          0 0 70px 26px rgba(0, 224, 255, 0.35);
+        opacity: 0;
+        filter: saturate(1.4);
+      }
+
+      /* ---------- rainbow underline that fills up as the sweep passes ---------- */
+      #rb-underline {
+        position: absolute;
+        bottom: -34px;
+        left: 0;
+        height: 14px;
+        width: 100%;
+        border-radius: 7px;
+        transform: scaleX(0);
+        transform-origin: left center;
+        background: linear-gradient(
+          90deg,
+          #ff3c5a 0%,
+          #ff9a2e 18%,
+          #ffe23a 34%,
+          #6ceb5a 52%,
+          #00e0ff 70%,
+          #5a8cff 84%,
+          #c85aff 100%
+        );
+        box-shadow: 0 0 20px 3px rgba(0, 224, 255, 0.55);
+      }
+
+      /* ---------- main text: per-char dual layer (white base + rainbow reveal) ---------- */
+      #rb-text {
+        position: relative;
+        font-weight: 900;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 176px;
+        letter-spacing: 4px;
+      }
+      .rchar {
+        position: relative;
+        display: inline-block;
+        will-change: transform;
+      }
+      /* base white glyph with strong dark stroke — KTV readable */
+      .rchar .layer {
+        display: block;
+        -webkit-text-stroke: 11px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow: 0 8px 22px rgba(6, 10, 24, 0.55);
+      }
+      .rchar .layer.base {
+        color: var(--c-white);
+      }
+      /* rainbow glyph stacked on top, revealed left->right via clip-path.
+         Each glyph samples a slice of a page-wide spectrum so the colors
+         flow continuously across the whole sentence (a true rainbow band). */
+      .rchar .layer.fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        -webkit-text-stroke-color: #06202b;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        text-shadow: none;
+        /* start fully clipped away (revealed by GSAP clip-path 100% -> 0%) */
+        clip-path: inset(0 100% 0 0);
+      }
+      /* keep whitespace chars from collapsing */
+      .rchar.space {
+        width: 0.42em;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ktv-08-rainbow"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene KTV 彩虹掃 caption · transparent background (no backdrop clip) -->
+      <div
+        id="rb"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="rb-wrap">
+          <div
+            id="rb-glow"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="rb-sky"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="rb-band">
+            <div id="rb-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            <div id="rb-underline"></div>
+            <div id="rb-prism"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ktv-08-rainbow — KTV 唱歌字幕「彩虹掃」 (3s @30fps)
+      // 彩虹漸層由左到右掃過整句，掃過處的字由白亮起成彩虹色。
+      // 一條傳導的彩虹稜鏡光棒領著掃過，掃到的字微跳＋亮一下。
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // ---------- build per-character dual layers from the literal caption text ----------
+      // Each glyph's rainbow layer gets a background-gradient positioned so the
+      // whole sentence reads as ONE continuous spectrum (left=warm -> right=violet).
+      const textEl = document.getElementById("rb-text");
+      const raw = (textEl.textContent || "").trim();
+      textEl.textContent = "";
+
+      const RAINBOW =
+        "linear-gradient(90deg," +
+        "#ff3c5a 0%,#ff9a2e 18%,#ffe23a 34%,#6ceb5a 52%," +
+        "#00e0ff 70%,#5a8cff 84%,#c85aff 100%)";
+
+      // count non-space glyphs first so we can spread the spectrum evenly across them
+      let glyphTotal = 0;
+      for (let i = 0; i < raw.length; i++) {
+        const ch = raw[i];
+        if (ch !== " " && ch !== "　") glyphTotal++;
+      }
+
+      const chars = [];
+      let gIndex = 0;
+      for (let i = 0; i < raw.length; i++) {
+        const ch = raw[i];
+        const span = document.createElement("span");
+        span.className = "rchar";
+        if (ch === " " || ch === "　") {
+          span.classList.add("space");
+          textEl.appendChild(span);
+          continue;
+        }
+        const base = document.createElement("span");
+        base.className = "layer base";
+        base.textContent = ch;
+
+        const fill = document.createElement("span");
+        fill.className = "layer fill";
+        fill.textContent = ch;
+        // slice the page-wide spectrum: shift the gradient background per glyph
+        // so this glyph shows its own segment of the continuous rainbow band.
+        const denom = Math.max(glyphTotal - 1, 1);
+        const pct = (gIndex / denom) * 100;
+        fill.style.backgroundImage = RAINBOW;
+        fill.style.backgroundSize = glyphTotal * 100 + "% 100%";
+        fill.style.backgroundPosition = pct + "% 0";
+
+        span.appendChild(base);
+        span.appendChild(fill);
+        textEl.appendChild(span);
+        chars.push({ span: span, fill: fill });
+        gIndex++;
+      }
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // caption band eases up into place first (seek-safe autoAlpha reveal)
+      tl.fromTo(
+        "#rb-band",
+        { autoAlpha: 0, y: 40 },
+        { autoAlpha: 1, y: 0, duration: 0.35, ease: "power3.out" },
+        0
+      );
+
+      // dark-purple KTV mood glow breathes in
+      tl.fromTo(
+        "#rb-glow",
+        { autoAlpha: 0, scale: 0.86 },
+        { autoAlpha: 1, scale: 1, duration: 0.6, ease: "sine.out" },
+        0
+      );
+
+      // floating rainbow haze washes in above the caption (own decoration)
+      tl.fromTo(
+        "#rb-sky",
+        { autoAlpha: 0, scale: 0.9, x: -60 },
+        { autoAlpha: 0.85, scale: 1, x: 0, duration: 0.7, ease: "sine.out" },
+        0.15
+      );
+      // haze drifts gently rightward with the sweep, then settles
+      // (starts after the intro x-tween lands @0.85s so the two never overlap)
+      tl.to("#rb-sky", { x: 40, duration: 1.45, ease: "sine.inOut", overwrite: "auto" }, 0.85);
+      tl.to("#rb-sky", { autoAlpha: 0.55, duration: 0.6, ease: "sine.inOut" }, 2.2);
+
+      // ---------- THE RAINBOW SWEEP: left -> right continuous color reveal ----------
+      // Each char's rainbow layer reveals via clip-path inset(right) 100% -> 0%,
+      // lighting up in sequence so the spectrum appears to sweep across the sentence.
+      // The char micro-jumps + blooms the instant the prism front hits it.
+      const SWEEP_START = 0.5;
+      const PER_CHAR = 0.62 / Math.max(chars.length, 1);
+      const step = Math.min(PER_CHAR, 0.075);
+
+      chars.forEach(function (c, i) {
+        const at = SWEEP_START + i * step;
+        // rainbow fills in from the left edge of the glyph
+        tl.fromTo(
+          c.fill,
+          { clipPath: "inset(0 100% 0 0)" },
+          { clipPath: "inset(0 0% 0 0)", duration: step * 1.7, ease: "power1.inOut" },
+          at
+        );
+        // micro-jump on the swept char (up then settle) — rides the sweep
+        tl.to(
+          c.span,
+          {
+            keyframes: [
+              { y: -30, scale: 1.09, duration: 0.09, ease: "power2.out" },
+              { y: 0, scale: 1, duration: 0.17, ease: "power2.in" },
+            ],
+          },
+          at
+        );
+        // bright bloom on the glyph the moment the rainbow hits it
+        tl.fromTo(
+          c.fill,
+          { filter: "brightness(2.3) saturate(1.6)" },
+          { filter: "brightness(1) saturate(1)", duration: 0.26, ease: "power1.out" },
+          at
+        );
+      });
+
+      const sweepDur = Math.max(chars.length - 1, 0) * step;
+      const sweepEnd = SWEEP_START + sweepDur + step * 1.7;
+
+      // traveling rainbow prism bar leads the sweep across the caption
+      tl.set("#rb-prism", { opacity: 1, left: "-40px" }, SWEEP_START);
+      tl.to(
+        "#rb-prism",
+        { left: "calc(100% + 40px)", duration: sweepDur + step * 1.7, ease: "power1.inOut" },
+        SWEEP_START
+      );
+      // prism gently tilts as it travels (sell the spectrum sweeping)
+      tl.fromTo(
+        "#rb-prism",
+        { rotation: -6 },
+        { rotation: 6, duration: sweepDur + step * 1.7, ease: "sine.inOut" },
+        SWEEP_START
+      );
+      tl.to("#rb-prism", { opacity: 0, duration: 0.22, ease: "power1.out" }, sweepEnd - 0.05);
+
+      // rainbow underline fills up in lockstep with the sweep
+      tl.fromTo(
+        "#rb-underline",
+        { scaleX: 0 },
+        { scaleX: 1, duration: sweepDur + step * 1.7, ease: "power1.inOut" },
+        SWEEP_START
+      );
+
+      // settle: whole caption gives one satisfied rainbow-lit bounce, ends at rest
+      tl.fromTo(
+        "#rb-text",
+        { scale: 1 },
+        { scale: 1.03, duration: 0.18, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        sweepEnd + 0.02
+      );
+      // closing hue shimmer across the finished rainbow text (ends at base state)
+      tl.to(
+        "#rb-text",
+        { filter: "brightness(1.35) saturate(1.4)", duration: 0.28, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        sweepEnd + 0.05
+      );
+      // underline glow pulse to close (ends at base state)
+      tl.to(
+        "#rb-underline",
+        { filter: "brightness(1.6)", duration: 0.3, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        sweepEnd + 0.05
+      );
+
+      // ---------- register ----------
+      window.__timelines["ktv-08-rainbow"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

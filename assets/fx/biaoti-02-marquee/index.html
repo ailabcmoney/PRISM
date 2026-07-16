@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* biaoti 家族 · 跑馬燈招牌配色：深棗紅招牌底、金字、暖白燈泡 */
+        --c-gold: #ffd66b;
+        --c-gold-deep: #d98f2a;
+        --c-board: #7c1420;
+        --c-board-lo: #4a0a11;
+        --c-bulb: #fff2c2;
+        --c-bulb-hot: #fff8e0;
+        --c-ink: #2a0308;
+        --c-frame: #f4c04a;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #mq-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* ---------- 招牌看板 signboard ---------- */
+      #mq-board {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 78px 150px;
+        border-radius: 26px;
+        /* 深棗紅絨面招牌底，帶垂直光澤 */
+        background:
+          linear-gradient(
+            180deg,
+            var(--c-board) 0%,
+            var(--c-board-lo) 100%
+          );
+        box-shadow:
+          0 0 0 10px var(--c-board-lo),
+          0 26px 60px rgba(0, 0, 0, 0.5),
+          inset 0 4px 22px rgba(255, 255, 255, 0.12),
+          inset 0 -6px 26px rgba(0, 0, 0, 0.55);
+      }
+      /* 金色雙線內框 */
+      #mq-board::before {
+        content: "";
+        position: absolute;
+        inset: 26px;
+        border: 4px solid var(--c-frame);
+        border-radius: 12px;
+        box-shadow:
+          inset 0 0 0 2px rgba(0, 0, 0, 0.35),
+          0 0 14px rgba(244, 192, 74, 0.35);
+        pointer-events: none;
+      }
+
+      /* ---------- 邊框燈泡 bulb frame ---------- */
+      #mq-bulbs {
+        position: absolute;
+        inset: -30px;
+        pointer-events: none;
+      }
+      .bulb {
+        position: absolute;
+        width: 26px;
+        height: 26px;
+        margin: -13px 0 0 -13px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle at 38% 34%,
+          var(--c-bulb-hot) 0%,
+          var(--c-bulb) 42%,
+          var(--c-gold-deep) 100%
+        );
+        box-shadow:
+          0 0 6px 1px rgba(255, 226, 150, 0.55),
+          inset 0 0 4px rgba(120, 60, 0, 0.4);
+      }
+
+      /* ---------- text window (clips the marquee scroll) ---------- */
+      #mq-window {
+        position: relative;
+        overflow: hidden;
+        z-index: 5;
+        max-width: 1360px;
+      }
+      #mq-text {
+        font-weight: 900;
+        -webkit-text-stroke: 9px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.06;
+        white-space: nowrap;
+        font-size: 176px;
+        letter-spacing: 4px;
+        /* 金屬漸層字 */
+        color: var(--c-gold);
+        background: linear-gradient(
+          180deg,
+          #fff3c9 0%,
+          var(--c-gold) 46%,
+          var(--c-gold-deep) 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        text-shadow:
+          0 4px 0 rgba(120, 40, 0, 0.55),
+          0 10px 26px rgba(0, 0, 0, 0.55);
+        will-change: transform;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="biaoti-02-marquee"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 跑馬燈招牌 · transparent background (no backdrop clip) -->
+      <div
+        id="mq"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="mq-wrap">
+          <div id="mq-board" data-layout-allow-occlusion="true">
+            <div
+              id="mq-bulbs"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            ></div>
+            <div id="mq-window">
+              <div id="mq-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // biaoti-02-marquee — 跑馬燈招牌 (3s @30fps)
+      // 字如跑馬燈由右向左進場停中，邊框燈泡閃。
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (bulb layout precomputed).
+      // ============================================================
+
+      // ---- deterministically lay bulbs around the signboard border ----
+      (function buildBulbs() {
+        const frame = document.getElementById("mq-bulbs");
+        if (!frame) return;
+        const W = 1200; // logical board width for bulb spacing (px)
+        const H = 470; // logical board height for bulb spacing (px)
+        const perTop = 15; // bulbs across top/bottom
+        const perSide = 6; // bulbs down each side
+        const bulbs = [];
+        // top + bottom rows
+        for (let i = 0; i < perTop; i++) {
+          const fx = i / (perTop - 1);
+          bulbs.push({ x: fx * W, y: 0 });
+          bulbs.push({ x: fx * W, y: H });
+        }
+        // left + right columns (skip shared corners)
+        for (let j = 1; j < perSide - 1; j++) {
+          const fy = j / (perSide - 1);
+          bulbs.push({ x: 0, y: fy * H });
+          bulbs.push({ x: W, y: fy * H });
+        }
+        // center the logical grid inside the (larger) frame box
+        const box = { w: frame.clientWidth || W + 60, h: frame.clientHeight || H + 60 };
+        const offX = (box.w - W) / 2;
+        const offY = (box.h - H) / 2;
+        bulbs.forEach((b, idx) => {
+          const el = document.createElement("div");
+          el.className = "bulb";
+          el.style.left = offX + b.x + "px";
+          el.style.top = offY + b.y + "px";
+          // deterministic "chase" phase index (0/1/2) around the ring
+          el.dataset.phase = String(idx % 3);
+          frame.appendChild(el);
+        });
+      })();
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // board reveal: pops in first as the stage for the marquee
+      tl.fromTo(
+        "#mq-board",
+        { autoAlpha: 0, scale: 0.86 },
+        { autoAlpha: 1, scale: 1, duration: 0.34, ease: "back.out(1.5)" },
+        0
+      );
+
+      // MARQUEE ENTRANCE: text slides in from the right edge, decelerates to center.
+      // Starts fully off the right of the clipping window (+120%), lands at 0.
+      tl.fromTo(
+        "#mq-text",
+        { autoAlpha: 1, xPercent: 120 },
+        { xPercent: 0, duration: 1.0, ease: "power3.out" },
+        0.28
+      );
+      // tiny settle overshoot as it stops centre (跑馬燈煞停)
+      tl.to("#mq-text", { xPercent: -2.2, duration: 0.14, ease: "sine.inOut" }, 1.28);
+      tl.to("#mq-text", { xPercent: 0, duration: 0.22, ease: "sine.out" }, 1.42);
+
+      // ---- 邊框燈泡閃：3-phase chase around the ring, looping ----
+      const bulbs = gsap.utils.toArray(".bulb");
+      const p0 = bulbs.filter((b) => b.dataset.phase === "0");
+      const p1 = bulbs.filter((b) => b.dataset.phase === "1");
+      const p2 = bulbs.filter((b) => b.dataset.phase === "2");
+      // base dim state
+      gsap.set(bulbs, { autoAlpha: 0.32, scale: 0.9 });
+
+      function chase(group, at) {
+        // each phase-group lights hot then dims; repeated to read as a running chase
+        tl.to(
+          group,
+          {
+            autoAlpha: 1,
+            scale: 1.18,
+            duration: 0.16,
+            ease: "sine.out",
+            yoyo: true,
+            repeat: 5,
+            repeatDelay: 0.32,
+          },
+          at
+        );
+      }
+      // stagger the three groups so light appears to travel around the frame
+      chase(p0, 0.34);
+      chase(p1, 0.5);
+      chase(p2, 0.66);
+
+      // signboard breathing glow (warm frame pulse), settles by end
+      tl.to(
+        "#mq-board",
+        {
+          keyframes: [
+            { boxShadow:
+                "0 0 0 10px var(--c-board-lo), 0 26px 60px rgba(0,0,0,0.5), 0 0 42px rgba(255,214,107,0.5), inset 0 4px 22px rgba(255,255,255,0.12), inset 0 -6px 26px rgba(0,0,0,0.55)",
+              duration: 0.5 },
+            { boxShadow:
+                "0 0 0 10px var(--c-board-lo), 0 26px 60px rgba(0,0,0,0.5), 0 0 20px rgba(255,214,107,0.25), inset 0 4px 22px rgba(255,255,255,0.12), inset 0 -6px 26px rgba(0,0,0,0.55)",
+              duration: 0.7 },
+          ],
+          ease: "sine.inOut",
+        },
+        1.5
+      );
+
+      // gentle hold: the centred title breathes to fill the tail (ends at scale 1)
+      tl.to(
+        "#mq-text",
+        { scale: 1.02, duration: 0.4, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        2.0
+      );
+
+      // ---------- register ----------
+      window.__timelines["biaoti-02-marquee"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* 節目名卡 palette: showbiz magenta/navy frame, gold + cyan marquee glow */
+        --c-gold: #ffd94a;
+        --c-gold-deep: #f4a623;
+        --c-cyan: #3fe6ff;
+        --c-magenta: #ff3d8b;
+        --c-navy: #17123a;
+        --c-white: #ffffff;
+        --c-ink: #0c0a20;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #card-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #card-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* ---------- namecard stage: everything reveals/settles as a unit ---------- */
+      #card-stage {
+        position: relative;
+        width: 1360px;
+        height: 520px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transform-origin: 50% 50%;
+      }
+
+      /* soft radial halo behind the whole card (glow, transparent edges) */
+      #card-halo {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1700px;
+        height: 900px;
+        margin: -450px 0 0 -850px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse at center,
+          rgba(63, 230, 255, 0.28) 0%,
+          rgba(255, 61, 139, 0.16) 40%,
+          rgba(255, 61, 139, 0) 68%
+        );
+        filter: blur(2px);
+      }
+
+      /* ---------- outer rounded namecard frame (招牌感) ---------- */
+      #card-frame {
+        position: absolute;
+        inset: 0;
+        border-radius: 46px;
+        background: linear-gradient(160deg, #221a52 0%, #17123a 55%, #2a1140 100%);
+        border: 7px solid var(--c-gold);
+        box-shadow:
+          0 0 0 4px rgba(12, 10, 32, 0.9),
+          0 0 46px 6px rgba(63, 230, 255, 0.55),
+          0 0 90px 18px rgba(255, 61, 139, 0.4),
+          inset 0 0 60px rgba(63, 230, 255, 0.18);
+        transform-origin: 50% 50%;
+      }
+      /* inner thin cyan pin-stripe frame for the double-border marquee look */
+      #card-frameInner {
+        position: absolute;
+        inset: 26px;
+        border-radius: 30px;
+        border: 3px solid rgba(63, 230, 255, 0.75);
+        box-shadow: inset 0 0 24px rgba(63, 230, 255, 0.25);
+      }
+
+      /* ---------- marquee bulbs ringing the frame (跑馬燈 dots) ---------- */
+      #card-bulbs {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+      }
+      .bulb {
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        margin: -9px 0 0 -9px;
+        border-radius: 50%;
+        background: var(--c-gold);
+        box-shadow:
+          0 0 10px 3px var(--c-gold),
+          0 0 18px 5px rgba(255, 217, 74, 0.7);
+      }
+
+      /* ---------- corner star accents ---------- */
+      .corner-star {
+        position: absolute;
+        width: 62px;
+        height: 62px;
+        z-index: 5;
+        transform-origin: 50% 50%;
+      }
+      .corner-star svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 0 8px rgba(255, 217, 74, 0.9));
+      }
+      #star-tl { left: -18px; top: -18px; }
+      #star-tr { right: -18px; top: -18px; }
+      #star-bl { left: -18px; bottom: -18px; }
+      #star-br { right: -18px; bottom: -18px; }
+
+      /* ---------- sweeping gloss highlight across the frame ---------- */
+      #card-gloss {
+        position: absolute;
+        inset: 0;
+        border-radius: 46px;
+        overflow: hidden;
+        z-index: 6;
+        pointer-events: none;
+      }
+      #card-glossSweep {
+        position: absolute;
+        top: -20%;
+        left: 0;
+        width: 42%;
+        height: 140%;
+        background: linear-gradient(
+          105deg,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(255, 255, 255, 0.5) 50%,
+          rgba(255, 255, 255, 0) 100%
+        );
+        transform: skewX(-18deg) translateX(-260%);
+      }
+
+      /* ---------- title text: gold-white, cyan/magenta glow ---------- */
+      #card-textbox {
+        position: relative;
+        z-index: 7;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+      }
+      #card-kicker {
+        font-weight: 700;
+        font-size: 40px;
+        letter-spacing: 22px;
+        padding-left: 22px;
+        color: var(--c-cyan);
+        text-shadow:
+          0 0 12px rgba(63, 230, 255, 0.9),
+          0 2px 0 rgba(12, 10, 32, 0.8);
+        white-space: nowrap;
+      }
+      /* wrapper so the light-up glow can sit exactly over the title glyphs */
+      #card-titleStack {
+        position: relative;
+        display: inline-block;
+      }
+      #card-text {
+        position: relative;
+        font-weight: 900;
+        -webkit-text-stroke: 9px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.05;
+        white-space: nowrap;
+        font-size: 176px;
+        color: var(--c-gold);
+        background: linear-gradient(180deg, #fff6d0 0%, var(--c-gold) 46%, var(--c-gold-deep) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        text-shadow:
+          0 0 26px rgba(255, 217, 74, 0.55),
+          0 6px 0 rgba(12, 10, 32, 0.5);
+        transform-origin: 50% 100%;
+      }
+      /* glow layer that lights the title up on the beat (seek-safe autoAlpha) */
+      #card-textGlow {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 8;
+        font-weight: 900;
+        line-height: 1.05;
+        white-space: nowrap;
+        font-size: 176px;
+        color: var(--c-white);
+        pointer-events: none;
+        text-shadow:
+          0 0 22px rgba(255, 255, 255, 0.95),
+          0 0 44px rgba(63, 230, 255, 0.9),
+          0 0 70px rgba(255, 61, 139, 0.8);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="biaoti-01-namecard"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 節目名卡 · transparent background (no backdrop clip) -->
+      <div
+        id="card"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="card-wrap">
+          <div
+            id="card-halo"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="card-content">
+            <div id="card-stage" data-layout-allow-overflow="true">
+              <div id="card-frame">
+                <div id="card-frameInner"></div>
+              </div>
+              <div id="card-bulbs" data-layout-allow-occlusion="true"></div>
+              <div class="corner-star" id="star-tl" data-layout-allow-overflow="true">
+                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                  <path fill="#ffd94a" d="M50 4 L61 38 L96 38 L68 60 L79 94 L50 72 L21 94 L32 60 L4 38 L39 38 Z" />
+                </svg>
+              </div>
+              <div class="corner-star" id="star-tr" data-layout-allow-overflow="true">
+                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                  <path fill="#ffd94a" d="M50 4 L61 38 L96 38 L68 60 L79 94 L50 72 L21 94 L32 60 L4 38 L39 38 Z" />
+                </svg>
+              </div>
+              <div class="corner-star" id="star-bl" data-layout-allow-overflow="true">
+                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                  <path fill="#ffd94a" d="M50 4 L61 38 L96 38 L68 60 L79 94 L50 72 L21 94 L32 60 L4 38 L39 38 Z" />
+                </svg>
+              </div>
+              <div class="corner-star" id="star-br" data-layout-allow-overflow="true">
+                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                  <path fill="#ffd94a" d="M50 4 L61 38 L96 38 L68 60 L79 94 L50 72 L21 94 L32 60 L4 38 L39 38 Z" />
+                </svg>
+              </div>
+              <div id="card-gloss">
+                <div id="card-glossSweep"></div>
+              </div>
+              <div id="card-textbox">
+                <div id="card-kicker" data-layout-allow-occlusion="true">ON AIR</div>
+                <div id="card-titleStack">
+                  <div id="card-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+                  <div id="card-textGlow" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // biaoti-01-namecard — single-scene 節目名卡 (3s @30fps)
+      // TV-variety showbiz name card: rounded glowing frame drops in and
+      // settles, marquee bulbs light in sequence, corner stars twinkle,
+      // gloss sweeps, and the title lights up centered inside the frame.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (precomputed positions).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // ---------- deterministic marquee bulbs around the frame ----------
+      // Stage is 1360 x 520; frame fills it. Positions are all computed
+      // from fixed integers, so the layout is identical every render.
+      (function buildBulbs() {
+        var host = document.getElementById("card-bulbs");
+        if (!host) return;
+        var W = 1360, H = 520, r = 46; // stage width, height, corner radius
+        var perX = 15; // interior bulbs along each horizontal edge
+        var perY = 5; // interior bulbs along each vertical edge
+        var pts = [];
+        var i;
+        // top & bottom edges
+        for (i = 1; i <= perX; i++) {
+          var tx = (W / (perX + 1)) * i;
+          pts.push([tx, 4]);
+          pts.push([tx, H - 4]);
+        }
+        // left & right edges
+        for (i = 1; i <= perY; i++) {
+          var ty = r + ((H - 2 * r) / (perY + 1)) * i;
+          pts.push([4, ty]);
+          pts.push([W - 4, ty]);
+        }
+        // four rounded corners
+        pts.push([r * 0.55, r * 0.55]);
+        pts.push([W - r * 0.55, r * 0.55]);
+        pts.push([r * 0.55, H - r * 0.55]);
+        pts.push([W - r * 0.55, H - r * 0.55]);
+
+        for (i = 0; i < pts.length; i++) {
+          var b = document.createElement("div");
+          b.className = "bulb";
+          b.style.left = pts[i][0] + "px";
+          b.style.top = pts[i][1] + "px";
+          // deterministic alternating phase for the two-set chaser (no random)
+          b.dataset.phase = (i % 2).toString();
+          host.appendChild(b);
+        }
+      })();
+
+      var bulbsEven = gsap.utils.toArray(".bulb").filter(function (b) {
+        return b.dataset.phase === "0";
+      });
+      var bulbsOdd = gsap.utils.toArray(".bulb").filter(function (b) {
+        return b.dataset.phase === "1";
+      });
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // 0.00 — halo blooms in behind everything
+      tl.fromTo(
+        "#card-halo",
+        { autoAlpha: 0, scale: 0.7 },
+        { autoAlpha: 1, scale: 1, duration: 0.5, ease: "power2.out" },
+        0.0
+      );
+
+      // 0.10 — the whole card DROPS IN and settles (namecard 登場): from above,
+      // slightly big + tilted, overshoot-settle to centered rest (elastic).
+      tl.fromTo(
+        "#card-stage",
+        { autoAlpha: 0, y: -220, scale: 1.18, rotation: -3 },
+        {
+          autoAlpha: 1,
+          y: 0,
+          scale: 1,
+          rotation: 0,
+          duration: 0.68,
+          ease: "elastic.out(1, 0.62)",
+        },
+        0.1
+      );
+
+      // 0.16 — frame border snaps a touch wider then back for a pop on arrival
+      tl.fromTo(
+        "#card-frame",
+        { scale: 1.06 },
+        { scale: 1, duration: 0.4, ease: "back.out(3)" },
+        0.16
+      );
+
+      // 0.30 — inner cyan stripe brightens up
+      tl.fromTo(
+        "#card-frameInner",
+        { autoAlpha: 0.2 },
+        { autoAlpha: 1, duration: 0.3, ease: "power1.out" },
+        0.3
+      );
+
+      // 0.42 — marquee bulbs light: even set first, odd set next (chaser look)
+      tl.fromTo(
+        bulbsEven,
+        { autoAlpha: 0, scale: 0.3 },
+        { autoAlpha: 1, scale: 1, duration: 0.28, stagger: 0.012, ease: "back.out(2)" },
+        0.42
+      );
+      tl.fromTo(
+        bulbsOdd,
+        { autoAlpha: 0, scale: 0.3 },
+        { autoAlpha: 1, scale: 1, duration: 0.28, stagger: 0.012, ease: "back.out(2)" },
+        0.5
+      );
+
+      // 0.50 — four corner stars twinkle in with a spin
+      tl.fromTo(
+        ".corner-star",
+        { autoAlpha: 0, scale: 0, rotation: -140 },
+        { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.5, stagger: 0.06, ease: "back.out(2.4)" },
+        0.5
+      );
+
+      // 0.48 — kicker (ON AIR) slides up into place
+      tl.fromTo(
+        "#card-kicker",
+        { autoAlpha: 0, y: 26 },
+        { autoAlpha: 1, y: 0, duration: 0.4, ease: "power2.out" },
+        0.48
+      );
+
+      // 0.55 — TITLE lights up centered: settle from slightly small
+      tl.fromTo(
+        "#card-text",
+        { autoAlpha: 0, scale: 0.72 },
+        { autoAlpha: 1, scale: 1, duration: 0.44, ease: "back.out(2.2)" },
+        0.55
+      );
+
+      // 0.62 — white glow flares over the title then fades (the "light-up")
+      tl.fromTo(
+        "#card-textGlow",
+        { autoAlpha: 0, scale: 0.72 },
+        { autoAlpha: 0.95, scale: 1, duration: 0.16, ease: "power2.out" },
+        0.62
+      );
+      tl.to("#card-textGlow", { autoAlpha: 0, duration: 0.5, ease: "power2.in" }, 0.82);
+
+      // 0.70 — title brightness pulse to punctuate the reveal
+      tl.fromTo(
+        "#card-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(1.7)", duration: 0.09, ease: "none" },
+        0.7
+      );
+      tl.to("#card-text", { filter: "brightness(1)", duration: 0.3, ease: "power1.out" }, 0.79);
+
+      // 0.60 — gloss highlight sweeps across the frame once
+      tl.fromTo(
+        "#card-glossSweep",
+        { xPercent: -260 },
+        { xPercent: 620, duration: 0.72, ease: "power1.inOut" },
+        0.6
+      );
+
+      // 0.95 — marquee bulbs breathe (even vs odd offset) for a live-sign feel
+      tl.to(
+        bulbsEven,
+        { autoAlpha: 0.55, duration: 0.5, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        0.95
+      );
+      tl.to(
+        bulbsOdd,
+        { autoAlpha: 0.55, duration: 0.5, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.2
+      );
+
+      // 1.15 — whole card settles into a gentle breathing hold (ends at scale 1)
+      tl.to(
+        "#card-stage",
+        { scale: 1.012, duration: 0.6, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.15
+      );
+
+      // corner stars keep a slow twinkle
+      tl.to(
+        ".corner-star",
+        { scale: 1.12, duration: 0.45, yoyo: true, repeat: 3, stagger: 0.08, ease: "sine.inOut" },
+        1.1
+      );
+
+      // ---------- register ----------
+      window.__timelines["biaoti-01-namecard"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

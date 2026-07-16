@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-red: #ff2a1f;
+        --c-red-deep: #b3000c;
+        --c-ink: #0a0a0a;
+        --c-white: #ffffff;
+        --c-bolt: #e9f4ff;
+        --c-bolt-glow: #7fd0ff;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #lit-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #lit-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- full-frame white blast flash on strike ---------- */
+      #lit-flash {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          circle at 50% 42%,
+          rgba(255, 255, 255, 0.95) 0%,
+          rgba(200, 235, 255, 0.55) 30%,
+          rgba(150, 210, 255, 0) 62%
+        );
+        opacity: 0;
+        will-change: opacity;
+      }
+
+      /* ---------- lightning SVG: bolt strikes down onto the text ---------- */
+      #lit-svg {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1400px;
+        height: 1100px;
+        margin: -640px 0 0 -700px; /* bolt tip lands near text center */
+        overflow: visible;
+        pointer-events: none;
+      }
+      .bolt-core {
+        fill: none;
+        stroke: var(--c-white);
+        stroke-width: 12;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        filter: drop-shadow(0 0 22px var(--c-bolt-glow))
+          drop-shadow(0 0 46px rgba(127, 208, 255, 0.75));
+      }
+      .bolt-outer {
+        fill: none;
+        stroke: var(--c-bolt);
+        stroke-width: 30;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0.5;
+        filter: blur(6px);
+      }
+      .bolt-branch {
+        fill: none;
+        stroke: var(--c-bolt);
+        stroke-width: 6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        filter: drop-shadow(0 0 12px var(--c-bolt-glow));
+      }
+      /* jagged spark shards that burst at the impact point */
+      .spark {
+        fill: none;
+        stroke: var(--c-bolt);
+        stroke-width: 7;
+        stroke-linecap: round;
+        filter: drop-shadow(0 0 10px var(--c-bolt-glow));
+      }
+
+      /* ---------- main text: red-alert, ink stroke, electric halo ---------- */
+      #lit-tilt {
+        transform: rotate(-3deg);
+        position: relative;
+        z-index: 5;
+      }
+      #lit-text {
+        font-weight: 900;
+        -webkit-text-stroke: 13px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-red);
+        text-shadow:
+          0 0 0 var(--c-red-deep),
+          10px 10px 0 var(--c-red-deep),
+          -6px 8px 0 var(--c-red-deep),
+          8px -6px 0 var(--c-red-deep),
+          22px 26px 0 rgba(0, 0, 0, 0.5);
+        will-change: transform, filter;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jingxia-03-lightning"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 閃電大字報 · transparent background (no backdrop clip) -->
+      <div
+        id="lit"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="lit-wrap">
+          <!-- lightning bolt SVG (decoration for THIS effect: jagged bolt + branches + sparks) -->
+          <svg
+            id="lit-svg"
+            viewBox="0 0 1400 1100"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <!-- soft outer glow trace under the core -->
+            <path
+              id="bolt-outer"
+              class="bolt-outer"
+              d="M 700 -40 L 638 230 L 742 300 L 636 470 L 726 540 L 618 700"
+            />
+            <!-- side branch forks -->
+            <path
+              id="bolt-branch-a"
+              class="bolt-branch"
+              d="M 638 230 L 540 340 L 588 392"
+            />
+            <path
+              id="bolt-branch-b"
+              class="bolt-branch"
+              d="M 636 470 L 760 548 L 726 626"
+            />
+            <!-- bright white core zig-zag bolt -->
+            <path
+              id="bolt-core"
+              class="bolt-core"
+              d="M 700 -40 L 638 230 L 742 300 L 636 470 L 726 540 L 618 700"
+            />
+            <!-- impact sparks bursting outward from the strike point (~618,700) -->
+            <g id="sparks">
+              <path class="spark" d="M 618 700 L 560 636" />
+              <path class="spark" d="M 618 700 L 690 640" />
+              <path class="spark" d="M 618 700 L 540 726" />
+              <path class="spark" d="M 618 700 L 704 726" />
+              <path class="spark" d="M 618 700 L 600 620" />
+            </g>
+          </svg>
+
+          <div id="lit-content">
+            <div id="lit-tilt">
+              <div id="lit-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+
+          <!-- white blast flash sits above text for the strike moment -->
+          <div id="lit-flash" data-layout-allow-occlusion="true"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jingxia-03-lightning — 閃電 single-scene 大字報 (3s @30fps)
+      // Family 驚嚇/衝擊: 紅黑警報色 + 藍白閃電. Transparent overlay.
+      // MOTION: SVG jagged bolt strikes DOWN, hits the text; text
+      //   flashes bright white for one frame then snaps back to red;
+      //   sparks burst at impact; residual electric jitter/afterglow.
+      // One paused GSAP timeline. Deterministic: no Date.now / random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // Prepare bolt paths for a draw-on (strike travelling downward).
+      const boltIds = ["#bolt-core", "#bolt-outer", "#bolt-branch-a", "#bolt-branch-b"];
+      boltIds.forEach((sel) => {
+        const el = document.querySelector(sel);
+        const len = el.getTotalLength();
+        gsap.set(el, {
+          strokeDasharray: len,
+          strokeDashoffset: len, // fully hidden -> reveals from top to tip
+          autoAlpha: 1,
+        });
+      });
+      // sparks + flash start hidden; text pre-placed (dimmed, tiny pre-charge scale)
+      gsap.set("#sparks", { autoAlpha: 0 });
+      gsap.set("#lit-flash", { opacity: 0 });
+      gsap.set("#lit-text", { autoAlpha: 1, scale: 0.98, filter: "brightness(0.72)" });
+
+      // ---- 0.00-0.14: text sits dim/charged (subtle anticipatory shiver) ----
+      tl.to(
+        "#lit-text",
+        {
+          keyframes: [
+            { x: -3, duration: 0.035 },
+            { x: 3, duration: 0.035 },
+            { x: -2, duration: 0.035 },
+            { x: 0, duration: 0.035 },
+          ],
+          ease: "none",
+        },
+        0
+      );
+
+      // ---- 0.14-0.26: BOLT STRIKES DOWN (fast draw-on, top -> impact) ----
+      tl.to("#bolt-outer", { strokeDashoffset: 0, duration: 0.1, ease: "power3.in" }, 0.14);
+      tl.to("#bolt-core", { strokeDashoffset: 0, duration: 0.1, ease: "power3.in" }, 0.14);
+      tl.to(
+        ["#bolt-branch-a", "#bolt-branch-b"],
+        { strokeDashoffset: 0, duration: 0.07, ease: "power2.in" },
+        0.19
+      );
+
+      // ---- 0.24: IMPACT — full-frame white flash + text goes bright white ----
+      tl.to("#lit-flash", { opacity: 1, duration: 0.03, ease: "none" }, 0.24);
+      tl.to("#lit-flash", { opacity: 0, duration: 0.24, ease: "power2.out" }, 0.28);
+      // text snaps to pure white blowout for one beat, then back to red
+      tl.to(
+        "#lit-text",
+        { filter: "brightness(6.5) saturate(0)", scale: 1.06, duration: 0.03, ease: "none" },
+        0.24
+      );
+      tl.to(
+        "#lit-text",
+        { filter: "brightness(1) saturate(1)", scale: 1, duration: 0.3, ease: "power2.out" },
+        0.28
+      );
+
+      // sparks burst at impact then vanish
+      tl.fromTo(
+        "#sparks",
+        { autoAlpha: 0, scale: 0.4, transformOrigin: "618px 700px" },
+        { autoAlpha: 1, scale: 1.15, duration: 0.06, ease: "power2.out" },
+        0.24
+      );
+      tl.to("#sparks", { autoAlpha: 0, duration: 0.16, ease: "power1.out" }, 0.32);
+
+      // ---- 0.24-0.5: electric recoil shake of the whole frame ----
+      tl.to(
+        "#lit-wrap",
+        {
+          keyframes: [
+            { x: 20, y: -10, duration: 0.045 },
+            { x: -16, y: 8, duration: 0.045 },
+            { x: 12, y: -6, duration: 0.045 },
+            { x: -8, y: 4, duration: 0.045 },
+            { x: 4, y: -2, duration: 0.045 },
+            { x: 0, y: 0, duration: 0.045 },
+          ],
+          ease: "none",
+        },
+        0.24
+      );
+
+      // ---- 0.30-0.62: bolt flickers (electric arc afterglow) then fades ----
+      tl.to(
+        boltIds,
+        {
+          keyframes: [
+            { autoAlpha: 0.25, duration: 0.05 },
+            { autoAlpha: 1, duration: 0.05 },
+            { autoAlpha: 0.4, duration: 0.05 },
+            { autoAlpha: 0.9, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        0.3
+      );
+      tl.to(boltIds, { autoAlpha: 0, duration: 0.28, ease: "power2.out" }, 0.52);
+
+      // ---- 0.55-1.0: residual electric jitter on the text (deterministic) ----
+      tl.to(
+        "#lit-text",
+        {
+          keyframes: [
+            { x: 2, y: -2, skewX: 1.5, duration: 0.05 },
+            { x: -3, y: 1, skewX: -1.2, duration: 0.05 },
+            { x: 2, y: 2, skewX: 0.8, duration: 0.05 },
+            { x: -1, y: -1, skewX: -0.5, duration: 0.05 },
+            { x: 0, y: 0, skewX: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        0.56
+      );
+      // faint electric re-flash of the text mid-hold (crackle)
+      tl.to(
+        "#lit-text",
+        { filter: "brightness(2.2) saturate(1)", duration: 0.04, ease: "none" },
+        0.82
+      );
+      tl.to("#lit-text", { filter: "brightness(1) saturate(1)", duration: 0.2, ease: "power1.out" }, 0.86);
+
+      // ---- 1.1-2.6: settled hold with a slow charged breathing pulse ----
+      tl.to(
+        "#lit-text",
+        { scale: 1.03, duration: 0.5, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.1
+      );
+
+      // ---------- register ----------
+      window.__timelines["jingxia-03-lightning"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

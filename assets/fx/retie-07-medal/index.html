@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* 熱血賽事 family palette — orange-red fire + victory gold */
+        --c-gold: #ffcf3f;
+        --c-gold-deep: #f5a300;
+        --c-gold-hi: #fff3c4;
+        --c-orange: #ff7a18;
+        --c-red: #ff3020;
+        --c-red-deep: #c81808;
+        --c-white: #ffffff;
+        --c-ink: #2a0d02;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #medal-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #medal-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+        gap: 40px;
+      }
+
+      /* ---------- glory glow behind the medal (soft radial bloom) ---------- */
+      #medal-glory {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 900px;
+        height: 900px;
+        margin: -450px 0 0 -450px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle closest-side,
+          rgba(255, 224, 130, 0.55) 0%,
+          rgba(255, 160, 40, 0.28) 40%,
+          rgba(255, 120, 24, 0) 72%
+        );
+        will-change: transform, opacity;
+      }
+      /* rotating star-shine spikes — glory sparkle, NOT the seed sunburst */
+      #medal-shine {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 760px;
+        height: 760px;
+        margin: -380px 0 0 -380px;
+        border-radius: 50%;
+        background: conic-gradient(
+          from 0deg,
+          rgba(255, 243, 196, 0) 0deg,
+          rgba(255, 243, 196, 0.9) 4deg,
+          rgba(255, 243, 196, 0) 8deg,
+          rgba(255, 243, 196, 0) 88deg,
+          rgba(255, 243, 196, 0.75) 92deg,
+          rgba(255, 243, 196, 0) 96deg,
+          rgba(255, 243, 196, 0) 178deg,
+          rgba(255, 243, 196, 0.9) 182deg,
+          rgba(255, 243, 196, 0) 186deg,
+          rgba(255, 243, 196, 0) 268deg,
+          rgba(255, 243, 196, 0.75) 272deg,
+          rgba(255, 243, 196, 0) 276deg,
+          rgba(255, 243, 196, 0) 360deg
+        );
+        -webkit-mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 0) 30%,
+          rgba(0, 0, 0, 1) 46%,
+          rgba(0, 0, 0, 0) 62%
+        );
+        mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 0) 30%,
+          rgba(0, 0, 0, 1) 46%,
+          rgba(0, 0, 0, 0) 62%
+        );
+        will-change: transform, opacity;
+      }
+
+      /* ---------- gold medal (SVG disc + ribbon) ---------- */
+      #medal-badge {
+        position: relative;
+        z-index: 6;
+        width: 360px;
+        height: 480px;
+        transform-origin: 50% 8%; /* swing pivots at the top of the ribbon */
+        will-change: transform;
+      }
+      #medal-badge svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        filter: drop-shadow(0 18px 26px rgba(90, 20, 0, 0.45));
+      }
+      /* sweeping specular highlight across the disc */
+      #medal-gleam {
+        mix-blend-mode: screen;
+      }
+
+      /* ---------- main text: 冠軍金字 + 火焰紅描邊, slight -3° tilt ---------- */
+      #medal-tilt {
+        transform: rotate(-3deg);
+        position: relative;
+        z-index: 5;
+      }
+      #medal-text {
+        font-weight: 900;
+        -webkit-text-stroke: 11px var(--c-red-deep);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-gold);
+        background: linear-gradient(
+          180deg,
+          var(--c-gold-hi) 8%,
+          var(--c-gold) 46%,
+          var(--c-gold-deep) 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-shadow:
+          16px 0 0 var(--c-red),
+          -16px 0 0 var(--c-red),
+          0 16px 0 var(--c-red),
+          0 -16px 0 var(--c-red),
+          12px 12px 0 var(--c-orange),
+          -12px 12px 0 var(--c-orange),
+          12px -12px 0 var(--c-orange),
+          -12px -12px 0 var(--c-orange),
+          22px 26px 0 rgba(60, 12, 0, 0.4);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="retie-07-medal"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 獎牌 · transparent background (no backdrop clip) -->
+      <div
+        id="medal"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="medal-wrap">
+          <div
+            id="medal-glory"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="medal-shine"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="medal-content">
+            <div id="medal-tilt">
+              <div id="medal-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+            <div
+              id="medal-badge"
+              data-layout-allow-overflow="true"
+              data-layout-allow-occlusion="true"
+            >
+              <svg viewBox="0 0 360 480" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                  <linearGradient id="ribbonL" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#ff3020" />
+                    <stop offset="1" stop-color="#c81808" />
+                  </linearGradient>
+                  <linearGradient id="ribbonR" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#ff7a18" />
+                    <stop offset="1" stop-color="#e04a00" />
+                  </linearGradient>
+                  <radialGradient id="discG" cx="38%" cy="32%" r="72%">
+                    <stop offset="0" stop-color="#fff3c4" />
+                    <stop offset="45%" stop-color="#ffcf3f" />
+                    <stop offset="100%" stop-color="#f5a300" />
+                  </radialGradient>
+                  <linearGradient id="rimG" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#fff3c4" />
+                    <stop offset="1" stop-color="#d98600" />
+                  </linearGradient>
+                  <clipPath id="discClip">
+                    <circle cx="180" cy="320" r="132" />
+                  </clipPath>
+                </defs>
+
+                <!-- ribbons hanging from top -->
+                <path d="M180 40 L104 44 L150 300 L200 292 Z" fill="url(#ribbonL)" />
+                <path d="M180 40 L256 44 L210 300 L160 292 Z" fill="url(#ribbonR)" />
+                <path d="M148 30 h64 v22 h-64 Z" fill="#ffcf3f" />
+
+                <!-- disc -->
+                <circle cx="180" cy="320" r="140" fill="url(#rimG)" />
+                <circle cx="180" cy="320" r="132" fill="url(#discG)" />
+                <!-- fluted rim ticks -->
+                <g stroke="#e59400" stroke-width="3" opacity="0.55">
+                  <line x1="180" y1="188" x2="180" y2="200" />
+                  <line x1="180" y1="440" x2="180" y2="452" />
+                  <line x1="48" y1="320" x2="60" y2="320" />
+                  <line x1="300" y1="320" x2="312" y2="320" />
+                  <line x1="86" y1="226" x2="95" y2="235" />
+                  <line x1="274" y1="226" x2="265" y2="235" />
+                  <line x1="86" y1="414" x2="95" y2="405" />
+                  <line x1="274" y1="414" x2="265" y2="405" />
+                </g>
+                <!-- inner engraved ring -->
+                <circle
+                  cx="180"
+                  cy="320"
+                  r="104"
+                  fill="none"
+                  stroke="#e59400"
+                  stroke-width="5"
+                  opacity="0.7"
+                />
+                <!-- champion star -->
+                <path
+                  d="M180 236 l24 52 57 6 -43 39 12 57 -50 -30 -50 30 12 -57 -43 -39 57 -6 Z"
+                  fill="#e07a00"
+                  stroke="#b85e00"
+                  stroke-width="3"
+                />
+                <!-- sweeping gleam -->
+                <g clip-path="url(#discClip)">
+                  <rect
+                    id="medal-gleam"
+                    x="-140"
+                    y="180"
+                    width="120"
+                    height="300"
+                    fill="rgba(255,255,255,0.85)"
+                    transform="rotate(18 180 320)"
+                  />
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // retie-07-medal — single-scene 獎牌 (3s @30fps)
+      // 金牌(SVG圓牌+緞帶)彈出掛在字旁 → 榮耀 shine sweep + medal swing.
+      // Family: 熱血賽事 (orange-red fire + victory gold).
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // -- ENTRANCE: 冠軍金字 rises + settles --
+      tl.fromTo(
+        "#medal-text",
+        { autoAlpha: 0, y: 60, scale: 0.82 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.42, ease: "back.out(1.7)" },
+        0.1
+      );
+
+      // -- glory glow blooms up behind --
+      tl.fromTo(
+        "#medal-glory",
+        { autoAlpha: 0, scale: 0.5 },
+        { autoAlpha: 1, scale: 1, duration: 0.5, ease: "power2.out" },
+        0.15
+      );
+
+      // -- MEDAL pops out: drops in from above, overshoots, hangs beside the text --
+      tl.fromTo(
+        "#medal-badge",
+        { autoAlpha: 0, y: -320, scale: 0.55, rotation: -14 },
+        { autoAlpha: 1, y: 0, scale: 1, rotation: 0, duration: 0.5, ease: "back.out(2.2)" },
+        0.34
+      );
+
+      // landing impact shake as the medal lands
+      tl.to(
+        "#medal-wrap",
+        {
+          keyframes: [
+            { x: -14, y: 7, duration: 0.05 },
+            { x: 11, y: -6, duration: 0.05 },
+            { x: -7, y: 4, duration: 0.05 },
+            { x: 4, y: -2, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        0.8
+      );
+
+      // -- HONOR shine burst: star-shine spikes pop then spin slowly --
+      tl.fromTo(
+        "#medal-shine",
+        { autoAlpha: 0, scale: 0.6, rotation: 0 },
+        { autoAlpha: 0.95, scale: 1, duration: 0.32, ease: "back.out(1.6)" },
+        0.82
+      );
+      tl.to("#medal-shine", { rotation: 34, duration: 2.0, ease: "none" }, 0.9);
+
+      // -- gleam sweeps across the disc (the "polish" glint) --
+      tl.fromTo(
+        "#medal-gleam",
+        { x: 0, autoAlpha: 0 },
+        { x: 320, autoAlpha: 1, duration: 0.5, ease: "power1.inOut" },
+        0.92
+      );
+      tl.to("#medal-gleam", { autoAlpha: 0, duration: 0.2, ease: "power1.out", overwrite: "auto" }, 1.34);
+      // second victory glint later in the hold
+      tl.fromTo(
+        "#medal-gleam",
+        { x: 0, autoAlpha: 0 },
+        { x: 320, autoAlpha: 1, duration: 0.55, ease: "power1.inOut" },
+        1.95
+      );
+      tl.to("#medal-gleam", { autoAlpha: 0, duration: 0.22, ease: "power1.out", overwrite: "auto" }, 2.42);
+
+      // -- medal hangs & swings gently (pendulum, settles to 0) --
+      tl.to(
+        "#medal-badge",
+        { rotation: 6, duration: 0.5, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        0.95
+      );
+      tl.to("#medal-badge", { rotation: 0, duration: 0.4, ease: "sine.out" }, 2.95);
+
+      // -- text glory pulse (brightness breathing, ends neutral) --
+      tl.to(
+        "#medal-text",
+        { filter: "brightness(1.35)", duration: 0.5, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.0
+      );
+
+      // ---------- register ----------
+      window.__timelines["retie-07-medal"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

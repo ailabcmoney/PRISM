@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-red: #ff2b1c;       /* alarm red */
+        --c-orange: #ff7a00;    /* hot-blood orange */
+        --c-amber: #ffb020;     /* warm highlight */
+        --c-white: #ffffff;
+        --c-ink: #1a0500;       /* near-black warm ink */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #hb-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #hb-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- ECG monitor line (SVG), sweeps across behind text ---------- */
+      #hb-ecg {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1760px;
+        height: 460px;
+        margin: -230px 0 0 -880px;
+        z-index: 2;
+        overflow: visible;
+      }
+      #hb-ecg .grid-line {
+        stroke: rgba(255, 122, 0, 0.16);
+        stroke-width: 2;
+      }
+      #hb-ecg .trace {
+        fill: none;
+        stroke: var(--c-red);
+        stroke-width: 9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        filter: drop-shadow(0 0 10px rgba(255, 43, 28, 0.9));
+      }
+      #hb-ecg .trace-glow {
+        fill: none;
+        stroke: var(--c-amber);
+        stroke-width: 18;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0.35;
+      }
+      /* the running dot at the wavefront */
+      #hb-dot {
+        fill: var(--c-white);
+        filter: drop-shadow(0 0 14px var(--c-red));
+      }
+
+      /* ---------- pulse rings that fire on each beat ---------- */
+      .hb-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 620px;
+        height: 620px;
+        margin: -310px 0 0 -310px;
+        border-radius: 50%;
+        border: 8px solid var(--c-orange);
+        z-index: 1;
+      }
+
+      /* ---------- main text: red-alert 熱血 body, warm ink stroke ---------- */
+      #hb-tilt {
+        position: relative;
+        z-index: 5;
+      }
+      #hb-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 200px;
+        color: var(--c-red);
+        text-shadow:
+          0 0 22px rgba(255, 43, 28, 0.55),
+          8px 8px 0 var(--c-orange),
+          -8px 8px 0 var(--c-orange),
+          8px -8px 0 var(--c-orange),
+          -8px -8px 0 var(--c-orange),
+          22px 26px 0 rgba(26, 5, 0, 0.5);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="retie-09-heartbeat"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 脈搏 · transparent background (no backdrop clip) -->
+      <div
+        id="hb"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="hb-wrap">
+          <!-- pulse rings (fire on beats) -->
+          <div
+            class="hb-ring"
+            id="hb-ring-1"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            class="hb-ring"
+            id="hb-ring-2"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <!-- ECG heart-monitor trace -->
+          <svg
+            id="hb-ecg"
+            viewBox="0 0 1760 460"
+            preserveAspectRatio="xMidYMid meet"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <!-- faint baseline grid -->
+            <line class="grid-line" x1="0" y1="230" x2="1760" y2="230" />
+            <line class="grid-line" x1="0" y1="130" x2="1760" y2="130" />
+            <line class="grid-line" x1="0" y1="330" x2="1760" y2="330" />
+            <!-- ECG waveform: flat -> P -> QRS spike -> T, twice -->
+            <path
+              id="hb-trace-glow"
+              class="trace-glow"
+              d="M0,230 L360,230 Q400,230 420,206 Q440,230 470,230 L560,230 L590,110 L620,360 L650,180 L690,230 L860,230 Q900,230 920,206 Q940,230 970,230 L1060,230 L1090,110 L1120,360 L1150,180 L1190,230 L1760,230"
+            />
+            <path
+              id="hb-trace"
+              class="trace"
+              d="M0,230 L360,230 Q400,230 420,206 Q440,230 470,230 L560,230 L590,110 L620,360 L650,180 L690,230 L860,230 Q900,230 920,206 Q940,230 970,230 L1060,230 L1090,110 L1120,360 L1150,180 L1190,230 L1760,230"
+            />
+            <circle id="hb-dot" cx="0" cy="230" r="11" />
+          </svg>
+
+          <div id="hb-content">
+            <div id="hb-tilt">
+              <div id="hb-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // retie-09-heartbeat — 脈搏 (single-scene, 3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Motion: ECG pulse line sweeps across; text throbs on every
+      // heartbeat (systole punch + diastole ease), tense build-up.
+      // Deterministic: no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // --- precompute the ECG trace geometry for the running dot ---
+      // Beats land where the QRS spikes are (x ~= 605 and x ~= 1105 in viewBox),
+      // mapped to timeline via the sweep tween below.
+      const traceEl = document.getElementById("hb-trace");
+      const totalLen = traceEl.getTotalLength();
+
+      // reveal the whole scene (seek-safe autoAlpha)
+      tl.set("#hb", { autoAlpha: 1 }, 0);
+
+      // ---- 1) ECG trace draws in as a left->right sweep (stroke-dash) ----
+      gsap.set(["#hb-trace", "#hb-trace-glow"], {
+        strokeDasharray: totalLen,
+        strokeDashoffset: totalLen,
+      });
+      tl.fromTo(
+        ["#hb-trace", "#hb-trace-glow"],
+        { strokeDashoffset: totalLen },
+        { strokeDashoffset: 0, duration: 2.6, ease: "none" },
+        0.1
+      );
+
+      // running dot rides the wavefront across the trace
+      const dotState = { p: 0 };
+      tl.fromTo(
+        dotState,
+        { p: 0 },
+        {
+          p: 1,
+          duration: 2.6,
+          ease: "none",
+          onUpdate: function () {
+            const pt = traceEl.getPointAtLength(dotState.p * totalLen);
+            gsap.set("#hb-dot", { attr: { cx: pt.x, cy: pt.y } });
+          },
+        },
+        0.1
+      );
+
+      // ---- 2) text enters with a first big heartbeat ----
+      tl.fromTo(
+        "#hb-text",
+        { autoAlpha: 0, scale: 0.6, filter: "brightness(1)" },
+        { autoAlpha: 1, scale: 1, duration: 0.34, ease: "back.out(2.2)" },
+        0.15
+      );
+
+      // ---- 3) HEARTBEAT throbs — systole snap-up, diastole ease-back ----
+      // Beat A (aligns with first QRS spike ~0.9s of the sweep)
+      const beatA = 0.95;
+      tl.to("#hb-text", { scale: 1.16, duration: 0.09, ease: "power3.out" }, beatA);
+      tl.to("#hb-text", { scale: 1.0, duration: 0.34, ease: "power2.out" }, beatA + 0.09);
+      tl.fromTo(
+        "#hb-text",
+        { filter: "brightness(2.2)" },
+        { filter: "brightness(1)", duration: 0.3, ease: "power1.out" },
+        beatA
+      );
+      // ring 1 pings out on beat A
+      tl.fromTo(
+        "#hb-ring-1",
+        { autoAlpha: 0.9, scale: 0.25 },
+        { autoAlpha: 0, scale: 1.15, duration: 0.55, ease: "power2.out" },
+        beatA
+      );
+      // little frame jolt on the systole
+      tl.to(
+        "#hb-wrap",
+        {
+          keyframes: [
+            { x: -9, y: 5, duration: 0.045 },
+            { x: 7, y: -4, duration: 0.045 },
+            { x: -3, y: 2, duration: 0.045 },
+            { x: 0, y: 0, duration: 0.045 },
+          ],
+          ease: "none",
+        },
+        beatA
+      );
+
+      // Beat B (aligns with second QRS spike ~1.7s of the sweep) — stronger
+      const beatB = 1.7;
+      tl.to("#hb-text", { scale: 1.22, duration: 0.09, ease: "power3.out" }, beatB);
+      tl.to("#hb-text", { scale: 1.0, duration: 0.36, ease: "power2.out" }, beatB + 0.09);
+      tl.fromTo(
+        "#hb-text",
+        { filter: "brightness(2.6)" },
+        { filter: "brightness(1)", duration: 0.32, ease: "power1.out" },
+        beatB
+      );
+      tl.fromTo(
+        "#hb-ring-2",
+        { autoAlpha: 0.95, scale: 0.25 },
+        { autoAlpha: 0, scale: 1.25, duration: 0.6, ease: "power2.out" },
+        beatB
+      );
+      tl.to(
+        "#hb-wrap",
+        {
+          keyframes: [
+            { x: -13, y: 7, duration: 0.045 },
+            { x: 10, y: -6, duration: 0.045 },
+            { x: -5, y: 3, duration: 0.045 },
+            { x: 2, y: -1, duration: 0.045 },
+            { x: 0, y: 0, duration: 0.045 },
+          ],
+          ease: "none",
+        },
+        beatB
+      );
+
+      // ---- 4) final tense breathing throbs, settles at scale 1 ----
+      tl.to(
+        "#hb-text",
+        { scale: 1.05, duration: 0.3, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        2.3
+      );
+
+      // ---------- register ----------
+      window.__timelines["retie-09-heartbeat"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

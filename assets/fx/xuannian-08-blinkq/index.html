@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* xuannian family: dark, focused, reveal-suspense palette.
+           blinkq uses a suspense GOLD "？" (吊胃口) that flips into a
+           crimson REVEAL answer — distinct from decode's teal cipher. */
+        --c-quiz: #ffcf3a;          /* teasing gold question mark (蓄勢中) */
+        --c-quiz-glow: #ffe08a;     /* gold glow */
+        --c-reveal: #ff2d55;        /* alert crimson — the revealed answer */
+        --c-reveal-glow: #ff5e7a;   /* crimson glow */
+        --c-ink: #0a0a12;           /* near-black stroke */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #bq-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #bq-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- focus vignette: dark spotlight pulling eyes to center ---------- */
+      #bq-vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 46% 44% at 50% 50%,
+          rgba(10, 10, 18, 0) 0%,
+          rgba(10, 10, 18, 0) 42%,
+          rgba(8, 8, 14, 0.5) 80%,
+          rgba(6, 6, 10, 0.82) 100%
+        );
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* ---------- flip stage: card that spins on rotateX to swap ？→ answer ---------- */
+      #bq-stage {
+        position: relative;
+        z-index: 5;
+        transform: rotate(-2deg);
+        perspective: 1600px;
+      }
+      /* the card carries the 3D flip; both faces stacked inside it */
+      #bq-card {
+        position: relative;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+
+      /* --- FRONT FACE: the teasing "？" (吊胃口) --- */
+      #bq-q {
+        font-weight: 900;
+        -webkit-text-stroke: 14px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1;
+        font-size: 340px;
+        color: var(--c-quiz);
+        text-align: center;
+        backface-visibility: hidden;
+        text-shadow:
+          0 0 46px rgba(255, 207, 58, 0.55),
+          0 0 14px rgba(255, 224, 138, 0.9),
+          12px 14px 0 rgba(0, 0, 0, 0.5);
+        will-change: opacity, transform, filter;
+      }
+
+      /* --- BACK FACE: the revealed answer text (real caption) --- */
+      #bq-answer {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%) rotateX(180deg);
+        backface-visibility: hidden;
+        font-weight: 900;
+        -webkit-text-stroke: 13px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 210px;
+        color: var(--c-reveal);
+        text-align: center;
+        text-shadow:
+          0 0 44px rgba(255, 45, 85, 0.5),
+          0 0 13px rgba(255, 94, 122, 0.88),
+          12px 14px 0 rgba(0, 0, 0, 0.5);
+        will-change: opacity, transform, filter;
+      }
+
+      /* ---------- suspense "?!" satellites orbiting the card (吊胃口小問號) ---------- */
+      .bq-mini {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        font-weight: 900;
+        font-size: 120px;
+        color: var(--c-quiz);
+        -webkit-text-stroke: 8px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow: 0 0 20px rgba(255, 207, 58, 0.7);
+        z-index: 4;
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+
+      /* ---------- reveal shockwave ring (打開瞬間的揭曉環) ---------- */
+      #bq-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 300px;
+        height: 300px;
+        margin: -150px 0 0 -150px;
+        border-radius: 50%;
+        border: 12px solid var(--c-reveal-glow);
+        box-shadow:
+          0 0 40px 4px rgba(255, 45, 85, 0.55),
+          inset 0 0 30px 2px rgba(255, 94, 122, 0.4);
+        z-index: 6;
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="xuannian-08-blinkq"
+      data-start="0"
+      data-duration="3.2"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 閃問號 · transparent background (no backdrop clip) -->
+      <div
+        id="bq"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3.2"
+        data-track-index="1"
+      >
+        <div id="bq-wrap">
+          <div id="bq-vignette" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></div>
+          <div id="bq-content">
+            <div id="bq-stage">
+              <!-- orbiting mini "?" teasers -->
+              <div class="bq-mini" data-layout-allow-overflow="true">？</div>
+              <div class="bq-mini" data-layout-allow-overflow="true">？</div>
+              <div class="bq-mini" data-layout-allow-overflow="true">？</div>
+              <div class="bq-mini" data-layout-allow-overflow="true">？</div>
+
+              <!-- reveal shockwave ring (hidden until flip) -->
+              <div id="bq-ring" data-layout-allow-overflow="true" data-layout-allow-occlusion="true"></div>
+
+              <!-- flip card: front ？ / back answer -->
+              <div id="bq-card">
+                <div id="bq-q" data-layout-allow-occlusion="true">？</div>
+                <!-- literal caption text = the revealed answer -->
+                <div id="bq-answer" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // xuannian-08-blinkq — 閃問號 (3.2s @30fps)
+      // A giant gold "？" BLINKS several times (蓄勢 / 吊胃口) inside a
+      // dark focus vignette, four mini "？" satellites orbit & pulse in
+      // sympathy. On the final blink the card FLIPS on rotateX, swapping
+      // the "？" for the revealed crimson answer (揭曉) — a shockwave ring
+      // punches out and the whole word settles with a breathing hold.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (precomputed arrays).
+      // ============================================================
+
+      const miniEls = Array.from(document.querySelectorAll(".bq-mini"));
+      // fixed orbit positions for the 4 satellites (deterministic) — around
+      // the card corners, tilted for that 台式綜藝 chaotic-tease feel.
+      const ORBIT = [
+        { x: -470, y: -250, r: -18 },
+        { x: 500, y: -210, r: 16 },
+        { x: -510, y: 230, r: 20 },
+        { x: 480, y: 260, r: -14 },
+      ];
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---------------------------------------------------------------
+      // 0.00 — initial state (seek-safe): answer face hidden, ring hidden,
+      // mini "?" hidden & parked at orbit slots. Card starts front-facing.
+      // ---------------------------------------------------------------
+      tl.set("#bq-card", { rotationX: 0, transformPerspective: 1600 }, 0);
+      tl.set("#bq-answer", { autoAlpha: 0 }, 0);
+      tl.set("#bq-ring", { autoAlpha: 0, scale: 0.35 }, 0);
+      miniEls.forEach((el, i) => {
+        const o = ORBIT[i];
+        tl.set(el, { autoAlpha: 0, x: o.x, y: o.y, rotation: o.r, scale: 0.6, xPercent: -50, yPercent: -50 }, 0);
+      });
+
+      // stage punches in (蓄勢起手)
+      tl.fromTo(
+        "#bq-stage",
+        { autoAlpha: 0, scale: 0.82 },
+        { autoAlpha: 1, scale: 1, duration: 0.3, ease: "back.out(2)" },
+        0
+      );
+      // the "？" itself pops on with a slight overshoot
+      tl.fromTo(
+        "#bq-q",
+        { scale: 1.35 },
+        { scale: 1, duration: 0.26, ease: "back.out(2.4)" },
+        0.04
+      );
+
+      // ---------------------------------------------------------------
+      // BLINK PHASE (吊胃口): the "？" blinks on/off several times with
+      // rising urgency — each blink also nudges scale & a gold flash so it
+      // reads as "蓄勢 / 快揭曉了". Blink windows are precomputed (deterministic).
+      // Each entry: [tOn, offDur, onDur, punchScale]
+      // ---------------------------------------------------------------
+      const BLINKS = [
+        [0.42, 0.10, 0.18, 1.08],
+        [0.72, 0.09, 0.17, 1.11],
+        [0.99, 0.08, 0.15, 1.14],
+        [1.24, 0.07, 0.13, 1.18],
+        [1.46, 0.06, 0.12, 1.22],
+      ];
+      BLINKS.forEach(function (b) {
+        const tOn = b[0], offDur = b[1], onDur = b[2], punch = b[3];
+        // blink OFF
+        tl.to("#bq-q", { autoAlpha: 0, duration: offDur * 0.4, ease: "power1.in" }, tOn);
+        // blink back ON with a scale punch + gold brightness flash
+        tl.to("#bq-q", { autoAlpha: 1, duration: 0.04, ease: "none" }, tOn + offDur);
+        tl.fromTo(
+          "#bq-q",
+          { scale: punch, filter: "brightness(2.2)" },
+          { scale: 1, filter: "brightness(1)", duration: onDur, ease: "back.out(2)" },
+          tOn + offDur
+        );
+      });
+
+      // mini "？" satellites blink IN alongside the main blinks (staggered),
+      // then pulse-orbit inward as the tension rises (蓄勢收束).
+      miniEls.forEach(function (el, i) {
+        tl.to(el, { autoAlpha: 1, duration: 0.12, ease: "none" }, 0.48 + i * 0.06);
+        // sympathetic blink pulse on each urgent main blink
+        tl.to(el, { scale: 1.15, duration: 0.1, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0.72 + i * 0.02);
+        tl.to(el, { scale: 1.2, duration: 0.09, yoyo: true, repeat: 1, ease: "sine.inOut" }, 1.24 + i * 0.02);
+        // drift inward toward the card (收束) as the flip approaches
+        const o = ORBIT[i];
+        tl.to(el, { x: o.x * 0.62, y: o.y * 0.62, duration: 0.5, ease: "power2.in" }, 1.3);
+      });
+
+      // ---------------------------------------------------------------
+      // FLIP / REVEAL (揭曉): on the last blink the card spins on rotateX,
+      // swapping "？"→answer. A shockwave ring punches out, mini "?" blow
+      // outward, and a full-frame shake sells the reveal impact.
+      // ---------------------------------------------------------------
+      const FLIP = 1.66;
+
+      // wind-up recoil just before the flip (蓄勢後仰)
+      tl.to("#bq-card", { rotationX: -22, duration: 0.12, ease: "power2.in" }, FLIP - 0.12);
+      // the flip: 180° on X — front ？ rotates away, back answer arrives
+      tl.to("#bq-card", { rotationX: 180, duration: 0.34, ease: "back.out(1.7)", overwrite: "auto" }, FLIP);
+
+      // answer becomes visible right as the card passes 90° (seek-safe autoAlpha)
+      tl.to("#bq-answer", { autoAlpha: 1, duration: 0.01, ease: "none" }, FLIP + 0.16);
+      // crimson brightness pop on the freshly revealed answer
+      tl.fromTo(
+        "#bq-answer",
+        { filter: "brightness(2.6)" },
+        { filter: "brightness(1)", duration: 0.3, ease: "power1.out" },
+        FLIP + 0.18
+      );
+      // small overshoot settle on the answer word
+      tl.fromTo(
+        "#bq-answer",
+        { scale: 1.14 },
+        { scale: 1, duration: 0.34, ease: "back.out(2.2)" },
+        FLIP + 0.18
+      );
+
+      // reveal shockwave ring bursts outward and fades
+      tl.fromTo(
+        "#bq-ring",
+        { autoAlpha: 0.95, scale: 0.35 },
+        { autoAlpha: 0, scale: 3.4, duration: 0.55, ease: "power2.out" },
+        FLIP + 0.14
+      );
+
+      // mini "？" blow outward + fade on the reveal (揭曉四散)
+      miniEls.forEach(function (el, i) {
+        const o = ORBIT[i];
+        tl.to(el, { x: o.x * 1.5, y: o.y * 1.5, scale: 0.4, autoAlpha: 0, rotation: o.r + 40, duration: 0.4, ease: "power2.out" }, FLIP + 0.14);
+      });
+
+      // full-frame shake on the reveal impact
+      tl.to(
+        "#bq-wrap",
+        {
+          keyframes: [
+            { x: -16, y: 8, duration: 0.05 },
+            { x: 13, y: -6, duration: 0.05 },
+            { x: -9, y: 4, duration: 0.05 },
+            { x: 5, y: -2, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        FLIP + 0.16
+      );
+
+      // ---------------------------------------------------------------
+      // HOLD: revealed answer breathes gently, ends at scale 1.
+      // ---------------------------------------------------------------
+      tl.to(
+        "#bq-answer",
+        { scale: 1.03, duration: 0.5, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        FLIP + 0.7
+      );
+
+      // ---------- register ----------
+      window.__timelines["xuannian-08-blinkq"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

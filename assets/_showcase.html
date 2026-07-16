@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PRISM 特效資產展示 · Asset Showcase</title>
+<style>
+  @font-face {
+    font-family: 'FXFont';
+    src: url('fonts/jf-openhuninn-2.1.ttf') format('truetype');
+    font-display: swap;
+  }
+  :root {
+    --bg: #0b0e14;
+    --panel: #141924;
+    --panel-2: #1b2230;
+    --line: #29323f;
+    --text: #e7ecf3;
+    --muted: #8a94a6;
+    --accent: #6ee7ff;
+    --warm: #ff9d5c;
+    --cool: #7bd0ff;
+    --neon: #ff5cd6;
+    --mono: #c3c9d6;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: var(--bg); color: var(--text); font-family: 'FXFont', system-ui, -apple-system, 'PingFang TC', 'Microsoft JhengHei', sans-serif; }
+  a { color: var(--accent); }
+
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11,14,20,.92); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 22px 0;
+  }
+  .brand { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .brand h1 { font-size: 20px; letter-spacing: .5px; }
+  .brand .sub { color: var(--muted); font-size: 13px; }
+  .counts { margin-left: auto; display: flex; gap: 16px; color: var(--muted); font-size: 13px; }
+  .counts b { color: var(--text); font-size: 15px; }
+
+  .controls { display: flex; align-items: center; gap: 12px; margin: 12px 0 10px; flex-wrap: wrap; }
+  .controls label { color: var(--muted); font-size: 13px; }
+  .controls input[type=text] {
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+    border-radius: 8px; padding: 7px 11px; font: inherit; font-size: 14px; width: 220px;
+  }
+  .btn {
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+    border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .tabs { display: flex; gap: 4px; }
+  .tab {
+    background: transparent; border: 0; border-bottom: 2px solid transparent;
+    color: var(--muted); padding: 10px 16px; font: inherit; font-size: 15px; cursor: pointer;
+  }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+
+  main { padding: 22px; max-width: 1600px; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .fam { margin-bottom: 34px; scroll-margin-top: 130px; }
+  .fam-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .fam-head h2 { font-size: 17px; }
+  .fam-head .fam-en { color: var(--muted); font-size: 13px; font-weight: normal; }
+  .chip { font-size: 11px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .chip.warm { color: var(--warm); border-color: color-mix(in srgb, var(--warm) 45%, transparent); }
+  .chip.cool { color: var(--cool); border-color: color-mix(in srgb, var(--cool) 45%, transparent); }
+  .chip.neon { color: var(--neon); border-color: color-mix(in srgb, var(--neon) 45%, transparent); }
+  .chip.mono { color: var(--mono); border-color: color-mix(in srgb, var(--mono) 45%, transparent); }
+  .fam-head .n { margin-left: auto; color: var(--muted); font-size: 13px; }
+
+  .jump { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .jump a { font-size: 12px; color: var(--muted); text-decoration: none; padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; }
+  .jump a:hover { color: var(--accent); border-color: var(--accent); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .grid.portrait { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .stage { width: 100%; aspect-ratio: 16/9; position: relative; overflow: hidden;
+    background: repeating-conic-gradient(#1a1f2b 0% 25%, #10141d 0% 50%) 50% / 22px 22px; }
+  .stage.portrait { aspect-ratio: 9/16; }
+  .stage iframe { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; border: 0; transform-origin: top left; }
+  .stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+  .stage .ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+
+  .meta { padding: 10px 12px; }
+  .meta .name { font-size: 14px; margin-bottom: 3px; }
+  .meta .id { font-size: 11px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+  .meta .row { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .tag { font-size: 10px; padding: 1px 7px; border-radius: 999px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); }
+  .tag.motion { color: var(--accent); }
+  .tag.need { color: var(--warm); }
+  .replay { margin-left: auto; font-size: 11px; padding: 3px 9px; }
+  .vf { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; color: #9fb0c6; background: #0e1220; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin-top: 8px; word-break: break-all; line-height: 1.5; }
+
+  .font-demo { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+  .font-demo .big { font-size: 56px; line-height: 1.4; }
+  .font-demo .mid { font-size: 30px; color: var(--muted); margin-top: 10px; }
+  .font-demo .small { font-size: 15px; color: var(--muted); margin-top: 16px; line-height: 2; }
+
+  .loading { color: var(--muted); padding: 40px; text-align: center; }
+  .note { color: var(--muted); font-size: 12.5px; margin: -6px 0 18px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>PRISM 特效資產展示</h1>
+    <span class="sub">Asset Showcase · 花字 / 特效 / 濾鏡 / 字型</span>
+    <div class="counts">
+      <span><b id="c-fx">–</b> 花字模板</span>
+      <span><b id="c-filter">–</b> 濾鏡特效</span>
+      <span><b>1</b> 字型</span>
+    </div>
+  </div>
+  <div class="controls">
+    <label>花字示範文字</label>
+    <input id="sample" type="text" value="太狂了！" />
+    <button class="btn" id="apply">套用</button>
+    <button class="btn" id="replayAll">重播可見動畫</button>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-view="fx">花字 / 特效字（100）</button>
+    <button class="tab" data-view="filter">特效 / 濾鏡（100）</button>
+    <button class="tab" data-view="font">字型（1）</button>
+  </div>
+</header>
+
+<main>
+  <section id="view-fx" class="view active">
+    <div class="note">每格為即時 GSAP 動畫（1920×1080 透明背景，等比縮放）。捲到畫面內時自動播放一次；按「重播」可再看一次動畫。底紋為透明棋盤格。</div>
+    <div class="jump" id="jump-fx"></div>
+    <div id="fx-root"><div class="loading">載入花字模板中…</div></div>
+  </section>
+  <section id="view-filter" class="view">
+    <div class="note">色彩類濾鏡以 CSS 近似即時套在示範影片上（真正成品由 ffmpeg 用原始 vf 渲染）。節奏（時間類）與臉部追蹤類無法用 CSS 預覽，僅列出 vf 指令。</div>
+    <div id="filter-root"><div class="loading">載入濾鏡中…</div></div>
+  </section>
+  <section id="view-font" class="view">
+    <div class="font-demo">
+      <div class="big" id="font-big">太狂了！這一球太扯了吧 😱</div>
+      <div class="mid">字幕與花字主字型 · jf open 粉圓 2.1</div>
+      <div class="small">
+        永 の 東 京 台 灣 加 油 ABCDEFG abcdefg 0123456789<br>
+        justfont · SIL Open Font License 1.1 · assets/fonts/jf-openhuninn-2.1.ttf
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ---- family metadata ----
+const FAM_LABEL = {
+  baofxiao:'爆笑大字報', baochong:'暴衝計數', biaoti:'開場標題', chaofeng:'嘲諷吐槽',
+  ganga:'尷尬冷場', jingxia:'驚嚇衝擊', jinju:'金句抽暗', ktv:'KTV逐字',
+  retie:'熱血賽事', xuannian:'懸念倒數',
+};
+const FAM_ORDER = ['biaoti','ktv','baofxiao','baochong','jingxia','chaofeng','retie','xuannian','jinju','ganga'];
+const FAM_COLORTAG = {
+  baofxiao:'暖色', baochong:'螢光', biaoti:'黑白', chaofeng:'冷色', ganga:'黑白',
+  jingxia:'暖色', jinju:'黑白', ktv:'螢光', retie:'暖色', xuannian:'冷色',
+};
+const TAG_CLASS = {'暖色':'warm','冷色':'cool','螢光':'neon','黑白':'mono'};
+
+let sampleText = document.getElementById('sample').value;
+
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---- ffmpeg vf -> CSS filter (ported from backend/catalog/vf_to_css.py) ----
+function num(s){ const m=/-?\d+(?:\.\d+)?/.exec(s||''); return m?parseFloat(m[0]):0; }
+function splitArgs(arg){ const kv={}; for(const p of arg.split(':')){ const j=p.indexOf('='); if(j>0) kv[p.slice(0,j).trim()]=p.slice(j+1).trim(); } return kv; }
+function vfToCss(vf){
+  let sat=1,con=1,bri=1,hue=0,sep=0,blur=0,inv=false;
+  for(let part of (vf||'').split(',')){
+    part=part.trim(); if(!part) continue;
+    const eq=part.indexOf('='); const name = eq<0?part:part.slice(0,eq);
+    const kv = eq<0?{}:splitArgs(part.slice(eq+1));
+    if(name==='eq'){
+      if('saturation'in kv) sat*=num(kv.saturation);
+      if('contrast'in kv) con*=num(kv.contrast);
+      if('brightness'in kv) bri*=1+num(kv.brightness);
+    } else if(name==='colorbalance'){
+      const rs=num(kv.rs||'0'),gs=num(kv.gs||'0'),bs=num(kv.bs||'0');
+      if(rs-bs>0) sep+=Math.min(0.5,(rs-bs)*1.4);
+      hue+=(bs-rs)*70+gs*22;
+    } else if(name==='hue'){
+      if('s'in kv) sat*=num(kv.s);
+      if('h'in kv) hue+=num(kv.h);
+      if('H'in kv) hue+=num(kv.H)*180/Math.PI;
+    } else if(name==='curves'){
+      const p=kv.preset||'';
+      if(p==='vintage'){ sep+=0.35; con*=1.03; sat*=0.9; }
+      else if(p==='cross_process'){ sat*=1.2; con*=1.1; hue+=-8; }
+      else if(p.includes('contrast')){ con*=1.2; }
+      else if(p==='lighter'){ bri*=1.08; }
+      else if(p==='darker'){ bri*=0.92; }
+    } else if(name==='colorchannelmixer'){ sep+=0.6; sat*=0.65; }
+    else if(name==='negate'){ inv=true; }
+    else if(name==='gblur'){ blur+=Math.min(4,num(kv.sigma||'1')*0.6); }
+  }
+  const out=[];
+  if(inv) out.push('invert(1)');
+  if(Math.abs(sat-1)>0.005) out.push(`saturate(${sat.toFixed(3)})`);
+  if(Math.abs(con-1)>0.005) out.push(`contrast(${con.toFixed(3)})`);
+  if(Math.abs(bri-1)>0.005) out.push(`brightness(${bri.toFixed(3)})`);
+  if(Math.abs(hue)>0.5) out.push(`hue-rotate(${hue.toFixed(1)}deg)`);
+  if(sep>0.01) out.push(`sepia(${Math.min(1,sep).toFixed(3)})`);
+  if(blur>0.05) out.push(`blur(${blur.toFixed(1)}px)`);
+  return out.length?out.join(' '):'none';
+}
+
+// ---- visibility-gated mount/unmount (windowing) ----
+// Only content near the viewport is alive. Off-screen iframes/videos are torn
+// down so we never run 100 GSAP loops / 100 video decoders at once.
+function makeObserver(mount, unmount){
+  return new IntersectionObserver((ents)=>{
+    for(const e of ents){ (e.isIntersecting ? mount : unmount)(e.target); }
+  }, { rootMargin: '400px 0px' });
+}
+
+// ---- FX iframes ----
+const cache = {}; // id -> raw html (fetched once, reused across mounts)
+function fitOne(iframe){
+  const s = iframe.parentElement;
+  if(s && !s.classList.contains('portrait')) iframe.style.transform = `scale(${s.clientWidth/1920})`;
+}
+async function mountFx(iframe){
+  if(iframe.dataset.mounted) return;
+  iframe.dataset.mounted = '1';
+  const id = iframe.dataset.id;
+  const ph = iframe.parentElement.querySelector('.ph');
+  try {
+    if(!cache[id]) cache[id] = await (await fetch(`fx/${id}/index.html`)).text();
+    if(!iframe.dataset.mounted) return; // scrolled away mid-fetch
+    let html = cache[id].replaceAll('__FX_TEXT__', esc(sampleText));
+    html = html.replace(/<head>/i, `<head><base href="/fx/${id}/">`);
+    iframe.onload = ()=>fitOne(iframe);
+    iframe.srcdoc = html;
+    if(ph) ph.style.display = 'none';
+  } catch(e){ if(ph){ ph.style.display=''; ph.textContent = '載入失敗: '+e.message; } }
+}
+function unmountFx(iframe){
+  if(!iframe.dataset.mounted) return;
+  iframe.dataset.mounted = '';
+  iframe.removeAttribute('srcdoc');   // stops GSAP / rAF in the frame
+  const ph = iframe.parentElement.querySelector('.ph');
+  if(ph) ph.style.display = '';
+}
+const fxObs = makeObserver(mountFx, unmountFx);
+function reloadFx(iframe){ unmountFx(iframe); mountFx(iframe); }
+
+// ---- filter videos ----
+function mountVid(v){
+  if(v.dataset.mounted) return;
+  v.dataset.mounted = '1';
+  if(!v.getAttribute('src')){ v.src = v.dataset.src; v.load(); }
+  v.play().catch(()=>{});
+}
+function unmountVid(v){
+  if(!v.dataset.mounted) return;
+  v.dataset.mounted = '';
+  v.pause();
+  v.removeAttribute('src'); v.load(); // release the decoder + memory
+}
+const vidObs = makeObserver(mountVid, unmountVid);
+
+function fitStages(){ document.querySelectorAll('#fx-root iframe').forEach(fitOne); }
+window.addEventListener('resize', ()=>{ clearTimeout(window._rt); window._rt=setTimeout(fitStages,120); });
+
+// ---- build FX view ----
+async function buildFx(){
+  const cat = await (await fetch('fx_catalog.json')).json();
+  const byFam = {};
+  for(const e of cat.effects){ (byFam[e.family] ||= []).push(e); }
+  document.getElementById('c-fx').textContent = cat.effects.length;
+
+  const jump = document.getElementById('jump-fx');
+  const root = document.getElementById('fx-root'); root.innerHTML='';
+  for(const fam of FAM_ORDER){
+    const list = byFam[fam]; if(!list) continue;
+    const tag = FAM_COLORTAG[fam]; const cls = TAG_CLASS[tag]||'';
+    const a = document.createElement('a'); a.href = '#fam-'+fam; a.textContent = FAM_LABEL[fam]; jump.appendChild(a);
+
+    const sec = document.createElement('section'); sec.className='fam'; sec.id='fam-'+fam;
+    sec.innerHTML = `<div class="fam-head">
+        <h2>${FAM_LABEL[fam]} <span class="fam-en">${fam}</span></h2>
+        <span class="chip ${cls}">${tag}</span>
+        <span class="n">${list.length} 支</span></div>
+      <div class="grid"></div>`;
+    const grid = sec.querySelector('.grid');
+    for(const e of list){
+      const motions = (e.motion||[]).map(m=>`<span class="tag motion">${esc(m)}</span>`).join('');
+      const tags = (e.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('');
+      const card = document.createElement('div'); card.className='card';
+      card.innerHTML = `
+        <div class="stage">
+          <div class="ph">▶ 捲動至此自動播放</div>
+          <iframe data-id="${e.id}" loading="lazy" scrolling="no"></iframe>
+        </div>
+        <div class="meta">
+          <div class="name">${esc(e.name)}</div>
+          <div class="id">${e.id}</div>
+          <div class="row">${motions}${tags}<button class="btn replay">重播</button></div>
+        </div>`;
+      grid.appendChild(card);
+      const f = card.querySelector('iframe');
+      fxObs.observe(f);
+      card.querySelector('.replay').addEventListener('click', ()=>{ reloadFx(f); });
+    }
+    root.appendChild(sec);
+  }
+}
+
+// ---- build filter view ----
+const FILTER_FAM = [
+  {key:'color', label:'色彩調色', desc:'CSS 近似即時預覽', cls:''},
+  {key:'rhythm', label:'節奏 / 變速', desc:'時間類，CSS 無法預覽', cls:''},
+  {key:'face',  label:'臉部追蹤', desc:'需臉部框，CSS 無法預覽', cls:''},
+];
+async function buildFilter(){
+  const cat = await (await fetch('filter_catalog.json')).json();
+  const byFam = {};
+  for(const f of cat.filters){ (byFam[f.family] ||= []).push(f); }
+  document.getElementById('c-filter').textContent = cat.filters.length;
+  const root = document.getElementById('filter-root'); root.innerHTML='';
+  for(const fam of FILTER_FAM){
+    const list = byFam[fam.key]; if(!list) continue;
+    const sec = document.createElement('section'); sec.className='fam';
+    sec.innerHTML = `<div class="fam-head"><h2>${fam.label} <span class="fam-en">${fam.key}</span></h2>
+        <span class="chip">${fam.desc}</span><span class="n">${list.length} 支</span></div>
+      <div class="grid portrait"></div>`;
+    const grid = sec.querySelector('.grid');
+    for(const f of list){
+      const css = fam.key==='color' ? vfToCss(f.vf) : 'none';
+      const badges = [];
+      if(f.needs_face) badges.push('<span class="tag need">需臉部框</span>');
+      if(f.retime) badges.push('<span class="tag need">變速</span>');
+      const card = document.createElement('div'); card.className='card';
+      card.innerHTML = `
+        <div class="stage portrait">
+          <video data-src="thumbs/_sample.mp4" preload="none" muted loop playsinline style="filter:${css}"></video>
+        </div>
+        <div class="meta">
+          <div class="name">${esc(f.name)}</div>
+          <div class="id">${f.id}</div>
+          <div class="row">${badges.join('')}</div>
+          <div class="vf">vf: ${esc(f.vf)}${fam.key==='color'?`<br>css: ${esc(css)}`:''}</div>
+        </div>`;
+      grid.appendChild(card);
+      vidObs.observe(card.querySelector('video'));
+    }
+    root.appendChild(sec);
+  }
+}
+
+// ---- tabs (filter view is built lazily on first open) ----
+let filterBuilt = false;
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('view-'+t.dataset.view).classList.add('active');
+    if(t.dataset.view==='filter' && !filterBuilt){
+      filterBuilt = true;
+      buildFilter().catch(e=>document.getElementById('filter-root').innerHTML='<div class="loading">載入失敗：'+e.message+'</div>');
+    }
+    requestAnimationFrame(fitStages);
+  });
+});
+
+// ---- sample text apply (re-render only currently mounted FX) ----
+function applySample(){
+  sampleText = document.getElementById('sample').value || ' ';
+  document.getElementById('font-big').textContent = sampleText + '　這一球太扯了吧 😱';
+  document.querySelectorAll('#fx-root iframe').forEach(f=>{ if(f.dataset.mounted) reloadFx(f); });
+}
+document.getElementById('apply').addEventListener('click', applySample);
+document.getElementById('sample').addEventListener('keydown', e=>{ if(e.key==='Enter') applySample(); });
+document.getElementById('replayAll').addEventListener('click', ()=>{
+  document.querySelectorAll('#fx-root iframe').forEach(f=>{ if(f.dataset.mounted) reloadFx(f); });
+});
+
+// ---- go (only the active FX view builds up front) ----
+buildFx().catch(e=>document.getElementById('fx-root').innerHTML='<div class="loading">載入失敗：'+e.message+'</div>');
+</script>
+</body>
+</html>

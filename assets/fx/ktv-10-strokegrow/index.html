@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-cyan: #00e0ff;
+        --c-cyan-soft: #7ff0ff;
+        --c-cyan-deep: #0aa6c7;
+        --c-white: #ffffff;
+        --c-purple: #2a0f4a;
+        --c-purple-glow: #7b3fe4;
+        --c-ink: #061019;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #sg-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- ambient dark-violet mood glow (KTV vibe, seated low) ---------- */
+      #sg-ambient {
+        position: absolute;
+        left: 50%;
+        bottom: 40px;
+        width: 1720px;
+        height: 620px;
+        margin-left: -860px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse 50% 50% at 50% 62%,
+          rgba(123, 63, 228, 0.46) 0%,
+          rgba(42, 15, 74, 0.28) 48%,
+          rgba(42, 15, 74, 0) 74%
+        );
+        filter: blur(10px);
+        will-change: opacity;
+      }
+
+      /* ---------- OWN DECORATION: concentric "ripple rings" that expand outward,
+         echoing the strokes growing outward from the letters. NOT a sunburst. ---------- */
+      #sg-rings {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1200px;
+        height: 1200px;
+        margin: -600px 0 0 -600px;
+        overflow: visible;
+      }
+      .sg-ring {
+        fill: none;
+        stroke-linecap: round;
+        will-change: transform, opacity;
+      }
+
+      /* ---------- caption band underline: a bottom tick rule that also "grows"
+         in stroke thickness with the text ---------- */
+      #sg-rule {
+        position: absolute;
+        left: 50%;
+        bottom: 232px;
+        width: 1120px;
+        height: 26px;
+        margin-left: -560px;
+        overflow: visible;
+      }
+      .sg-rule-line {
+        fill: none;
+        stroke: var(--c-cyan);
+        stroke-linecap: round;
+        filter: drop-shadow(0 0 8px rgba(0, 224, 255, 0.85));
+        will-change: opacity;
+      }
+
+      /* ---------- main text: KTV cyan caption, stroke grows 0 -> thick ---------- */
+      #sg-content {
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+      }
+      #sg-text {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: center;
+        align-items: center;
+        font-weight: 900;
+        line-height: 1.05;
+        white-space: nowrap;
+        font-size: 176px;
+        letter-spacing: 6px;
+        will-change: filter;
+      }
+      /* each glyph: cyan fill, ink stroke that STARTS at 0 and grows thick.
+         paint-order stroke fill keeps the fill crisp as the outline swells. */
+      .sg-ch {
+        display: inline-block;
+        position: relative;
+        color: var(--c-cyan);
+        -webkit-text-stroke: 0px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow:
+          0 0 10px rgba(0, 224, 255, 0.55),
+          0 0 26px rgba(0, 224, 255, 0.32),
+          0 0 52px rgba(123, 63, 228, 0.28);
+        will-change: transform, opacity;
+      }
+      /* spaces keep width but no decoration */
+      .sg-sp {
+        display: inline-block;
+        width: 0.42em;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ktv-10-strokegrow"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene KTV 描邊擴張字 · transparent background (no backdrop clip) -->
+      <div
+        id="sg"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="sg-wrap">
+          <div
+            id="sg-ambient"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <svg
+            id="sg-rings"
+            viewBox="0 0 1200 1200"
+            preserveAspectRatio="none"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <!-- concentric expanding rings — populated deterministically at runtime -->
+          </svg>
+          <svg
+            id="sg-rule"
+            viewBox="0 0 1120 26"
+            preserveAspectRatio="none"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <line class="sg-rule-line" x1="8" y1="13" x2="1112" y2="13" stroke-width="0" />
+          </svg>
+          <div id="sg-content">
+            <!-- __FX_TEXT__ is injected literally, then split into per-glyph spans -->
+            <div id="sg-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ktv-10-strokegrow — 描邊擴張 · KTV 唱歌字幕感 (3s @30fps)
+      // MAIN MOTION (strokegrow): each glyph appears as a thin, vertically
+      // squeezed hairline, then its OUTLINE grows from 0px -> thick as the
+      // character swells from fine to bold, staggered left->right so the
+      // word thickens like ink bleeding outward. Concentric cyan ripple
+      // rings expand outward in sympathy. Clearly NOT a slam.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (all values precomputed).
+      // ============================================================
+
+      // ---- split literal __FX_TEXT__ into per-glyph spans (deterministic) ----
+      (function splitGlyphs() {
+        const host = document.getElementById("sg-text");
+        const raw = host.textContent;
+        host.textContent = "";
+        const chars = Array.from(raw);
+        for (let i = 0; i < chars.length; i++) {
+          const ch = chars[i];
+          if (ch === " ") {
+            const sp = document.createElement("span");
+            sp.className = "sg-sp";
+            host.appendChild(sp);
+            continue;
+          }
+          const span = document.createElement("span");
+          span.className = "sg-ch";
+          span.textContent = ch;
+          span.setAttribute("data-i", String(i));
+          host.appendChild(span);
+        }
+      })();
+
+      // ---- build concentric ripple rings deterministically (no random) ----
+      (function buildRings() {
+        const svg = document.getElementById("sg-rings");
+        const NS = "http://www.w3.org/2000/svg";
+        const cx = 600;
+        const cy = 600;
+        const RINGS = [
+          { r: 300, w: 10, color: "#00e0ff" },
+          { r: 420, w: 7, color: "#7ff0ff" },
+          { r: 540, w: 5, color: "#7b3fe4" },
+        ];
+        RINGS.forEach((cfg, i) => {
+          const c = document.createElementNS(NS, "circle");
+          c.setAttribute("class", "sg-ring");
+          c.setAttribute("cx", String(cx));
+          c.setAttribute("cy", String(cy));
+          c.setAttribute("r", String(cfg.r));
+          c.setAttribute("stroke", cfg.color);
+          c.setAttribute("stroke-width", String(cfg.w));
+          c.setAttribute("data-ri", String(i));
+          c.style.opacity = "0";
+          c.style.filter =
+            "drop-shadow(0 0 " + (6 + i * 2) + "px rgba(0,224,255,0.55))";
+          svg.appendChild(c);
+        });
+      })();
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      const glyphs = gsap.utils.toArray("#sg-text .sg-ch");
+      const N = Math.max(glyphs.length, 1);
+      const rings = gsap.utils.toArray("#sg-rings .sg-ring");
+      const ruleLine = document.querySelector("#sg-rule .sg-rule-line");
+
+      // Final thick stroke width for the outline (px). The whole effect is
+      // driving this 0 -> STROKE_MAX per glyph.
+      const STROKE_MAX = 11;
+      const RULE_MAX = 10;
+
+      // helper: set a glyph outline width in px (seek-safe, pure fn of value)
+      function setStroke(el, wpx) {
+        el.style.webkitTextStroke = wpx.toFixed(2) + "px var(--c-ink)";
+      }
+
+      // ---------- decoration reveal: ambient mood glow fades up ----------
+      tl.fromTo(
+        "#sg-ambient",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.55, ease: "power1.out" },
+        0.0
+      );
+
+      // ---------- bottom rule "grows" its stroke in with the text ----------
+      // Drive a proxy 0..1 and map to stroke-width so the underline thickens
+      // in lock-step with the glyph outlines (seek-safe).
+      const rp = { p: 0 };
+      tl.fromTo(
+        rp,
+        { p: 0 },
+        {
+          p: 1,
+          duration: 0.5,
+          ease: "power2.out",
+          onUpdate: () => {
+            ruleLine.setAttribute("stroke-width", (RULE_MAX * rp.p).toFixed(2));
+          },
+        },
+        0.28
+      );
+      tl.fromTo(
+        "#sg-rule .sg-rule-line",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.3, ease: "power1.out" },
+        0.28
+      );
+
+      // ---------- ENTRANCE (strokegrow): per-glyph outline swells 0 -> thick ----
+      // Each glyph: fade in as a thin, vertically-squeezed hairline, then
+      // scaleY settles to 1 AND the text-stroke width tweens 0 -> STROKE_MAX.
+      // Staggered left->right so the word thickens like ink bleeding outward.
+      glyphs.forEach((g, i) => {
+        const t = 0.3 + i * 0.06;
+        const sp = { s: 0 }; // stroke-width proxy for this glyph
+
+        // reveal thin: appear light + squeezed (reads as a fine hairline glyph)
+        tl.fromTo(
+          g,
+          { autoAlpha: 0, scaleY: 0.62, scaleX: 0.92, transformOrigin: "50% 100%" },
+          {
+            autoAlpha: 1,
+            scaleY: 1,
+            scaleX: 1,
+            duration: 0.46,
+            ease: "power3.out",
+          },
+          t
+        );
+
+        // THE strokegrow: outline width 0 -> STROKE_MAX (the signature motion)
+        tl.fromTo(
+          sp,
+          { s: 0 },
+          {
+            s: STROKE_MAX,
+            duration: 0.54,
+            ease: "power2.out",
+            onUpdate: () => setStroke(g, sp.s),
+          },
+          t + 0.04
+        );
+
+        // brief brightness bloom as the character reaches full bold (emphasis)
+        tl.fromTo(
+          g,
+          { filter: "brightness(1)" },
+          { filter: "brightness(1.9)", duration: 0.12, ease: "power2.out" },
+          t + 0.44
+        );
+        tl.to(g, { filter: "brightness(1)", duration: 0.34, ease: "power1.out" }, t + 0.56);
+      });
+
+      const lastGlyph = 0.3 + (N - 1) * 0.06;
+      const settleAt = lastGlyph + 0.66;
+
+      // ---------- ripple rings expand outward with the strokes ----------
+      // Each ring pops from a small scale, blooms out, then drifts a touch
+      // more and fades — echoing the outward growth of the strokes.
+      const ringEnter = [0.42, 0.3, 0.2];
+      const ringRest = [0.16, 0.12, 0.08];
+      rings.forEach((r, i) => {
+        const t = 0.36 + i * 0.12;
+        tl.fromTo(
+          r,
+          { autoAlpha: 0, scale: 0.35, transformOrigin: "50% 50%" },
+          {
+            autoAlpha: ringEnter[i],
+            scale: 1,
+            duration: 0.7,
+            ease: "power2.out",
+          },
+          t
+        );
+        tl.to(
+          r,
+          {
+            scale: 1.08,
+            autoAlpha: ringRest[i],
+            duration: 1.5,
+            ease: "sine.out",
+          },
+          t + 0.7
+        );
+      });
+
+      // ---------- EMPHASIS: whole word breathes its stroke thicker/thinner ----
+      // Seek-safe: drive a proxy p (0..1) and re-apply stroke-width to all glyphs
+      // as a small pulse around STROKE_MAX (like the ink pulsing to the beat),
+      // landing exactly back on STROKE_MAX at the end.
+      const breathe = { p: 0 };
+      function applyBreathe() {
+        const w = STROKE_MAX + 1.6 * Math.sin(breathe.p * Math.PI * 2);
+        const ws = w.toFixed(2) + "px var(--c-ink)";
+        for (let i = 0; i < glyphs.length; i++) {
+          glyphs[i].style.webkitTextStroke = ws;
+        }
+        const rw = RULE_MAX + 1.2 * Math.sin(breathe.p * Math.PI * 2);
+        ruleLine.setAttribute("stroke-width", rw.toFixed(2));
+      }
+      tl.fromTo(
+        breathe,
+        { p: 0 },
+        { p: 1, duration: 1.15, ease: "none", onUpdate: applyBreathe },
+        settleAt
+      );
+
+      // subtle upward "settle" of the whole word after it reaches full bold
+      tl.fromTo(
+        "#sg-text",
+        { y: 6 },
+        { y: 0, duration: 0.5, ease: "power2.out" },
+        lastGlyph + 0.3
+      );
+
+      // ---------- EXIT / rest: ensure clean, centered, full-bold end frame ----
+      // Force every glyph to exactly STROKE_MAX and rest transforms so the
+      // seek-to-end frame is a crisp, thick-outlined cyan KTV caption.
+      tl.to({}, { duration: 0.15 }, 2.85);
+      tl.call(
+        () => {
+          const ws = STROKE_MAX.toFixed(2) + "px var(--c-ink)";
+          for (let i = 0; i < glyphs.length; i++) {
+            glyphs[i].style.webkitTextStroke = ws;
+            gsap.set(glyphs[i], { scaleX: 1, scaleY: 1, filter: "brightness(1)" });
+          }
+          ruleLine.setAttribute("stroke-width", RULE_MAX.toFixed(2));
+          gsap.set("#sg-text", { y: 0 });
+        },
+        null,
+        2.99
+      );
+
+      // ---------- register ----------
+      window.__timelines["ktv-10-strokegrow"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

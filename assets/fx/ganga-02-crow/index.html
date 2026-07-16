@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* FAMILY (ganga 尷尬冷場): 灰藍低飽和, 安靜, 緩慢, 留白, 無爆點, 冷.
+           muted slate-blue, drained of colour — the quiet awkward palette. */
+        --c-slate: #c2cad3; /* main type: cool pale slate, faint */
+        --c-slate-hi: #e4e9ee; /* highlight edge */
+        --c-slate-deep: #6c7a89; /* deep cool contour */
+        --c-ink: #262d36; /* cold ink stroke (not pure black) */
+        --c-crow: #2b333d; /* the crow silhouette: cold near-black slate */
+        --c-crow-edge: #48535f; /* faint cool rim on the crow */
+        --c-wire: #8b98a6; /* the lonely telephone wire */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #ganga-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* ---------- cold vignette 冷場抽暗: gentle blue-gray edge darkening ----------
+         Semi-transparent, cool-tinted — chills the frame without an opaque backdrop.
+         Sets the 尷尬冷場 mood: quiet, drained toward the edges, like dusk after
+         everyone has stopped talking. */
+      #ganga-chill {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 80% 70% at 50% 46%,
+          rgba(40, 52, 66, 0) 46%,
+          rgba(40, 52, 66, 0.2) 82%,
+          rgba(30, 40, 52, 0.38) 100%
+        );
+      }
+
+      #ganga-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 100px 160px;
+      }
+
+      /* ---------- DECORATION (ganga own): 冷場電線 a lonely telephone wire ----------
+         The single sagging power-line the crow flies past — the classic「烏鴉飛過」
+         deadpan backdrop. A thin cool-gray wire drawn in CSS with a gentle
+         catenary sag (radial-mask on a border), sitting quietly across the upper
+         frame. Semi-transparent so it composes over footage. NOT a sunburst, NOT
+         gold, NOT 集中線 — a quiet horizon line for the crow to cross. */
+      #ganga-wire {
+        position: absolute;
+        left: -40px;
+        right: -40px;
+        top: 300px;
+        height: 240px;
+        pointer-events: none;
+      }
+      /* the sagging cable: a curved thin stroke via an over-wide ellipse border,
+         masked to only show the drooping bottom arc and to fade at both ends. */
+      #ganga-wire::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 480px;
+        border-radius: 50%;
+        border-top: 4px solid rgba(139, 152, 166, 0.5);
+        -webkit-mask-image: linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 14%,
+          rgba(0, 0, 0, 1) 86%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        mask-image: linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 14%,
+          rgba(0, 0, 0, 1) 86%,
+          rgba(0, 0, 0, 0) 100%
+        );
+      }
+
+      /* ---------- the flying crow (SVG silhouette) ----------
+         A cold near-black crow that flaps from the right edge to the left, dipping
+         gently through a catenary arc. Two wing halves flap around the body;
+         the whole rig is translated across the frame by the timeline. */
+      #ganga-crow {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 260px;
+        height: 200px;
+        /* start off-screen right; timeline drives x across to off-screen left */
+        transform: translate(2180px, 360px);
+        will-change: transform, opacity;
+        filter: drop-shadow(0 14px 20px rgba(20, 28, 38, 0.4));
+      }
+      #ganga-crow svg {
+        overflow: visible;
+      }
+      .crow-body,
+      .crow-wing {
+        fill: var(--c-crow);
+        stroke: var(--c-crow-edge);
+        stroke-width: 2;
+      }
+      #crow-wing-far {
+        transform-origin: 130px 96px;
+        opacity: 0.82;
+      }
+      #crow-wing-near {
+        transform-origin: 130px 100px;
+      }
+
+      /* ---------- main text ---------- */
+      #ganga-line {
+        position: relative;
+        display: inline-flex;
+        align-items: baseline;
+        white-space: nowrap;
+        z-index: 3;
+        margin-top: 120px; /* sit the caption below the wire, in the low-key band */
+      }
+      #ganga-text {
+        font-weight: 900;
+        line-height: 1.16;
+        white-space: nowrap;
+        font-size: 172px;
+        letter-spacing: 0.02em;
+        text-align: center;
+        /* pale, faint, drained — the 冷場 caption. cold contour, no glow, no warmth.
+           Reveal is autoAlpha-driven so it is seek-safe. */
+        color: var(--c-slate);
+        -webkit-text-stroke: 7px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow:
+          0 3px 0 var(--c-slate-deep),
+          0 12px 26px rgba(30, 40, 52, 0.45);
+        will-change: transform, opacity, filter;
+      }
+
+      /* ---------- the awkward「⋯」 that fades in after the crow passes ----------
+         Three muted dots — the visual sigh of 尷尬冷場: the crow flew by, and all
+         that is left is「⋯」in the cold air. Each just fades, no bounce. */
+      #ganga-dots {
+        position: relative;
+        z-index: 3;
+        display: inline-flex;
+        align-items: flex-end;
+        gap: 22px;
+        margin-top: 40px;
+      }
+      #ganga-dots .dot {
+        display: inline-block;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: var(--c-slate-deep);
+        box-shadow:
+          0 3px 0 rgba(38, 45, 54, 0.7),
+          0 8px 16px rgba(30, 40, 52, 0.4);
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ganga-02-crow"
+      data-start="0"
+      data-duration="3.2"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 尷尬冷場「烏鴉飛過」浮字 · transparent (no backdrop clip) -->
+      <div
+        id="ganga"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3.2"
+        data-track-index="1"
+      >
+        <div id="ganga-wrap">
+          <div
+            id="ganga-chill"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <!-- 冷場電線: the lonely wire the crow crosses -->
+          <div
+            id="ganga-wire"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <!-- the crow silhouette, flapping right -> left -->
+          <div
+            id="ganga-crow"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <svg viewBox="0 0 260 200" xmlns="http://www.w3.org/2000/svg">
+              <!-- body + head + beak + tail, a compact crow profile facing left -->
+              <path
+                class="crow-body"
+                d="M96 104
+                   C104 92 118 86 132 88
+                   C140 82 150 80 158 82
+                   L150 92
+                   C156 94 160 98 160 104
+                   C168 106 176 112 182 122
+                   C170 120 160 120 152 124
+                   C160 132 166 142 168 154
+                   C158 146 148 140 138 138
+                   C128 140 116 140 106 134
+                   C96 128 90 118 92 108
+                   Z"
+              />
+              <!-- far wing (up-stroke, behind body) -->
+              <path
+                id="crow-wing-far"
+                class="crow-wing"
+                d="M128 96
+                   C112 78 92 66 66 60
+                   C86 78 100 92 112 104
+                   C104 100 96 98 88 98
+                   C102 108 116 112 128 108
+                   Z"
+              />
+              <!-- near wing (down-stroke, in front) -->
+              <path
+                id="crow-wing-near"
+                class="crow-wing"
+                d="M128 100
+                   C112 118 92 132 64 140
+                   C86 122 102 108 114 96
+                   C106 100 98 102 90 104
+                   C104 92 118 90 128 96
+                   Z"
+              />
+            </svg>
+          </div>
+
+          <div id="ganga-content">
+            <div id="ganga-line">
+              <div id="ganga-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+            <span id="ganga-dots" data-layout-allow-occlusion="true">
+              <span class="dot"></span>
+              <span class="dot"></span>
+              <span class="dot"></span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ganga-02-crow — 尷尬冷場「烏鴉飛過」single-scene overlay (3.2s @30fps)
+      // FAMILY (ganga 尷尬冷場): 灰藍低飽和, 安靜, 緩慢, 留白, 無爆點, 冷.
+      //   Muted slate-blue, Noto Sans TC ultra-bold but drained of colour, cold
+      //   vignette, deadpan pacing — the humour is the SILENCE, not a punch.
+      // MOTION = crow (烏鴉飛過): a cold silhouette crow flaps across the frame
+      //   from the RIGHT edge to the LEFT, dipping through a gentle catenary arc,
+      //   wings flapping on a slow steady cadence. The caption sits pale and faint
+      //   and flinches a hair as the crow passes; then「⋯」fades in and everything
+      //   settles into dead air. No pop, no burst, no acceleration — just the crow
+      //   crossing an empty sky. That IS the joke.
+      // DECORATION: 冷場電線 — one lonely sagging telephone wire (CSS catenary) for
+      //   the crow to cross. NO sunburst, NO 集中線, NO gold. Cold quiet identity.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random — the flap uses a fixed repeat
+      //   count and precomputed positions only; seek-safe autoAlpha reveals.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power1.inOut" } });
+
+      // cold vignette 冷場抽暗: slow gentle cool darken-in (sets the chilly mood).
+      tl.fromTo(
+        "#ganga-chill",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 1.0, ease: "power1.out" },
+        0.0
+      );
+
+      // 冷場電線: the lonely wire fades in quietly first — the empty sky before the
+      //   crow. No scale-pop, no bounce.
+      tl.fromTo(
+        "#ganga-wire",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.8, ease: "power1.out" },
+        0.05
+      );
+
+      // ---- the caption: pale, faint, drained — fades up quietly and holds. It is
+      //   just THERE, unremarkable, in the cold air. autoAlpha reveal is seek-safe.
+      tl.fromTo(
+        "#ganga-text",
+        { autoAlpha: 0, y: 14 },
+        { autoAlpha: 0.96, y: 0, duration: 0.9, ease: "power2.out" },
+        0.15
+      );
+
+      // ---- CROW CORE: flap from off-screen RIGHT to off-screen LEFT across the
+      //   whole 1920 frame, dipping through a catenary (down then back up) so it
+      //   reads as gliding over the wire. Deterministic keyframed path, slow and
+      //   unhurried — the crow takes its time crossing the dead air.
+      tl.to(
+        "#ganga-crow",
+        {
+          keyframes: [
+            { x: 2180, y: 360, duration: 0 }, // start: off-screen right, wire height
+            { x: 1500, y: 336, duration: 0.5 }, // ease in over the frame, rising a touch
+            { x: 960, y: 372, duration: 0.5 }, // dip to lowest point mid-frame (the sag)
+            { x: 420, y: 330, duration: 0.5 }, // rise back up past the type
+            { x: -320, y: 300, duration: 0.62 }, // exit off-screen left, still climbing
+          ],
+          ease: "none",
+        },
+        0.35
+      );
+
+      // ---- WING FLAP: two wings beat around the body on a slow steady cadence
+      //   while the crow crosses. Fixed repeat count (deterministic), sine ease so
+      //   it looks like gliding flaps — never frantic. Far wing lags the near wing
+      //   slightly for a layered beat. Runs across the crossing window.
+      tl.to(
+        "#crow-wing-near",
+        {
+          rotation: -34,
+          transformOrigin: "130px 100px",
+          duration: 0.28,
+          yoyo: true,
+          repeat: 7,
+          ease: "sine.inOut",
+        },
+        0.35
+      );
+      tl.to(
+        "#crow-wing-far",
+        {
+          rotation: 30,
+          transformOrigin: "130px 96px",
+          duration: 0.28,
+          yoyo: true,
+          repeat: 7,
+          ease: "sine.inOut",
+        },
+        0.42
+      );
+
+      // a whisper of body-bob synced to the flap — the crow rises on each downbeat.
+      tl.to(
+        "#ganga-crow svg",
+        {
+          y: -10,
+          duration: 0.28,
+          yoyo: true,
+          repeat: 7,
+          ease: "sine.inOut",
+        },
+        0.35
+      );
+
+      // ---- as the crow sweeps past the caption (~mid-clip), the type drifts a hair
+      //   and dims for a beat — a cold「有人經過但沒人說話」flinch, then it settles.
+      tl.to("#ganga-text", { x: -12, duration: 0.5, ease: "sine.inOut" }, 1.15);
+      tl.to("#ganga-text", { x: 0, duration: 0.7, ease: "sine.inOut" }, 1.65);
+      tl.to(
+        "#ganga-text",
+        { filter: "brightness(0.82)", duration: 0.45, ease: "power1.inOut" },
+        1.15
+      );
+      tl.to(
+        "#ganga-text",
+        { filter: "brightness(1)", duration: 0.6, ease: "power1.inOut" },
+        1.7
+      );
+
+      // ---- the awkward「⋯」: three muted dots fade in one by one AFTER the crow has
+      //   swept past — the cold-場 sigh. Each just appears with a tiny seat, no
+      //   bounce. This is the silence the crow left behind.
+      const dotStart = 2.15;
+      const dotStep = 0.26;
+      gsap.utils.toArray("#ganga-dots .dot").forEach((el, i) => {
+        const at = dotStart + dotStep * i;
+        tl.fromTo(
+          el,
+          { autoAlpha: 0, y: -6, scale: 0.7 },
+          { autoAlpha: 1, y: 0, scale: 1, duration: 0.22, ease: "power2.out" },
+          at
+        );
+      });
+
+      // ---- final cold hold: nothing resolves. The wire, the faint caption, and the
+      //   「⋯」 just sit in the muted, now-empty sky. A whisper of a settle on the
+      //   whole line reads as a resigned "…anyway." Ends static.
+      tl.to("#ganga-line", { y: 4, duration: 0.7, ease: "sine.inOut" }, 2.3);
+
+      // ---------- register ----------
+      window.__timelines["ganga-02-crow"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-cyan: #00e0ff;
+        --c-cyan-deep: #06b6d4;
+        --c-white: #ffffff;
+        --c-ink: #071426;
+        --c-purple: #4a1f7a;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #wipe-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* KTV caption band sits low, like a karaoke subtitle strip */
+      #wipe-band {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 150px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* ---------- dark-purple ambient mood glow (KTV lounge light) ---------- */
+      #wipe-glow {
+        position: absolute;
+        left: 50%;
+        bottom: 190px;
+        width: 1600px;
+        height: 620px;
+        margin-left: -800px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse 50% 50% at 50% 50%,
+          rgba(74, 31, 122, 0.55) 0%,
+          rgba(30, 12, 60, 0.32) 42%,
+          rgba(0, 224, 255, 0.08) 66%,
+          rgba(0, 0, 0, 0) 78%
+        );
+        filter: blur(6px);
+      }
+
+      /* ---------- music equalizer bars behind the caption (律動) ---------- */
+      #wipe-eq {
+        position: absolute;
+        left: 50%;
+        bottom: 118px;
+        width: 1180px;
+        height: 150px;
+        margin-left: -590px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .eq-bar {
+        flex: 1 1 auto;
+        height: 26px;
+        border-radius: 6px 6px 0 0;
+        background: linear-gradient(
+          to top,
+          rgba(0, 224, 255, 0) 0%,
+          rgba(0, 224, 255, 0.42) 55%,
+          rgba(120, 245, 255, 0.85) 100%
+        );
+        transform-origin: bottom center;
+      }
+
+      /* ---------- the traveling wipe front bar (rides the sweep) ---------- */
+      #wipe-front {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        width: 26px;
+        height: 240px;
+        margin-top: -120px;
+        border-radius: 13px;
+        background: linear-gradient(
+          to bottom,
+          rgba(0, 224, 255, 0) 0%,
+          rgba(120, 245, 255, 0.95) 22%,
+          #ffffff 50%,
+          rgba(120, 245, 255, 0.95) 78%,
+          rgba(0, 224, 255, 0) 100%
+        );
+        box-shadow:
+          0 0 26px 8px rgba(0, 224, 255, 0.8),
+          0 0 60px 20px rgba(0, 224, 255, 0.35);
+        opacity: 0;
+      }
+
+      /* ---------- cyan underline that fills up as the wipe passes ---------- */
+      #wipe-underline {
+        position: absolute;
+        bottom: -34px;
+        left: 0;
+        height: 12px;
+        width: 100%;
+        border-radius: 6px;
+        transform: scaleX(0);
+        transform-origin: left center;
+        background: linear-gradient(
+          to right,
+          var(--c-cyan-deep),
+          var(--c-cyan) 60%,
+          #b6faff
+        );
+        box-shadow: 0 0 18px 2px rgba(0, 224, 255, 0.7);
+      }
+
+      /* ---------- main text: per-char dual layer (white base + cyan wipe) ---------- */
+      #wipe-text {
+        position: relative;
+        font-weight: 900;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 176px;
+        letter-spacing: 4px;
+      }
+      .wchar {
+        position: relative;
+        display: inline-block;
+        will-change: transform;
+      }
+      /* base white glyph with strong dark stroke — KTV readable */
+      .wchar .layer {
+        display: block;
+        -webkit-text-stroke: 11px var(--c-ink);
+        paint-order: stroke fill;
+        text-shadow: 0 8px 22px rgba(6, 10, 24, 0.55);
+      }
+      .wchar .layer.base {
+        color: var(--c-white);
+      }
+      /* cyan glyph stacked exactly on top, revealed left->right via clip-path */
+      .wchar .layer.fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        color: var(--c-cyan);
+        -webkit-text-stroke-color: #032b3a;
+        text-shadow:
+          0 0 18px rgba(0, 224, 255, 0.85),
+          0 0 42px rgba(0, 224, 255, 0.5);
+        /* start fully clipped away (revealed by GSAP clip-path 100% -> 0%) */
+        clip-path: inset(0 100% 0 0);
+      }
+      /* keep whitespace chars from collapsing */
+      .wchar.space {
+        width: 0.42em;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ktv-01-wipe"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene KTV 掃色 caption · transparent background (no backdrop clip) -->
+      <div
+        id="wipe"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="wipe-wrap">
+          <div
+            id="wipe-glow"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="wipe-eq"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="wipe-band">
+            <div id="wipe-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            <div id="wipe-underline"></div>
+            <div id="wipe-front"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ktv-01-wipe — KTV 唱歌字幕「掃色」 (3s @30fps)
+      // 白字由左到右逐字掃成亮青色 (clip-path 雙層), 掃到的字微跳.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // ---------- build per-character dual layers from the literal caption text ----------
+      const textEl = document.getElementById("wipe-text");
+      const raw = (textEl.textContent || "").trim();
+      textEl.textContent = "";
+      const chars = [];
+      for (let i = 0; i < raw.length; i++) {
+        const ch = raw[i];
+        const span = document.createElement("span");
+        span.className = "wchar";
+        if (ch === " " || ch === "　") {
+          span.classList.add("space");
+          textEl.appendChild(span);
+          continue;
+        }
+        const base = document.createElement("span");
+        base.className = "layer base";
+        base.textContent = ch;
+        const fill = document.createElement("span");
+        fill.className = "layer fill";
+        fill.textContent = ch;
+        span.appendChild(base);
+        span.appendChild(fill);
+        textEl.appendChild(span);
+        chars.push({ span: span, fill: fill });
+      }
+
+      // ---------- deterministic equalizer bars (seeded, no Math.random) ----------
+      const eq = document.getElementById("wipe-eq");
+      const EQ_N = 48;
+      const eqBars = [];
+      // fixed pseudo-random-looking heights via a smooth deterministic function
+      for (let i = 0; i < EQ_N; i++) {
+        const bar = document.createElement("div");
+        bar.className = "eq-bar";
+        eq.appendChild(bar);
+        const s = Math.sin(i * 0.9) * 0.5 + Math.sin(i * 2.3 + 1.1) * 0.3;
+        eqBars.push({ el: bar, amp: 0.45 + Math.abs(s) * 0.55 });
+      }
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // caption band eases up into place first (seek-safe autoAlpha reveal)
+      tl.fromTo(
+        "#wipe-band",
+        { autoAlpha: 0, y: 40 },
+        { autoAlpha: 1, y: 0, duration: 0.35, ease: "power3.out" },
+        0
+      );
+
+      // dark-purple mood glow breathes in
+      tl.fromTo(
+        "#wipe-glow",
+        { autoAlpha: 0, scale: 0.86 },
+        { autoAlpha: 1, scale: 1, duration: 0.6, ease: "sine.out" },
+        0
+      );
+
+      // equalizer bars pulse throughout (music 律動) — deterministic yoyo
+      eqBars.forEach(function (b, i) {
+        const h = 26 + b.amp * 118;
+        tl.to(
+          b.el,
+          {
+            height: h,
+            duration: 0.34 + (i % 5) * 0.02,
+            yoyo: true,
+            repeat: 5,
+            ease: "sine.inOut",
+          },
+          0.15 + (i % 8) * 0.015
+        );
+      });
+
+      // ---------- THE WIPE: left -> right per-character color sweep ----------
+      // Each char's cyan layer reveals via clip-path inset(right) 100% -> 0%,
+      // and the char micro-jumps up the instant the wipe front hits it.
+      const WIPE_START = 0.45;
+      const PER_CHAR = 0.5 / Math.max(chars.length, 1);
+      const step = Math.min(PER_CHAR, 0.085);
+
+      chars.forEach(function (c, i) {
+        const at = WIPE_START + i * step;
+        // cyan fills in from the left edge of the glyph
+        tl.fromTo(
+          c.fill,
+          { clipPath: "inset(0 100% 0 0)" },
+          { clipPath: "inset(0 0% 0 0)", duration: step * 1.6, ease: "power1.inOut" },
+          at
+        );
+        // micro-jump on the swept char (up then settle)
+        tl.to(
+          c.span,
+          {
+            keyframes: [
+              { y: -26, scale: 1.08, duration: 0.09, ease: "power2.out" },
+              { y: 0, scale: 1, duration: 0.16, ease: "power2.in" },
+            ],
+          },
+          at
+        );
+        // tiny cyan flash on the jumping char to sell the "sweep hit"
+        tl.fromTo(
+          c.fill,
+          { filter: "brightness(2.1)" },
+          { filter: "brightness(1)", duration: 0.22, ease: "power1.out" },
+          at
+        );
+      });
+
+      const sweepDur = Math.max(chars.length - 1, 0) * step;
+      const sweepEnd = WIPE_START + sweepDur + step * 1.6;
+
+      // traveling glow bar rides across with the wipe front
+      tl.set("#wipe-front", { opacity: 1, left: "-30px" }, WIPE_START);
+      tl.to(
+        "#wipe-front",
+        { left: "calc(100% + 30px)", duration: sweepDur + step * 1.6, ease: "power1.inOut" },
+        WIPE_START
+      );
+      tl.to("#wipe-front", { opacity: 0, duration: 0.2, ease: "power1.out" }, sweepEnd - 0.05);
+
+      // cyan underline fills up in lockstep with the sweep
+      tl.fromTo(
+        "#wipe-underline",
+        { scaleX: 0 },
+        { scaleX: 1, duration: sweepDur + step * 1.6, ease: "power1.inOut" },
+        WIPE_START
+      );
+
+      // settle: whole caption gives one satisfied bounce after fully colored, ends at rest
+      tl.fromTo(
+        "#wipe-text",
+        { scale: 1 },
+        { scale: 1.03, duration: 0.18, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        sweepEnd + 0.02
+      );
+      // gentle underline glow pulse to close (ends at base state)
+      tl.to(
+        "#wipe-underline",
+        { filter: "brightness(1.6)", duration: 0.3, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        sweepEnd + 0.05
+      );
+
+      // ---------- register ----------
+      window.__timelines["ktv-01-wipe"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

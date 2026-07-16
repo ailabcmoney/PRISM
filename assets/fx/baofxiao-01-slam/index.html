@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-yellow: #ffd400;
+        --c-red: #ff3b30;
+        --c-white: #ffffff;
+        --c-ink: #111111;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #slam-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #slam-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- 集中線 rays (yellow burst, transparent gaps) ---------- */
+      #slam-rays {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1700px;
+        height: 1700px;
+        margin: -850px 0 0 -850px;
+        border-radius: 50%;
+        background: repeating-conic-gradient(
+          from 0deg,
+          rgba(255, 212, 0, 0.9) 0deg 4.5deg,
+          rgba(255, 212, 0, 0) 4.5deg 13deg
+        );
+        -webkit-mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 1) 16%,
+          rgba(0, 0, 0, 0) 70%
+        );
+        mask-image: radial-gradient(
+          circle closest-side,
+          rgba(0, 0, 0, 1) 16%,
+          rgba(0, 0, 0, 0) 70%
+        );
+      }
+
+      /* ---------- impact shockwave ring (expands on landing) ---------- */
+      #slam-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 560px;
+        height: 560px;
+        margin: -280px 0 0 -280px;
+        border-radius: 50%;
+        border: 22px solid var(--c-white);
+        box-shadow:
+          0 0 0 10px rgba(255, 212, 0, 0.9),
+          0 0 40px 6px rgba(255, 59, 48, 0.55);
+      }
+
+      /* ---------- dust puff arc under the text (impact debris) ---------- */
+      #slam-dust {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 900px;
+        height: 900px;
+        margin: -450px 0 0 -450px;
+        pointer-events: none;
+      }
+      #slam-dust .puff {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 42px;
+        height: 42px;
+        margin: -21px 0 0 -21px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(255, 255, 255, 0.95) 0%,
+          rgba(255, 212, 0, 0.6) 55%,
+          rgba(255, 212, 0, 0) 75%
+        );
+      }
+
+      /* ---------- star specks flung outward on impact ---------- */
+      #slam-stars {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1000px;
+        height: 1000px;
+        margin: -500px 0 0 -500px;
+        pointer-events: none;
+      }
+      #slam-stars .spark {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 26px;
+        height: 26px;
+        margin: -13px 0 0 -13px;
+        background: var(--c-red);
+        /* 4-point sparkle drawn in pure CSS (no emoji) */
+        clip-path: polygon(
+          50% 0%,
+          61% 39%,
+          100% 50%,
+          61% 61%,
+          50% 100%,
+          39% 61%,
+          0% 50%,
+          39% 39%
+        );
+      }
+
+      /* ---------- main text: 黃字黑描邊紅陰影, -4° tilt ---------- */
+      #slam-tilt {
+        transform: rotate(-4deg);
+        position: relative;
+        z-index: 5;
+      }
+      #slam-text {
+        font-weight: 900;
+        -webkit-text-stroke: 12px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-yellow);
+        text-shadow:
+          20px 0 0 var(--c-red),
+          -20px 0 0 var(--c-red),
+          0 20px 0 var(--c-red),
+          0 -20px 0 var(--c-red),
+          14px 14px 0 var(--c-red),
+          -14px 14px 0 var(--c-red),
+          14px -14px 0 var(--c-red),
+          -14px -14px 0 var(--c-red),
+          24px 28px 0 rgba(0, 0, 0, 0.45);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="baofxiao-01-slam"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 大字報 · transparent background (no backdrop clip) -->
+      <div
+        id="slam"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="slam-wrap">
+          <div
+            id="slam-rays"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="slam-ring"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="slam-dust"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="slam-stars"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="slam-content">
+            <div id="slam-tilt">
+              <div id="slam-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // baofxiao-01-slam — 砸落 (SLAM DOWN) 台式綜藝大字報 (3s @30fps)
+      // Whole text group 3.2x -> 1 slams DOWN into frame with back.out(2)
+      // overshoot; on the landing beat: full-frame shake + yellow 集中線
+      // burst + expanding shockwave ring + dust puffs + star sparks.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: NO Date.now / Math.random (seeded arrays only).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      const LAND = 0.44; // the exact landing beat everything syncs to
+
+      // ---------- deterministic seeded layouts (no Math.random) ----------
+      // 10 dust puffs fanned across the bottom arc under the impact point.
+      const dustLayer = document.getElementById("slam-dust");
+      const PUFFS = [
+        { a: 200, d: 300, s: 1.5 },
+        { a: 220, d: 360, s: 2.1 },
+        { a: 245, d: 330, s: 1.7 },
+        { a: 268, d: 390, s: 2.4 },
+        { a: 285, d: 300, s: 1.4 },
+        { a: 255, d: 420, s: 2.0 },
+        { a: 300, d: 350, s: 1.9 },
+        { a: 315, d: 320, s: 1.5 },
+        { a: 335, d: 300, s: 1.3 },
+        { a: 210, d: 340, s: 1.8 },
+      ];
+      const puffEls = PUFFS.map((p) => {
+        const el = document.createElement("div");
+        el.className = "puff";
+        dustLayer.appendChild(el);
+        const rad = (p.a * Math.PI) / 180;
+        el._x = Math.cos(rad) * p.d;
+        el._y = Math.sin(rad) * p.d;
+        el._s = p.s;
+        return el;
+      });
+
+      // 12 star sparks flung radially outward on impact.
+      const starLayer = document.getElementById("slam-stars");
+      const SPARKS = [
+        { a: 12, d: 470 },
+        { a: 47, d: 420 },
+        { a: 78, d: 500 },
+        { a: 112, d: 440 },
+        { a: 143, d: 490 },
+        { a: 168, d: 430 },
+        { a: 205, d: 480 },
+        { a: 232, d: 450 },
+        { a: 268, d: 500 },
+        { a: 300, d: 440 },
+        { a: 330, d: 470 },
+        { a: 355, d: 430 },
+      ];
+      const sparkEls = SPARKS.map((p) => {
+        const el = document.createElement("div");
+        el.className = "spark";
+        starLayer.appendChild(el);
+        const rad = (p.a * Math.PI) / 180;
+        el._x = Math.cos(rad) * p.d;
+        el._y = Math.sin(rad) * p.d;
+        return el;
+      });
+
+      // ---------- initial hidden states (seek-safe via autoAlpha) ----------
+      gsap.set("#slam-rays", { autoAlpha: 0, scale: 0.3, rotation: 0 });
+      gsap.set("#slam-ring", { autoAlpha: 0, scale: 0.2 });
+      gsap.set(puffEls, { autoAlpha: 0, x: 0, y: 0, scale: 0.2 });
+      gsap.set(sparkEls, { autoAlpha: 0, x: 0, y: 0, scale: 0.2, rotation: 0 });
+
+      // ============================================================
+      // 1) THE SLAM — whole group drops from above, 3.2x -> 1, overshoot
+      // ============================================================
+      // vertical drop-in (comes from above the frame while huge)
+      tl.fromTo(
+        "#slam-tilt",
+        { y: -520 },
+        { y: 0, duration: 0.32, ease: "back.out(2)" },
+        0.12
+      );
+      // scale slam with overshoot (back.out(2)) landing on the beat
+      tl.fromTo(
+        "#slam-text",
+        { autoAlpha: 0, scale: 3.2 },
+        { autoAlpha: 1, scale: 1, duration: 0.32, ease: "back.out(2)" },
+        0.12
+      );
+      // tiny post-land squash & settle (weighty landing recoil)
+      tl.to("#slam-text", { scaleY: 0.9, scaleX: 1.06, duration: 0.06, ease: "power2.in" }, LAND);
+      tl.to("#slam-text", { scaleY: 1, scaleX: 1, duration: 0.34, ease: "elastic.out(1, 0.45)" }, LAND + 0.06);
+
+      // landing brightness pop on the text body (impact flash)
+      tl.fromTo(
+        "#slam-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.8)", duration: 0.05, ease: "none" },
+        LAND
+      );
+      tl.to("#slam-text", { filter: "brightness(1)", duration: 0.24, ease: "power1.out" }, LAND + 0.05);
+
+      // ============================================================
+      // 2) FULL-FRAME SHAKE on landing
+      // ============================================================
+      tl.to(
+        "#slam-wrap",
+        {
+          keyframes: [
+            { x: -26, y: 14, duration: 0.045 },
+            { x: 22, y: -11, duration: 0.045 },
+            { x: -17, y: 8, duration: 0.045 },
+            { x: 12, y: -6, duration: 0.045 },
+            { x: -7, y: 3, duration: 0.045 },
+            { x: 3, y: -1, duration: 0.045 },
+            { x: 0, y: 0, duration: 0.045 },
+          ],
+          ease: "none",
+        },
+        LAND
+      );
+
+      // ============================================================
+      // 3) YELLOW 集中線 BURST + slow spin
+      // ============================================================
+      tl.fromTo(
+        "#slam-rays",
+        { autoAlpha: 0, scale: 0.3, rotation: 0 },
+        { autoAlpha: 0.95, scale: 1, duration: 0.28, ease: "back.out(1.7)" },
+        LAND
+      );
+      tl.to("#slam-rays", { rotation: 10, duration: 2.2, ease: "none" }, LAND + 0.3);
+
+      // ============================================================
+      // 4) IMPACT SHOCKWAVE RING — punches out then fades
+      // ============================================================
+      tl.fromTo(
+        "#slam-ring",
+        { autoAlpha: 0.9, scale: 0.2 },
+        { autoAlpha: 0, scale: 2.4, duration: 0.5, ease: "power2.out" },
+        LAND
+      );
+
+      // ============================================================
+      // 5) DUST PUFFS bloom outward along the ground arc
+      // ============================================================
+      puffEls.forEach((el, i) => {
+        tl.fromTo(
+          el,
+          { autoAlpha: 0.9, x: 0, y: 0, scale: 0.2 },
+          {
+            autoAlpha: 0,
+            x: el._x,
+            y: el._y,
+            scale: el._s,
+            duration: 0.55,
+            ease: "power2.out",
+          },
+          LAND + (i % 4) * 0.012
+        );
+      });
+
+      // ============================================================
+      // 6) STAR SPARKS flung radially outward, spinning
+      // ============================================================
+      sparkEls.forEach((el, i) => {
+        tl.fromTo(
+          el,
+          { autoAlpha: 1, x: 0, y: 0, scale: 0.2, rotation: 0 },
+          {
+            autoAlpha: 0,
+            x: el._x,
+            y: el._y,
+            scale: 1,
+            rotation: 180,
+            duration: 0.6,
+            ease: "power3.out",
+          },
+          LAND + (i % 3) * 0.01
+        );
+      });
+
+      // ============================================================
+      // 7) FREEZE + breathing scale pulse (ends back at scale 1)
+      // ============================================================
+      tl.to(
+        "#slam-text",
+        { scale: 1.03, duration: 0.42, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        1.25
+      );
+
+      // ---------- register ----------
+      window.__timelines["baofxiao-01-slam"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

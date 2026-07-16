@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* chaofeng (嘲諷吐槽) family — red-pen 批改感 / 找碴 palette */
+        --c-red: #e11d1d;        /* 紅筆 */
+        --c-red-deep: #a80f0f;   /* 深紅陰影 */
+        --c-ink: #1a1a1a;        /* 墨黑字 */
+        --c-paper: #fff8e6;      /* 便利貼紙感 */
+        --c-white: #ffffff;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #mag-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #mag-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- faint red-pen ruled inspection lines (NOT a sunburst) ---------- */
+      #mag-rules {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1500px;
+        height: 620px;
+        margin: -310px 0 0 -750px;
+        background: repeating-linear-gradient(
+          0deg,
+          rgba(225, 29, 29, 0) 0px,
+          rgba(225, 29, 29, 0) 116px,
+          rgba(225, 29, 29, 0.16) 116px,
+          rgba(225, 29, 29, 0.16) 119px
+        );
+        -webkit-mask-image: linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 20%,
+          rgba(0, 0, 0, 1) 80%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        mask-image: linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 1) 20%,
+          rgba(0, 0, 0, 1) 80%,
+          rgba(0, 0, 0, 0) 100%
+        );
+      }
+
+      /* ---------- main text: ink 字 + 紅筆 offset shadow, slight tilt ---------- */
+      #mag-tilt {
+        transform: rotate(-2.5deg);
+        position: relative;
+        z-index: 5;
+      }
+      .mag-caption {
+        font-weight: 900;
+        -webkit-text-stroke: 10px var(--c-white);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-ink);
+        text-shadow:
+          6px 6px 0 var(--c-red),
+          9px 9px 0 var(--c-red-deep),
+          0 0 2px rgba(0, 0, 0, 0.25);
+      }
+
+      /* base caption sits under the lens */
+      #mag-text {
+        position: relative;
+      }
+
+      /* ---------- magnifier: a lens that zooms a local copy of the text ---------- */
+      /* lens is positioned by GSAP (left/top) over the caption; the inner
+         #mag-zoom-text is an identical caption scaled up and re-offset so the
+         portion under the lens appears enlarged. */
+      #mag-lens {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 380px;
+        height: 380px;
+        margin: -190px 0 0 -190px; /* center on (left,top) */
+        border-radius: 50%;
+        overflow: hidden;
+        z-index: 9;
+        /* glass ring + subtle glass tint (paper-warm), transparent center fill */
+        background: radial-gradient(
+          circle at 38% 32%,
+          rgba(255, 255, 255, 0.22) 0%,
+          rgba(255, 248, 230, 0.1) 42%,
+          rgba(255, 248, 230, 0) 70%
+        );
+        box-shadow:
+          0 0 0 14px var(--c-red),
+          0 0 0 20px var(--c-red-deep),
+          0 18px 40px rgba(0, 0, 0, 0.35),
+          inset 0 0 60px rgba(0, 0, 0, 0.12);
+      }
+      /* glass glare streak */
+      #mag-lens::after {
+        content: "";
+        position: absolute;
+        left: 16%;
+        top: 12%;
+        width: 46%;
+        height: 30%;
+        border-radius: 50%;
+        background: linear-gradient(
+          130deg,
+          rgba(255, 255, 255, 0.7) 0%,
+          rgba(255, 255, 255, 0) 60%
+        );
+        z-index: 3;
+        pointer-events: none;
+      }
+      /* the enlarged text layer, clipped by the round lens.
+         #mag-zoom-wrap is centered on the lens center; #mag-zoom-text is an
+         identical caption whose own center coincides with the lens center at
+         rest. GSAP scales it by ZOOM and translates by -ZOOM*(lensCenter -
+         captionCenter) so the caption region under the lens appears enlarged
+         and aligned with the real caption underneath. */
+      #mag-zoom-wrap {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 0;
+        height: 0;
+        overflow: visible;
+      }
+      #mag-zoom-text {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 50% 50%;
+        will-change: transform;
+      }
+
+      /* handle of the magnifier, angled off the lens toward lower-right */
+      #mag-handle {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 8;
+        width: 150px;
+        height: 40px;
+        margin: 118px 0 0 118px;
+        transform: rotate(45deg);
+        transform-origin: 0 50%;
+        border-radius: 20px;
+        background: linear-gradient(180deg, var(--c-red) 0%, var(--c-red-deep) 100%);
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+      }
+
+      /* ---------- 找碴 red-pen circle scribble (SVG) around the caught spot ---------- */
+      #mag-mark {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 520px;
+        height: 380px;
+        margin: -190px 0 0 -260px;
+        z-index: 12;
+        pointer-events: none;
+      }
+      #mag-mark svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .mark-scribble {
+        fill: none;
+        stroke: var(--c-red);
+        stroke-width: 12;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .mark-arrow {
+        fill: none;
+        stroke: var(--c-red);
+        stroke-width: 13;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* 便利貼-style 找碴 verdict tag */
+      #mag-tag {
+        position: absolute;
+        z-index: 13;
+        left: 50%;
+        top: 50%;
+        margin-left: 300px;
+        margin-top: -300px;
+        transform: rotate(6deg);
+        padding: 14px 30px;
+        background: var(--c-paper);
+        color: var(--c-red-deep);
+        font-weight: 900;
+        font-size: 62px;
+        -webkit-text-stroke: 0;
+        border: 6px solid var(--c-red);
+        border-radius: 8px;
+        box-shadow: 8px 10px 0 rgba(168, 15, 15, 0.35);
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="chaofeng-07-magnify"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 放大鏡找碴 · transparent background (no backdrop clip) -->
+      <div
+        id="mag"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="mag-wrap">
+          <div
+            id="mag-rules"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div id="mag-content">
+            <div id="mag-tilt">
+              <div id="mag-text" class="mag-caption" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+
+          <!-- red-pen 找碴 scribble + arrow (positioned by GSAP over caught spot) -->
+          <div id="mag-mark" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">
+            <svg viewBox="0 0 520 380" preserveAspectRatio="none">
+              <path
+                id="mark-path"
+                class="mark-scribble"
+                d="M 262 92
+                   C 150 78, 96 150, 116 214
+                   C 138 286, 250 306, 336 288
+                   C 420 270, 452 196, 420 138
+                   C 392 88, 316 70, 236 84"
+              />
+              <path
+                id="arrow-path"
+                class="mark-arrow"
+                d="M 486 6 L 372 128 M 372 128 L 372 78 M 372 128 L 424 122"
+              />
+            </svg>
+          </div>
+
+          <!-- 便利貼 verdict tag -->
+          <div id="mag-tag">這裡有問題？</div>
+
+          <!-- magnifier lens with zoomed duplicate text -->
+          <div id="mag-handle"></div>
+          <div id="mag-lens" data-layout-allow-overflow="true" data-layout-allow-occlusion="true">
+            <div id="mag-zoom-wrap">
+              <div id="mag-zoom-text" class="mag-caption">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // chaofeng-07-magnify — 放大鏡找碴 (3s @30fps)
+      // Motion: a red-pen magnifier glides over the caption, its lens
+      //   enlarging a LOCAL region of the text (找碴 / fault-finding),
+      //   then a red circle-scribble + arrow catch the "suspicious" spot.
+      // Family: 嘲諷吐槽 — red-pen 批改感, 便利貼 verdict tag, ruled lines.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (precomputed values only).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // Geometry of the lens sweep, expressed relative to viewport center.
+      // The lens visits three "inspection stops" left -> mid -> right along
+      // the caption. At each stop the zoomed text layer is re-offset so the
+      // enlarged region under the lens tracks the real caption underneath.
+      const CX = 960; // viewport center x = caption center x
+      const CY = 540; // viewport center y = caption center y
+      const ZOOM = 1.9; // lens magnification factor
+
+      // Inspection stops as (x,y) lens-center positions (absolute page coords).
+      // Precomputed, deterministic — a left/right sweep that dips down at mid.
+      const STOPS = [
+        { x: CX - 300, y: CY - 20 },
+        { x: CX - 20, y: CY + 26 },
+        { x: CX + 300, y: CY - 12 },
+      ];
+
+      // #mag-zoom-text (duplicate caption) is centered on the lens center and
+      // scaled by ZOOM. To show the SAME page region physically under the lens,
+      // translate it by -ZOOM*(lensCenter - captionCenter) so the enlarged
+      // content lines up with the real caption underneath.
+      function lensState(i) {
+        const s = STOPS[i];
+        return {
+          lx: s.x,
+          ly: s.y,
+          zx: -ZOOM * (s.x - CX),
+          zy: -ZOOM * (s.y - CY),
+        };
+      }
+
+      const A = lensState(0);
+      const B = lensState(1);
+      const C = lensState(2);
+
+      // center + magnify the duplicate caption inside the lens
+      gsap.set("#mag-zoom-text", { xPercent: -50, yPercent: -50, scale: ZOOM });
+
+      // ---------- 0.00–0.30 : caption reveal (ink slap-in, small overshoot) ----------
+      tl.fromTo(
+        "#mag-text",
+        { autoAlpha: 0, scale: 1.35, y: -18 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.3, ease: "back.out(1.8)" },
+        0.0
+      );
+      // faint ruled inspection lines fade in behind
+      tl.fromTo(
+        "#mag-rules",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.4, ease: "power1.out" },
+        0.05
+      );
+
+      // ---------- 0.30 : magnifier drops in at first stop ----------
+      // set lens + zoom layer to stop A before revealing
+      tl.set("#mag-lens", { left: A.lx, top: A.ly });
+      tl.set("#mag-handle", { left: A.lx, top: A.ly });
+      tl.set("#mag-zoom-text", { x: A.zx, y: A.zy });
+      tl.fromTo(
+        ["#mag-lens", "#mag-handle"],
+        { autoAlpha: 0, scale: 1.6 },
+        { autoAlpha: 1, scale: 1, duration: 0.26, ease: "back.out(2)" },
+        0.3
+      );
+      // tiny settle wobble on the glass as it lands
+      tl.to(
+        ["#mag-lens", "#mag-handle"],
+        {
+          keyframes: [
+            { rotation: -4, duration: 0.06 },
+            { rotation: 3, duration: 0.06 },
+            { rotation: 0, duration: 0.06 },
+          ],
+          ease: "none",
+        },
+        0.56
+      );
+
+      // ---------- 0.85–1.35 : glide to mid stop (B), zoom layer retargets ----------
+      tl.to(
+        ["#mag-lens", "#mag-handle"],
+        { left: B.lx, top: B.ly, duration: 0.5, ease: "power2.inOut" },
+        0.85
+      );
+      tl.to(
+        "#mag-zoom-text",
+        { x: B.zx, y: B.zy, duration: 0.5, ease: "power2.inOut" },
+        0.85
+      );
+
+      // ---------- 1.5–2.0 : glide to right stop (C) — the "caught" spot ----------
+      tl.to(
+        ["#mag-lens", "#mag-handle"],
+        { left: C.lx, top: C.ly, duration: 0.5, ease: "power2.inOut" },
+        1.5
+      );
+      tl.to(
+        "#mag-zoom-text",
+        { x: C.zx, y: C.zy, duration: 0.5, ease: "power2.inOut" },
+        1.5
+      );
+      // emphasis: lens does a quick extra magnify pump at the caught spot
+      tl.to(
+        "#mag-zoom-text",
+        { scale: ZOOM * 1.14, duration: 0.18, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        2.0
+      );
+
+      // ---------- 2.05 : red-pen 找碴 scribble draws around caught spot ----------
+      // place mark over stop C
+      tl.set("#mag-mark", { left: C.lx, top: C.ly });
+      // prepare stroke-dash draw-on for scribble + arrow
+      const scribble = document.getElementById("mark-path");
+      const arrow = document.getElementById("arrow-path");
+      const sLen = scribble.getTotalLength();
+      const aLen = arrow.getTotalLength();
+      gsap.set(scribble, { strokeDasharray: sLen, strokeDashoffset: sLen, autoAlpha: 1 });
+      gsap.set(arrow, { strokeDasharray: aLen, strokeDashoffset: aLen, autoAlpha: 1 });
+      tl.fromTo(
+        "#mag-mark",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.05 },
+        2.05
+      );
+      tl.to(scribble, { strokeDashoffset: 0, duration: 0.4, ease: "power2.inOut" }, 2.08);
+      tl.to(arrow, { strokeDashoffset: 0, duration: 0.22, ease: "power2.out" }, 2.4);
+
+      // ---------- 2.35 : 便利貼 verdict tag snaps in with a shake ----------
+      tl.fromTo(
+        "#mag-tag",
+        { autoAlpha: 0, scale: 0.4, rotation: -18 },
+        { autoAlpha: 1, scale: 1, rotation: 6, duration: 0.28, ease: "back.out(2.4)" },
+        2.35
+      );
+      tl.to(
+        "#mag-tag",
+        {
+          keyframes: [
+            { rotation: 2, duration: 0.06 },
+            { rotation: 10, duration: 0.06 },
+            { rotation: 6, duration: 0.06 },
+          ],
+          ease: "none",
+        },
+        2.63
+      );
+
+      // ---------- 2.6 : whole-frame 找碴 jitter for the punchline ----------
+      tl.to(
+        "#mag-wrap",
+        {
+          keyframes: [
+            { x: -8, y: 4, duration: 0.05 },
+            { x: 7, y: -3, duration: 0.05 },
+            { x: -4, y: 2, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        2.6
+      );
+
+      // ---------- register ----------
+      window.__timelines["chaofeng-07-magnify"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

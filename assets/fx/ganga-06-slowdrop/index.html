@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* ganga family: muted gray-blue, cold, quiet, low-saturation, 留白.
+           slowdrop: the caption descends VERY slowly under a heavy, tired
+           gravity, eases into place, then gives one last listless sink —
+           all the air let out of the joke. No pop, no burst, no colour. */
+        --c-slate: #8a97a6;
+        --c-slate-deep: #59646f;
+        --c-ink: #2b3138;
+        --c-fog: #d4dae1;
+        --c-mist: #aeb8c2;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #sd-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #sd-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ============================================================
+         DECORATION — "slow gray drizzle" + a settling floor motif.
+         Faint gray-blue streaks fall slowly straight down under the same
+         tired gravity as the caption and fade out near the baseline. A soft
+         dust-shadow spreads under the text where it lands, and a thin cold
+         rule is the surface it comes to rest upon.
+         NOT a sunburst — this is a quiet, downward, deflated motif that
+         literally embodies the drop.
+         ============================================================ */
+      #sd-drizzle {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        width: 1180px;
+        height: 1080px;
+        margin-left: -590px;
+        pointer-events: none;
+      }
+      .sd-drop {
+        position: absolute;
+        top: 0;
+        width: 6px;
+        height: 46px;
+        border-radius: 3px;
+        will-change: transform, opacity;
+        /* a thin cold streak, brighter head fading to a tail */
+        background: linear-gradient(
+          to bottom,
+          rgba(174, 184, 194, 0) 0%,
+          rgba(174, 184, 194, 0.5) 55%,
+          rgba(212, 218, 225, 0.75) 100%
+        );
+      }
+      /* hand-placed, deterministic columns across the width, varied sizes */
+      .sd-p1  { left: 60px;   width: 5px;  height: 38px; }
+      .sd-p2  { left: 168px;  width: 7px;  height: 54px; }
+      .sd-p3  { left: 262px;  width: 4px;  height: 30px; }
+      .sd-p4  { left: 372px;  width: 6px;  height: 46px; }
+      .sd-p5  { left: 470px;  width: 5px;  height: 40px; }
+      .sd-p6  { left: 590px;  width: 7px;  height: 58px; }
+      .sd-p7  { left: 700px;  width: 4px;  height: 32px; }
+      .sd-p8  { left: 806px;  width: 6px;  height: 48px; }
+      .sd-p9  { left: 918px;  width: 5px;  height: 42px; }
+      .sd-p10 { left: 1010px; width: 7px;  height: 56px; }
+      .sd-p11 { left: 1108px; width: 4px;  height: 34px; }
+      .sd-p12 { left: 128px;  width: 5px;  height: 44px; }
+
+      /* soft settling dust-shadow that spreads under the landed caption */
+      #sd-shadow {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 900px;
+        height: 150px;
+        margin: 150px 0 0 -450px;
+        border-radius: 50%;
+        transform-origin: 50% 50%;
+        background: radial-gradient(
+          ellipse 50% 50% at 50% 50%,
+          rgba(43, 49, 56, 0.34) 0%,
+          rgba(43, 49, 56, 0.14) 42%,
+          rgba(43, 49, 56, 0) 72%
+        );
+        filter: blur(2px);
+      }
+
+      /* a thin cold under-rule the caption comes to rest upon */
+      #sd-rule {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 560px;
+        height: 6px;
+        margin: 132px 0 0 -280px;
+        border-radius: 3px;
+        transform-origin: 50% 50%;
+        background: linear-gradient(
+          to right,
+          rgba(89, 100, 111, 0) 0%,
+          var(--c-slate) 30%,
+          var(--c-fog) 50%,
+          var(--c-slate) 70%,
+          rgba(89, 100, 111, 0) 100%
+        );
+      }
+
+      /* ---------- main text: cold gray-fog, heavy stroke, quiet ---------- */
+      /* Slight -2deg tilt so the resting pose looks a touch slumped, not crisp. */
+      #sd-tilt {
+        position: relative;
+        z-index: 5;
+        transform: rotate(-2deg);
+        will-change: transform;
+      }
+      #sd-text {
+        font-weight: 900;
+        -webkit-text-stroke: 11px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 186px;
+        letter-spacing: 2px;
+        text-align: center;
+        color: var(--c-fog);
+        text-shadow:
+          7px 9px 0 rgba(43, 49, 56, 0.5),
+          0 0 40px rgba(89, 100, 111, 0.22);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ganga-06-slowdrop"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 尷尬冷場·慢速下墜 · transparent background (no backdrop clip) -->
+      <div
+        id="sd"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="sd-wrap">
+          <!-- decoration: slow gray drizzle -->
+          <div
+            id="sd-drizzle"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <div class="sd-drop sd-p1"></div>
+            <div class="sd-drop sd-p2"></div>
+            <div class="sd-drop sd-p3"></div>
+            <div class="sd-drop sd-p4"></div>
+            <div class="sd-drop sd-p5"></div>
+            <div class="sd-drop sd-p6"></div>
+            <div class="sd-drop sd-p7"></div>
+            <div class="sd-drop sd-p8"></div>
+            <div class="sd-drop sd-p9"></div>
+            <div class="sd-drop sd-p10"></div>
+            <div class="sd-drop sd-p11"></div>
+            <div class="sd-drop sd-p12"></div>
+          </div>
+
+          <!-- decoration: settling dust-shadow + resting rule -->
+          <div id="sd-shadow" data-layout-allow-overflow="true"></div>
+          <div id="sd-rule" data-layout-allow-overflow="true"></div>
+
+          <div id="sd-content">
+            <div id="sd-tilt">
+              <div id="sd-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ganga-06-slowdrop — 尷尬冷場·慢速下墜 (3s @30fps)
+      // Choreography (slowdrop):
+      //   1) The caption enters from ABOVE and descends VERY slowly under a
+      //      heavy, tired gravity (power2.in — accelerates like a real fall),
+      //      easing to its resting position.
+      //   2) On landing it gives one last listless sink + micro-squash — all
+      //      the air let out. No pop, no burst.
+      //   3) A cold settle: a barely-there tired breath, then still.
+      // Decoration: slow gray drizzle falling straight down in lockstep, a
+      // dust-shadow that spreads on impact, and a rule it rests upon.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded arrays only).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      var drops = gsap.utils.toArray("#sd-drizzle .sd-drop");
+
+      // deterministic per-drop timing/travel (seed-free arrays) — each streak
+      // falls the full frame height at its own slow pace and stagger.
+      var dropStart = [0.0, 0.22, 0.08, 0.4, 0.15, 0.32, 0.05, 0.48, 0.18, 0.36, 0.1, 0.28];
+      var dropDur   = [2.1, 2.4, 1.9, 2.6, 2.0, 2.3, 1.8, 2.5, 2.15, 2.35, 1.95, 2.25];
+      var dropEndY  = [1120, 1150, 1090, 1160, 1110, 1140, 1080, 1155, 1125, 1145, 1095, 1130];
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---------- 0) pre-state: shadow + rule invisible, staged ----------
+      tl.set("#sd-shadow", { autoAlpha: 0, scale: 0.4 }, 0);
+      tl.set("#sd-rule", { autoAlpha: 0, scaleX: 0.5 }, 0);
+
+      // ---------- 1) SLOW DROP: caption descends from above ----------
+      // Starts high above the frame, invisible; fades in as it enters, then
+      // falls under an accelerating (power2.in) "gravity" to its rest y.
+      // The travel is long and the duration generous -> visibly SLOW.
+      tl.fromTo(
+        "#sd-tilt",
+        { y: -560, autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.5, ease: "power1.out" },
+        0.1
+      );
+      tl.fromTo(
+        "#sd-tilt",
+        { y: -560 },
+        { y: 0, duration: 1.55, ease: "power2.in" },
+        0.1
+      );
+
+      // the drizzle falls straight down in lockstep with the same tired gravity
+      drops.forEach(function (d, i) {
+        tl.fromTo(
+          d,
+          { y: -120, autoAlpha: 0 },
+          {
+            y: dropEndY[i % dropEndY.length],
+            autoAlpha: 0.55,
+            duration: dropDur[i % dropDur.length],
+            ease: "power1.in",
+            immediateRender: false,
+          },
+          dropStart[i % dropStart.length]
+        );
+        // fade each streak back out as it nears the floor so nothing piles up
+        tl.to(
+          d,
+          { autoAlpha: 0, duration: 0.5, ease: "power1.in" },
+          dropStart[i % dropStart.length] + dropDur[i % dropDur.length] - 0.5
+        );
+      });
+
+      // ---------- 2) LANDING: listless sink + micro-squash ----------
+      // Lands ~1.65s. No bounce — instead a soft further sink (無力感) and a
+      // faint vertical squash, as if the words are too tired to hold shape.
+      var land = 1.66;
+      tl.to("#sd-tilt", { y: 14, duration: 0.45, ease: "sine.out", overwrite: "auto" }, land);
+      tl.to(
+        "#sd-text",
+        { scaleY: 0.955, scaleX: 1.02, duration: 0.22, ease: "sine.out" },
+        land
+      );
+      tl.to(
+        "#sd-text",
+        { scaleY: 1, scaleX: 1, duration: 0.5, ease: "sine.inOut" },
+        land + 0.22
+      );
+
+      // dust-shadow spreads on impact, then softens
+      tl.to("#sd-shadow", { autoAlpha: 1, scale: 1, duration: 0.4, ease: "power2.out" }, land);
+      tl.to("#sd-shadow", { autoAlpha: 0.7, scale: 1.08, duration: 0.7, ease: "power1.inOut" }, land + 0.4);
+
+      // the resting rule wipes in beneath the settled caption
+      tl.to("#sd-rule", { autoAlpha: 0.85, scaleX: 1, duration: 0.55, ease: "power2.out" }, land + 0.05);
+
+      // ---------- 3) COLD SETTLE: one tired breath, then still ----------
+      // a single barely-there down-and-back drift — the deflated cold-open beat.
+      tl.to("#sd-tilt", { y: 18, duration: 0.6, ease: "sine.inOut" }, 2.35);
+      tl.to("#sd-tilt", { y: 14, duration: 0.45, ease: "sine.inOut" }, 2.95);
+      tl.to("#sd-text", { filter: "brightness(0.95)", duration: 0.6, ease: "sine.inOut" }, 2.35);
+      tl.to("#sd-text", { filter: "brightness(1)", duration: 0.4, ease: "sine.inOut" }, 2.95);
+
+      // ---------- register ----------
+      window.__timelines["ganga-06-slowdrop"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

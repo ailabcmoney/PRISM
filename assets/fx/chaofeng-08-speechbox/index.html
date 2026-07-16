@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* chaofeng 家族：紅筆批改 + 便利貼黃 + 手寫毒舌 */
+        --c-paper: #fffdf3;      /* 對話框白紙(帶暖黃) */
+        --c-redpen: #e7362b;     /* 紅筆批改紅 */
+        --c-redpen-deep: #b5231b;
+        --c-ink: #201a17;        /* 手寫墨黑 */
+        --c-sticky: #ffe14d;     /* 便利貼黃(尖角高光) */
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #box-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #box-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- 吐槽對話框本體 (漫畫尖角框) ---------- */
+      /* pivot at bottom-left so the pointed tail 'pokes' from the corner */
+      #box-stage {
+        position: relative;
+        transform-origin: 22% 92%;
+      }
+
+      #box-bubble {
+        position: relative;
+        background: var(--c-paper);
+        border: 10px solid var(--c-ink);
+        border-radius: 44px;
+        padding: 60px 108px;
+        /* 手繪雙描邊感：外紅筆圈 + 落影 */
+        box-shadow:
+          0 0 0 20px var(--c-paper),
+          0 0 0 30px var(--c-redpen),
+          26px 30px 0 rgba(32, 26, 23, 0.28);
+      }
+
+      /* 漫畫尖角 (comic pointed tail) —— 指向左下, 像戳向被吐槽對象 */
+      #box-tail {
+        position: absolute;
+        left: 96px;
+        bottom: -58px;
+        width: 0;
+        height: 0;
+        border-left: 46px solid transparent;
+        border-right: 82px solid transparent;
+        border-top: 96px solid var(--c-ink);
+        transform: skewX(-16deg);
+      }
+      /* 尖角內層白紙 (疊在墨黑尖角上做出描邊尖角) */
+      #box-tail::after {
+        content: "";
+        position: absolute;
+        left: -34px;
+        top: -96px;
+        width: 0;
+        height: 0;
+        border-left: 32px solid transparent;
+        border-right: 58px solid transparent;
+        border-top: 74px solid var(--c-paper);
+      }
+
+      /* ---------- 便利貼黃小標籤 (右上角戳章式 "吐槽") ---------- */
+      #box-tag {
+        position: absolute;
+        top: -46px;
+        right: -34px;
+        background: var(--c-sticky);
+        color: var(--c-ink);
+        font-weight: 900;
+        font-size: 46px;
+        letter-spacing: 4px;
+        padding: 10px 26px;
+        border: 6px solid var(--c-ink);
+        border-radius: 10px;
+        transform: rotate(9deg);
+        white-space: nowrap;
+        box-shadow: 6px 8px 0 rgba(32, 26, 23, 0.25);
+      }
+
+      /* ---------- 紅筆批改裝飾 (紅圈 + 紅箭頭 手寫感) ---------- */
+      #box-marks {
+        position: absolute;
+        left: -150px;
+        top: -120px;
+        width: calc(100% + 300px);
+        height: calc(100% + 260px);
+        pointer-events: none;
+        overflow: visible;
+      }
+      #box-marks svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .mark-stroke {
+        fill: none;
+        stroke: var(--c-redpen);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* ---------- 主字：手寫毒舌墨黑字 + 紅筆底線 ---------- */
+      #box-text {
+        position: relative;
+        font-weight: 900;
+        color: var(--c-ink);
+        -webkit-text-stroke: 3px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.06;
+        white-space: nowrap;
+        font-size: 158px;
+        text-shadow: 5px 6px 0 rgba(231, 54, 43, 0.32);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="chaofeng-08-speechbox"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 吐槽框 · transparent background (no backdrop clip) -->
+      <div
+        id="box"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="box-wrap">
+          <div id="box-content">
+            <div id="box-stage" data-layout-allow-overflow="true">
+              <!-- 紅筆批改紅圈 + 紅箭頭 (draw-on 手寫感) -->
+              <div
+                id="box-marks"
+                data-layout-allow-overflow="true"
+                data-layout-allow-occlusion="true"
+              >
+                <svg viewBox="0 0 1000 700" preserveAspectRatio="none">
+                  <!-- 手繪紅圈：略橢圓、開口, 圈住整框 -->
+                  <path
+                    id="mark-circle"
+                    class="mark-stroke"
+                    stroke-width="12"
+                    d="M 150 360
+                       C 120 180, 360 96, 520 100
+                       C 740 106, 900 190, 892 356
+                       C 886 520, 700 606, 496 604
+                       C 300 602, 150 540, 150 360
+                       C 150 300, 168 250, 210 214"
+                  />
+                  <!-- 紅箭頭：從右下戳向框 (吐槽指向) -->
+                  <path
+                    id="mark-arrow-shaft"
+                    class="mark-stroke"
+                    stroke-width="13"
+                    d="M 968 664 C 900 636, 852 604, 812 566"
+                  />
+                  <path
+                    id="mark-arrow-head"
+                    class="mark-stroke"
+                    stroke-width="13"
+                    d="M 812 566 L 862 578 M 812 566 L 820 616"
+                  />
+                </svg>
+              </div>
+
+              <div id="box-bubble">
+                <div id="box-tail"></div>
+                <div id="box-tag">吐槽</div>
+                <div id="box-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // chaofeng-08-speechbox — 漫畫吐槽對話框(尖角)彈出裝住字 (3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded/precomputed only).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // seek-safe: start everything hidden/pre-state
+      gsap.set(["#box-stage", "#box-tag", "#box-text"], { autoAlpha: 0 });
+
+      // stroke draw-on setup (precomputed lengths — deterministic, no measuring at runtime)
+      const drawSetup = [
+        ["#mark-circle", 2600],
+        ["#mark-arrow-shaft", 170],
+        ["#mark-arrow-head", 150],
+      ];
+      drawSetup.forEach(([sel, len]) => {
+        gsap.set(sel, { autoAlpha: 0, strokeDasharray: len, strokeDashoffset: len });
+      });
+
+      // 1) BUBBLE POKE-IN: 尖角先戳出 → 對話框彈性膨脹裝住字
+      //    tail-corner pivot + elastic overshoot = 漫畫「啵」一聲彈出
+      tl.fromTo(
+        "#box-stage",
+        { autoAlpha: 0, scale: 0.12, rotation: -12, x: -70, y: 60 },
+        {
+          autoAlpha: 1,
+          scale: 1,
+          rotation: 0,
+          x: 0,
+          y: 0,
+          duration: 0.52,
+          ease: "elastic.out(1, 0.62)",
+        },
+        0.1
+      );
+
+      // squash-stretch 收尾：膨脹到位後輕微回彈(ends neutral)
+      tl.fromTo(
+        "#box-bubble",
+        { scaleY: 1.12, scaleX: 0.9 },
+        { scaleY: 1, scaleX: 1, duration: 0.34, ease: "elastic.out(1, 0.5)" },
+        0.32
+      );
+
+      // 2) TEXT SNAP-IN: 字在框裝好後 pop 進來 (稍慢半拍，像被框「裝住」)
+      tl.fromTo(
+        "#box-text",
+        { autoAlpha: 0, scale: 0.5, y: 22 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.26, ease: "back.out(2.4)" },
+        0.4
+      );
+
+      // 便利貼黃標籤 戳章式蓋上
+      tl.fromTo(
+        "#box-tag",
+        { autoAlpha: 0, scale: 1.8, rotation: 26 },
+        { autoAlpha: 1, scale: 1, rotation: 9, duration: 0.2, ease: "back.out(3)" },
+        0.5
+      );
+
+      // 3) 紅筆批改 draw-on：紅圈先畫 → 紅箭頭戳
+      tl.to("#mark-circle", { autoAlpha: 1, duration: 0.01 }, 0.56);
+      tl.to("#mark-circle", { strokeDashoffset: 0, duration: 0.5, ease: "power1.inOut" }, 0.56);
+      tl.to(["#mark-arrow-shaft", "#mark-arrow-head"], { autoAlpha: 1, duration: 0.01 }, 0.9);
+      tl.to("#mark-arrow-shaft", { strokeDashoffset: 0, duration: 0.16, ease: "power2.out" }, 0.9);
+      tl.to("#mark-arrow-head", { strokeDashoffset: 0, duration: 0.12, ease: "power2.out" }, 1.02);
+
+      // 4) 吐槽「戳一下」emphasis：整框被箭頭戳到而抖動 (jab shake)
+      tl.to(
+        "#box-wrap",
+        {
+          keyframes: [
+            { x: 14, y: -6, rotation: 0.8, duration: 0.05 },
+            { x: -10, y: 4, rotation: -0.6, duration: 0.05 },
+            { x: 6, y: -2, rotation: 0.3, duration: 0.05 },
+            { x: 0, y: 0, rotation: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        1.06
+      );
+
+      // 5) 標籤俏皮呼吸 + 尖角微搖 (freeze phase, ends neutral)
+      tl.to(
+        "#box-tag",
+        { rotation: 12, duration: 0.5, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        1.3
+      );
+      tl.to(
+        "#box-stage",
+        { rotation: -1.4, duration: 0.55, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        1.3
+      );
+
+      // ---------- register ----------
+      window.__timelines["chaofeng-08-speechbox"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

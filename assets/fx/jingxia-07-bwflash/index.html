@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --c-red: #ff1e1e;
+        --c-red-deep: #b10000;
+        --c-white: #ffffff;
+        --c-ink: #050505;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #bw-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #bw-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- STROBE PANEL: black/white alert bars behind text ---------- */
+      /* Fits 黑白閃 negative-flicker mood — NOT a sunburst. Transparent gaps. */
+      #bw-strobe {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1680px;
+        height: 620px;
+        margin: -310px 0 0 -840px;
+        background: repeating-linear-gradient(
+          -14deg,
+          rgba(0, 0, 0, 0.92) 0px 46px,
+          rgba(255, 255, 255, 0.9) 46px 92px
+        );
+        -webkit-mask-image: radial-gradient(
+          ellipse 60% 62% at 50% 50%,
+          rgba(0, 0, 0, 1) 40%,
+          rgba(0, 0, 0, 0) 78%
+        );
+        mask-image: radial-gradient(
+          ellipse 60% 62% at 50% 50%,
+          rgba(0, 0, 0, 1) 40%,
+          rgba(0, 0, 0, 0) 78%
+        );
+      }
+
+      /* ---------- CRACK / FRACTURE overlay (SVG, red alert seams) ---------- */
+      #bw-crack {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1780px;
+        height: 900px;
+        margin: -450px 0 0 -890px;
+        overflow: visible;
+      }
+      #bw-crack path {
+        fill: none;
+        stroke: var(--c-red);
+        stroke-width: 5;
+        filter: drop-shadow(0 0 8px rgba(255, 30, 30, 0.9));
+      }
+
+      /* ---------- red alert corner brackets ---------- */
+      .bw-corner {
+        position: absolute;
+        width: 150px;
+        height: 150px;
+        border: 12px solid var(--c-red);
+        filter: drop-shadow(0 0 10px rgba(255, 30, 30, 0.75));
+      }
+      #bw-tl {
+        left: 90px;
+        top: 90px;
+        border-right: none;
+        border-bottom: none;
+      }
+      #bw-tr {
+        right: 90px;
+        top: 90px;
+        border-left: none;
+        border-bottom: none;
+      }
+      #bw-bl {
+        left: 90px;
+        bottom: 90px;
+        border-right: none;
+        border-top: none;
+      }
+      #bw-br {
+        right: 90px;
+        bottom: 90px;
+        border-left: none;
+        border-top: none;
+      }
+
+      /* ---------- main text: red-alert fill, black stroke, white shock shadow ---------- */
+      #bw-tilt {
+        transform: rotate(-3deg);
+        position: relative;
+        z-index: 6;
+      }
+      #bw-text {
+        font-weight: 900;
+        -webkit-text-stroke: 13px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 200px;
+        color: var(--c-red);
+        text-shadow:
+          8px 8px 0 var(--c-red-deep),
+          -6px 0 0 rgba(255, 255, 255, 0.85),
+          6px 0 0 rgba(0, 0, 0, 0.85),
+          0 0 26px rgba(255, 30, 30, 0.55),
+          22px 26px 0 rgba(0, 0, 0, 0.5);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jingxia-07-bwflash"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 黑白閃 · transparent background (no backdrop clip) -->
+      <div
+        id="bw"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="bw-wrap">
+          <div
+            id="bw-strobe"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <svg
+            id="bw-crack"
+            viewBox="0 0 1780 900"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <path d="M0,300 L520,340 L640,250 L900,320 L1120,240 L1360,330 L1780,300" />
+            <path d="M300,0 L360,220 L280,360 L400,560 L330,760 L410,900" />
+            <path d="M1440,0 L1380,240 L1470,420 L1360,640 L1450,900" />
+          </svg>
+          <div id="bw-corner-set">
+            <div class="bw-corner" id="bw-tl"></div>
+            <div class="bw-corner" id="bw-tr"></div>
+            <div class="bw-corner" id="bw-bl"></div>
+            <div class="bw-corner" id="bw-br"></div>
+          </div>
+          <div id="bw-content">
+            <div id="bw-tilt">
+              <div id="bw-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jingxia-07-bwflash — 黑白閃 (3s @30fps)
+      // Choreography: 黑白負片閃爍數次後定色，驚悚反差.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: seeded/precomputed arrays, no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- precomputed (deterministic) negative/grayscale flash program ----
+      // Each entry: [absoluteTime, filterString]. Alternates inverted-negative /
+      // desaturated / normal, decelerating, then SETTLES to full color.
+      const FLASH = [
+        [0.10, "invert(1) grayscale(1) contrast(1.7)"],
+        [0.19, "invert(0) grayscale(0) contrast(1)"],
+        [0.27, "invert(1) grayscale(1) contrast(1.7)"],
+        [0.35, "invert(0) grayscale(1) contrast(1.4) brightness(1.4)"],
+        [0.44, "invert(1) grayscale(1) contrast(1.9)"],
+        [0.54, "invert(0) grayscale(0) contrast(1)"],
+        [0.66, "invert(1) grayscale(1) contrast(1.7)"],
+        [0.80, "invert(0) grayscale(1) contrast(1.5)"],
+        [0.96, "invert(1) grayscale(0.6) contrast(1.6)"],
+        [1.14, "invert(0) grayscale(0) contrast(1)"], // DEFINED / settle to color
+      ];
+      // seeded jitter offsets (px) applied on each flash tick — deterministic
+      const JIT = [-16, 13, -10, 14, -12, 9, -15, 11, -7, 0];
+
+      // The whole scene starts hidden then reveals on the first flash tick
+      tl.set("#bw-wrap", { autoAlpha: 1 }, 0);
+      tl.fromTo(
+        "#bw-text",
+        { autoAlpha: 0, scale: 1.35 },
+        { autoAlpha: 1, scale: 1.05, duration: 0.1, ease: "power3.out" },
+        0.02
+      );
+
+      // ---- flash program: hard cuts (duration 0.001) between filter states ----
+      // Applied to both the wrap (strobe + decoration) and the text for a
+      // full-frame negative flicker. Instant sets => crisp black/white strobing.
+      FLASH.forEach(function (f, i) {
+        const t = f[0];
+        const filt = f[1];
+        tl.set("#bw-wrap", { filter: filt }, t);
+        // seeded horizontal jitter shock on each cut
+        tl.set("#bw-wrap", { x: JIT[i] }, t);
+        tl.to("#bw-wrap", { x: 0, duration: 0.05, ease: "power1.out" }, t + 0.005);
+      });
+
+      // strobe panel opacity pumps with the flashes (precomputed alternation)
+      const STROBE_A = [0.9, 0.15, 0.85, 0.35, 0.95, 0.1, 0.8, 0.4, 0.6, 0.0];
+      FLASH.forEach(function (f, i) {
+        tl.set("#bw-strobe", { autoAlpha: STROBE_A[i] }, f[0]);
+      });
+      // strobe fully gone once color is defined
+      tl.to("#bw-strobe", { autoAlpha: 0, duration: 0.2 }, 1.14);
+
+      // crack seams: hidden until the DEFINE beat, then snap in as the reveal
+      tl.set("#bw-crack", { autoAlpha: 0 }, 0);
+      tl.fromTo(
+        "#bw-crack",
+        { autoAlpha: 0, scale: 1.08 },
+        { autoAlpha: 1, scale: 1, duration: 0.14, ease: "back.out(2)" },
+        1.1
+      );
+
+      // corner brackets: flick in during strobing, lock on define
+      tl.set("#bw-corner-set", { autoAlpha: 0 }, 0);
+      tl.fromTo(
+        "#bw-corner-set",
+        { autoAlpha: 0, scale: 1.25 },
+        { autoAlpha: 1, scale: 1, duration: 0.12, ease: "back.out(1.8)" },
+        1.12
+      );
+
+      // ---- DEFINE / settle: text snaps to final color + tiny slam scale ----
+      tl.to("#bw-text", { scale: 1, duration: 0.16, ease: "back.out(2.4)" }, 1.12);
+      tl.fromTo(
+        "#bw-text",
+        { filter: "brightness(2.4)" },
+        { filter: "brightness(1)", duration: 0.26, ease: "power2.out" },
+        1.14
+      );
+
+      // ---- post-settle tension: scary micro-vibration (deterministic) ----
+      tl.to(
+        "#bw-tilt",
+        {
+          keyframes: [
+            { x: -5, y: 3, rotation: -3.6, duration: 0.06 },
+            { x: 4, y: -2, rotation: -2.4, duration: 0.06 },
+            { x: -3, y: 2, rotation: -3.4, duration: 0.06 },
+            { x: 2, y: -1, rotation: -2.7, duration: 0.06 },
+            { x: 0, y: 0, rotation: -3, duration: 0.06 },
+          ],
+          ease: "none",
+        },
+        1.45
+      );
+
+      // final held reveal-flash of the crack seams (breathing red pulse, ends normal)
+      tl.to(
+        "#bw-crack",
+        { autoAlpha: 0.55, duration: 0.5, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.7
+      );
+
+      // ---------- register ----------
+      window.__timelines["jingxia-07-bwflash"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* 綜藝招牌橫幅 palette — 喜氣朱紅底 + 燙金字/金穗 (ceremonial banner) */
+        --banner-red: #b11226;
+        --banner-red-deep: #7c0c1a;
+        --banner-red-hi: #e0324a;
+        --gold: #ffd764;
+        --gold-deep: #b8862c;
+        --gold-hi: #fff2c2;
+        --cream: #fff6e2;
+        --ink-shadow: rgba(58, 6, 12, 0.55);
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Serif TC", "Noto Sans TC", serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #unfurl-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* the whole banner assembly, centred; rope + banner cloth + text */
+      #banner-stage {
+        position: relative;
+        width: 1560px;
+        height: 460px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* ---------- top hanging rope + gold end-knobs (decoration) ---------- */
+      #banner-rope {
+        position: absolute;
+        top: 34px;
+        left: 40px;
+        right: 40px;
+        height: 8px;
+        border-radius: 4px;
+        background: linear-gradient(
+          180deg,
+          var(--gold-hi) 0%,
+          var(--gold) 45%,
+          var(--gold-deep) 100%
+        );
+        box-shadow: 0 3px 8px var(--ink-shadow);
+        transform-origin: 50% 50%;
+        z-index: 2;
+      }
+      .rope-knob {
+        position: absolute;
+        top: 20px;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 36% 30%, var(--gold-hi), var(--gold) 45%, var(--gold-deep) 100%);
+        box-shadow: 0 4px 10px var(--ink-shadow), inset 0 -3px 6px rgba(120, 70, 8, 0.55);
+        z-index: 6;
+      }
+      .rope-knob.left { left: 18px; }
+      .rope-knob.right { right: 18px; }
+
+      /* ---------- the banner cloth (unfurls centre → outward on X) ---------- */
+      #banner-cloth {
+        position: absolute;
+        top: 54px;
+        left: 40px;
+        right: 40px;
+        height: 356px;
+        background: linear-gradient(
+          180deg,
+          var(--banner-red-hi) 0%,
+          var(--banner-red) 34%,
+          var(--banner-red) 66%,
+          var(--banner-red-deep) 100%
+        );
+        border-radius: 10px;
+        box-shadow:
+          0 22px 46px var(--ink-shadow),
+          inset 0 0 0 3px rgba(255, 215, 100, 0.14);
+        transform-origin: 50% 50%;
+        z-index: 3;
+        overflow: hidden;
+      }
+      /* woven vertical fabric threads — subtle sheen bands that sell the cloth */
+      #banner-weave {
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.05) 0px,
+          rgba(255, 255, 255, 0.05) 2px,
+          rgba(0, 0, 0, 0.05) 2px,
+          rgba(0, 0, 0, 0.05) 5px
+        );
+        opacity: 0.5;
+      }
+      /* moving gold sheen band that sweeps across the fabric on open */
+      #banner-sheen {
+        position: absolute;
+        top: 0;
+        left: -40%;
+        width: 40%;
+        height: 100%;
+        background: linear-gradient(
+          100deg,
+          rgba(255, 242, 194, 0) 0%,
+          rgba(255, 242, 194, 0.42) 50%,
+          rgba(255, 242, 194, 0) 100%
+        );
+        transform: skewX(-14deg);
+        z-index: 4;
+      }
+      /* gold top + bottom trim rails on the cloth */
+      .trim {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 14px;
+        background: linear-gradient(180deg, var(--gold-hi), var(--gold) 50%, var(--gold-deep));
+        box-shadow: 0 0 6px rgba(255, 215, 100, 0.4);
+        z-index: 5;
+      }
+      .trim.top { top: 0; }
+      .trim.bottom { bottom: 0; }
+
+      /* ---------- swallow-tail gold V-notches at each end ---------- */
+      .tail-notch {
+        position: absolute;
+        top: 50%;
+        width: 0;
+        height: 0;
+        margin-top: -70px;
+        border-top: 70px solid transparent;
+        border-bottom: 70px solid transparent;
+        z-index: 5;
+      }
+      .tail-notch.left {
+        left: 0;
+        border-left: 46px solid var(--gold);
+      }
+      .tail-notch.right {
+        right: 0;
+        border-right: 46px solid var(--gold);
+      }
+
+      /* ---------- hanging gold tassels at both bottom corners (decoration) ---------- */
+      .tassel {
+        position: absolute;
+        bottom: -6px;
+        width: 30px;
+        z-index: 4;
+        transform-origin: 50% 0%;
+      }
+      .tassel.left { left: 96px; }
+      .tassel.right { right: 96px; }
+      .tassel .cord {
+        width: 6px;
+        height: 46px;
+        margin: 0 auto;
+        border-radius: 3px;
+        background: linear-gradient(180deg, var(--gold), var(--gold-deep));
+      }
+      .tassel .head {
+        width: 26px;
+        height: 20px;
+        margin: 0 auto;
+        border-radius: 40% 40% 45% 45%;
+        background: radial-gradient(circle at 40% 30%, var(--gold-hi), var(--gold) 55%, var(--gold-deep));
+        box-shadow: 0 2px 5px var(--ink-shadow);
+      }
+      .tassel .skirt {
+        width: 30px;
+        height: 40px;
+        margin: -2px auto 0;
+        background: repeating-linear-gradient(
+          90deg,
+          var(--gold) 0 3px,
+          var(--gold-deep) 3px 6px
+        );
+        clip-path: polygon(0 0, 100% 0, 92% 100%, 84% 60%, 72% 100%, 60% 62%, 50% 100%, 40% 62%, 28% 100%, 16% 60%, 8% 100%);
+      }
+
+      /* ---------- main text (燙金 gold serif, revealed centre-out) ---------- */
+      #unfurl-text {
+        position: relative;
+        z-index: 7;
+        font-family: "Noto Serif TC", "Noto Sans TC", serif;
+        font-weight: 900;
+        font-size: 176px;
+        line-height: 1;
+        letter-spacing: 6px;
+        white-space: nowrap;
+        color: var(--gold);
+        -webkit-text-stroke: 6px var(--banner-red-deep);
+        paint-order: stroke fill;
+        text-shadow:
+          0 4px 0 var(--banner-red-deep),
+          0 8px 14px var(--ink-shadow);
+        will-change: transform, opacity, clip-path;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="biaoti-06-unfurl"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 旗幟展開 · transparent background (no backdrop clip) -->
+      <div
+        id="unfurl"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="unfurl-wrap">
+          <div
+            id="banner-stage"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <!-- hanging rope + gold knobs -->
+            <div id="banner-rope"></div>
+            <span class="rope-knob left"></span>
+            <span class="rope-knob right"></span>
+
+            <!-- the cloth that unfurls centre → outward -->
+            <div id="banner-cloth">
+              <div id="banner-weave"></div>
+              <div class="trim top"></div>
+              <div class="trim bottom"></div>
+              <span class="tail-notch left"></span>
+              <span class="tail-notch right"></span>
+              <div id="banner-sheen"></div>
+            </div>
+
+            <!-- gold tassels swinging at the lower corners -->
+            <div class="tassel left">
+              <div class="cord"></div>
+              <div class="head"></div>
+              <div class="skirt"></div>
+            </div>
+            <div class="tassel right">
+              <div class="cord"></div>
+              <div class="head"></div>
+              <div class="skirt"></div>
+            </div>
+
+            <!-- 燙金 main caption text -->
+            <div id="unfurl-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // biaoti-06-unfurl — 旗幟展開 (banner unfurl) single-scene overlay (3s @30fps)
+      // Choreography: a ceremonial 橫幅旗幟 starts as a thin furled bar at centre,
+      // then UNFURLS from the middle outward to both sides (center-out reveal),
+      // the fabric ripples/settles, a gold sheen sweeps across, tassels swing,
+      // and the 燙金 text is uncovered by a widening centre-out clip.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random — precomputed keyframe arrays.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      var tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } });
+
+      // (0) rope + gold knobs arrive first (the banner "hangs" on a line)
+      tl.fromTo(
+        "#banner-rope",
+        { autoAlpha: 0, scaleX: 0.2 },
+        { autoAlpha: 1, scaleX: 1, duration: 0.3, ease: "power2.out" },
+        0
+      );
+      tl.fromTo(
+        [".rope-knob.left", ".rope-knob.right"],
+        { autoAlpha: 0, y: -18 },
+        { autoAlpha: 1, y: 0, duration: 0.26, ease: "back.out(2)" },
+        0.08
+      );
+
+      // (1) UNFURL — the cloth opens from the centre outward on both sides.
+      //     scaleX 0.04 → 1 about a 50% origin grows it symmetrically left+right
+      //     (the signature center-out banner open).
+      tl.fromTo(
+        "#banner-cloth",
+        { autoAlpha: 0, scaleX: 0.04, scaleY: 0.86 },
+        { autoAlpha: 1, scaleX: 1, scaleY: 1, duration: 0.52, ease: "power4.out" },
+        0.2
+      );
+
+      // (2) FABRIC RIPPLE — as the cloth reaches full width it snaps taut with a
+      //     wave: precomputed scaleX/skew keyframes read as slack fabric settling.
+      tl.to(
+        "#banner-cloth",
+        {
+          keyframes: [
+            { scaleX: 1.03, skewX: -1.4, duration: 0.09 },
+            { scaleX: 0.985, skewX: 1.0, duration: 0.09 },
+            { scaleX: 1.012, skewX: -0.5, duration: 0.08 },
+            { scaleX: 1.0, skewX: 0, duration: 0.1 },
+          ],
+          ease: "sine.inOut",
+        },
+        0.72
+      );
+      // vertical slack shimmy on the cloth (settling flag body)
+      tl.to(
+        "#banner-cloth",
+        {
+          keyframes: [
+            { scaleY: 1.02, duration: 0.1 },
+            { scaleY: 0.99, duration: 0.1 },
+            { scaleY: 1.0, duration: 0.12 },
+          ],
+          ease: "sine.inOut",
+        },
+        0.74
+      );
+
+      // (3) TEXT REVEAL — the 燙金 caption is uncovered center-out, matching the
+      //     banner's open direction (inset clip widens from a centre sliver).
+      tl.fromTo(
+        "#unfurl-text",
+        {
+          autoAlpha: 0,
+          scaleY: 0.72,
+          clipPath: "inset(0 50% 0 50%)",
+          webkitClipPath: "inset(0 50% 0 50%)",
+        },
+        {
+          autoAlpha: 1,
+          scaleY: 1,
+          clipPath: "inset(0 0% 0 0%)",
+          webkitClipPath: "inset(0 0% 0 0%)",
+          duration: 0.44,
+          ease: "power3.out",
+        },
+        0.5
+      );
+      // tiny text overshoot pop as it lands (seek-safe, returns to 1)
+      tl.fromTo(
+        "#unfurl-text",
+        { scale: 1.06 },
+        { scale: 1, duration: 0.34, ease: "back.out(2.4)" },
+        0.86
+      );
+
+      // (4) GOLD SHEEN SWEEP — a light band travels across the fabric once the
+      //     banner is open (left → right), catching the weave.
+      tl.fromTo(
+        "#banner-sheen",
+        { left: "-40%", autoAlpha: 0 },
+        { left: "110%", autoAlpha: 1, duration: 0.6, ease: "power1.inOut" },
+        0.82
+      );
+      tl.to(
+        "#banner-sheen",
+        { autoAlpha: 0, duration: 0.14, ease: "power1.out", overwrite: "auto" },
+        1.42
+      );
+
+      // (5) TASSELS SWING — gold tassels get flung outward by the unfurl, then
+      //     pendulum-settle (precomputed rotation keyframes, mirrored per side).
+      tl.fromTo(
+        ".tassel.left",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.2 },
+        0.6
+      );
+      tl.fromTo(
+        ".tassel.right",
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.2 },
+        0.6
+      );
+      tl.to(
+        ".tassel.left",
+        {
+          keyframes: [
+            { rotation: 20, duration: 0.14 },
+            { rotation: -13, duration: 0.16 },
+            { rotation: 8, duration: 0.16 },
+            { rotation: -4, duration: 0.16 },
+            { rotation: 0, duration: 0.18 },
+          ],
+          ease: "sine.inOut",
+        },
+        0.72
+      );
+      tl.to(
+        ".tassel.right",
+        {
+          keyframes: [
+            { rotation: -20, duration: 0.14 },
+            { rotation: 13, duration: 0.16 },
+            { rotation: -8, duration: 0.16 },
+            { rotation: 4, duration: 0.16 },
+            { rotation: 0, duration: 0.18 },
+          ],
+          ease: "sine.inOut",
+        },
+        0.72
+      );
+
+      // (6) LIVING BANNER — gentle whole-cloth breathing wave to the end so the
+      //     flag reads as hanging cloth catching a breeze (ends settled at 0).
+      tl.to(
+        "#banner-cloth",
+        { skewX: 0.6, duration: 0.6, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        1.5
+      );
+      tl.to(
+        "#unfurl-text",
+        { y: -4, duration: 0.55, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        1.55
+      );
+
+      // ---------- register ----------
+      window.__timelines["biaoti-06-unfurl"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

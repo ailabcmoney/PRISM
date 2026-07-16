@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* chaofeng family: red-pen critique / sticky-note yellow / ink */
+        --c-note: #ffe14d;      /* sticky-note yellow (caption body) */
+        --c-red: #ff2d2d;       /* red-pen correction */
+        --c-white: #ffffff;
+        --c-ink: #1a1a1a;
+        --c-mosaic-a: #d9d9d9;  /* censor-block greys */
+        --c-mosaic-b: #b8b8b8;
+        --c-mosaic-c: #9a9a9a;
+        --c-mosaic-d: #7d7d7d;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #mo-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #mo-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- red-pen scribble underline (chaofeng decoration) ---------- */
+      #mo-scribble {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1180px;
+        height: 260px;
+        margin: -130px 0 0 -590px;
+        z-index: 2;
+        overflow: visible;
+      }
+      #mo-scribble path {
+        fill: none;
+        stroke: var(--c-red);
+        stroke-width: 11;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* ---------- main caption: sticky-note yellow, ink stroke, slight tilt ---------- */
+      #mo-tilt {
+        position: relative;
+        transform: rotate(-3deg);
+        z-index: 5;
+      }
+      #mo-stage {
+        position: relative;
+        display: inline-block;
+      }
+      #mo-text {
+        font-weight: 900;
+        -webkit-text-stroke: 11px var(--c-ink);
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 190px;
+        color: var(--c-note);
+        text-shadow:
+          10px 10px 0 rgba(0, 0, 0, 0.35),
+          0 0 2px rgba(0, 0, 0, 0.4);
+      }
+
+      /* ---------- mosaic censor blocks (the欲蓋彌彰 layer) ---------- */
+      #mo-mosaic {
+        position: absolute;
+        inset: -30px -20px;
+        z-index: 8;
+        pointer-events: none;
+      }
+      .mo-cell {
+        position: absolute;
+        /* pixelated censor look: hard-edged flat squares, no smoothing */
+        image-rendering: pixelated;
+        box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.28);
+      }
+      /* red "CENSORED" tape that stamps over the strongest hidden zone */
+      #mo-tape {
+        position: absolute;
+        z-index: 9;
+        top: 50%;
+        left: 50%;
+        width: 560px;
+        height: 96px;
+        margin: -48px 0 0 -280px;
+        background: var(--c-red);
+        border: 5px solid var(--c-ink);
+        transform: rotate(-6deg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.3);
+      }
+      #mo-tape span {
+        color: var(--c-white);
+        font-weight: 900;
+        font-size: 58px;
+        letter-spacing: 14px;
+        padding-left: 14px;
+        -webkit-text-stroke: 2px rgba(0, 0, 0, 0.35);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="chaofeng-10-mosaic"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 馬賽克遮 · transparent background (no backdrop clip) -->
+      <div
+        id="mo"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="mo-wrap">
+          <!-- red-pen scribble underline: drawn behind the caption -->
+          <svg
+            id="mo-scribble"
+            viewBox="0 0 1180 260"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <path
+              id="mo-scribble-path"
+              d="M40 175 C 200 140, 360 210, 520 168 S 840 130, 1000 176 S 1140 200, 1150 165"
+            />
+          </svg>
+
+          <div id="mo-content">
+            <div id="mo-tilt">
+              <div id="mo-stage">
+                <div id="mo-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+                <!-- mosaic censor blocks injected here by script -->
+                <div id="mo-mosaic" data-layout-allow-occlusion="true"></div>
+                <!-- CENSORED tape stamp -->
+                <div id="mo-tape" data-layout-allow-occlusion="true">
+                  <span>羞</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // chaofeng-10-mosaic — 馬賽克遮 (3s @30fps)
+      // Motion: parts of the caption get covered by mosaic censor blocks
+      //   that pop in, jitter, then retreat — 欲蓋彌彰 (the cover-up only
+      //   draws the eye). Transparent-background overlay.
+      // One paused GSAP timeline. Deterministic: no Date.now / Math.random.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // ---------- deterministic mosaic grid (precomputed, no RNG) ----------
+      // A tight grid of pixelation squares over the caption's mid band.
+      // Palette cycles the four censor greys; sizes/offsets are fixed arrays.
+      const PALETTE = [
+        "var(--c-mosaic-a)",
+        "var(--c-mosaic-b)",
+        "var(--c-mosaic-c)",
+        "var(--c-mosaic-d)",
+      ];
+      const COLS = 12;
+      const ROWS = 4;
+      const CELL = 96; // px per mosaic tile
+      const GRID_W = COLS * CELL;
+      const GRID_H = ROWS * CELL;
+      // seeded per-cell colour + entrance-order offset (deterministic LCG-ish table)
+      // precomputed permutation so blocks fill in a scattered, not left-to-right, order
+      const ORDER = [
+        18, 5, 31, 12, 44, 0, 27, 9, 40, 22, 3, 15, 36, 47, 7, 20, 33, 1, 25, 43,
+        11, 38, 6, 29, 16, 46, 2, 34, 21, 8, 41, 13, 30, 4, 45, 24, 10, 37, 19, 42,
+        14, 28, 35, 17, 26, 39, 23, 32,
+      ];
+      const mosaic = document.getElementById("mo-mosaic");
+      // centre the grid over the caption box
+      const offX = 0;
+      const offY = 0;
+      mosaic.style.width = GRID_W + "px";
+      mosaic.style.height = GRID_H + "px";
+      mosaic.style.left = "50%";
+      mosaic.style.top = "50%";
+      mosaic.style.marginLeft = -GRID_W / 2 + "px";
+      mosaic.style.marginTop = -GRID_H / 2 + "px";
+
+      const cells = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const idx = r * COLS + c;
+          const el = document.createElement("div");
+          el.className = "mo-cell";
+          el.style.width = CELL + "px";
+          el.style.height = CELL + "px";
+          el.style.left = c * CELL + offX + "px";
+          el.style.top = r * CELL + offY + "px";
+          // deterministic colour: mix row+col so neighbours differ
+          el.style.background = PALETTE[(r * 3 + c * 5 + idx) % 4];
+          mosaic.appendChild(el);
+          cells.push(el);
+        }
+      }
+      // reorder cells by the seeded permutation for the scatter reveal
+      const orderedCells = ORDER.map((i) => cells[i % cells.length]);
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // 1) caption slams in first (so we see the words before they get censored)
+      tl.fromTo(
+        "#mo-text",
+        { autoAlpha: 0, scale: 1.5, y: -14 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.34, ease: "back.out(1.8)" },
+        0.05
+      );
+
+      // 2) red-pen scribble sweeps under the words (draw-on via dashoffset)
+      const scribble = document.getElementById("mo-scribble-path");
+      const len = scribble.getTotalLength();
+      scribble.style.strokeDasharray = len;
+      scribble.style.strokeDashoffset = len;
+      tl.set("#mo-scribble", { autoAlpha: 1 }, 0.28);
+      tl.to("#mo-scribble-path", { strokeDashoffset: 0, duration: 0.4, ease: "power1.inOut" }, 0.28);
+
+      // 3) MOSAIC POP-IN — scattered blocks snap over the text (the cover-up).
+      //    Each block scales 0->1 with a hard back-overshoot for a "chunky" snap.
+      //    Staggered along the seeded order so it reads as pixelation crawling in.
+      gsap.set(orderedCells, { autoAlpha: 0, scale: 0 });
+      tl.to(
+        orderedCells,
+        {
+          autoAlpha: 1,
+          scale: 1,
+          duration: 0.14,
+          ease: "back.out(2.4)",
+          stagger: { each: 0.012, from: "start" },
+        },
+        0.42
+      );
+
+      // 4) mosaic JITTER — blocks twitch (欲蓋彌彰: the cover won't sit still),
+      //    driven by a fixed keyframe wobble on the whole mosaic layer.
+      tl.to(
+        "#mo-mosaic",
+        {
+          keyframes: [
+            { x: -6, y: 4, duration: 0.06 },
+            { x: 5, y: -5, duration: 0.06 },
+            { x: -4, y: 6, duration: 0.06 },
+            { x: 6, y: -3, duration: 0.06 },
+            { x: -3, y: 3, duration: 0.06 },
+            { x: 0, y: 0, duration: 0.06 },
+          ],
+          ease: "none",
+        },
+        0.72
+      );
+
+      // 5) CENSORED tape stamps down over the strongest hidden zone
+      tl.fromTo(
+        "#mo-tape",
+        { autoAlpha: 0, scale: 2.1, rotation: -22 },
+        { autoAlpha: 1, scale: 1, rotation: -6, duration: 0.22, ease: "back.out(2)" },
+        0.78
+      );
+      // tape recoil shake on impact
+      tl.to(
+        "#mo-tape",
+        {
+          keyframes: [
+            { rotation: -3, duration: 0.05 },
+            { rotation: -8, duration: 0.05 },
+            { rotation: -6, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        1.0
+      );
+
+      // 6) HOLD — the "欲蓋彌彰" beat: mosaic breathes but the words peek out.
+      //    A subset of blocks flickers away briefly to reveal glimpses, then
+      //    snaps back (deterministic subset by index parity).
+      const peekCells = cells.filter((_, i) => i % 5 === 2);
+      tl.to(
+        peekCells,
+        { autoAlpha: 0.15, duration: 0.18, yoyo: true, repeat: 1, ease: "power1.inOut" },
+        1.45
+      );
+      // whole caption gives a tiny taunting wobble under the cover
+      tl.to(
+        "#mo-tilt",
+        { rotation: -1.5, duration: 0.5, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        1.5
+      );
+
+      // 7) MOSAIC RETREAT — blocks peel away in the reverse scatter order,
+      //    exposing the caption fully (the reveal punchline).
+      tl.to(
+        [...orderedCells].reverse(),
+        {
+          autoAlpha: 0,
+          scale: 0,
+          duration: 0.13,
+          ease: "back.in(2)",
+          stagger: { each: 0.01, from: "start" },
+        },
+        2.5
+      );
+      // tape flies off with the cover
+      tl.to(
+        "#mo-tape",
+        { autoAlpha: 0, scale: 1.6, rotation: 14, y: -40, duration: 0.26, ease: "back.in(1.6)" },
+        2.52
+      );
+      // caption pops proud once fully exposed
+      tl.to(
+        "#mo-text",
+        { scale: 1.06, duration: 0.16, yoyo: true, repeat: 1, ease: "sine.inOut" },
+        2.72
+      );
+
+      // ---------- register ----------
+      window.__timelines["chaofeng-10-mosaic"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

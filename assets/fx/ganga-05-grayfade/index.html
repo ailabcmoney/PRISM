@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* ganga family: muted gray-blue, cold, quiet, low-saturation.
+           grayfade: the caption is BORN in a warm pop of colour, then all
+           saturation drains to gray-blue nothing — emotion reset to zero. */
+        --c-slate: #8a97a6;
+        --c-slate-deep: #5c6875;
+        --c-ink: #2b3138;
+        --c-fog: #cdd4db;
+        /* the fleeting colour that will be desaturated away */
+        --c-warm: #ff6a3d;
+        --c-pop: #ffd24a;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #gf-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #gf-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ============================================================
+         DECORATION — "colour drops" that also drain to gray.
+         A loose scatter of soft confetti-ish blobs pops with the text in
+         warm colour, then desaturates + slumps down, dead. NOT a sunburst.
+         Each drop is driven by its own filter tween so it grays out in
+         lockstep with the caption.
+         ============================================================ */
+      #gf-drops {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1100px;
+        height: 700px;
+        margin: -350px 0 0 -550px;
+        pointer-events: none;
+      }
+      .gf-drop {
+        position: absolute;
+        border-radius: 50%;
+        will-change: transform, opacity, filter;
+        /* each drop is a soft warm blob */
+        background: radial-gradient(
+          circle at 38% 34%,
+          var(--c-pop) 0%,
+          var(--c-warm) 55%,
+          rgba(255, 106, 61, 0) 78%
+        );
+      }
+      /* hand-placed, deterministic — a loose scatter around the caption */
+      .gf-d1 { left: 40px;   top: 120px; width: 90px;  height: 90px; }
+      .gf-d2 { left: 240px;  top: 30px;  width: 60px;  height: 60px; }
+      .gf-d3 { left: 470px;  top: 90px;  width: 110px; height: 110px; }
+      .gf-d4 { left: 720px;  top: 20px;  width: 70px;  height: 70px; }
+      .gf-d5 { left: 940px;  top: 130px; width: 96px;  height: 96px; }
+      .gf-d6 { left: 130px;  top: 500px; width: 78px;  height: 78px; }
+      .gf-d7 { left: 430px;  top: 560px; width: 64px;  height: 64px; }
+      .gf-d8 { left: 700px;  top: 520px; width: 104px; height: 104px; }
+      .gf-d9 { left: 980px;  top: 470px; width: 72px;  height: 72px; }
+      .gf-d10 { left: 300px; top: 300px; width: 54px;  height: 54px; }
+      .gf-d11 { left: 820px; top: 320px; width: 58px;  height: 58px; }
+
+      /* a thin under-rule that also drains from warm to gray-fog */
+      #gf-rule {
+        position: absolute;
+        left: 50%;
+        bottom: 372px;
+        width: 620px;
+        height: 8px;
+        margin-left: -310px;
+        border-radius: 4px;
+        transform-origin: 50% 50%;
+        background: linear-gradient(
+          to right,
+          rgba(255, 106, 61, 0) 0%,
+          var(--c-warm) 20%,
+          var(--c-pop) 50%,
+          var(--c-warm) 80%,
+          rgba(255, 106, 61, 0) 100%
+        );
+      }
+
+      /* ---------- main text ---------- */
+      /* Born colourful (warm fill, warm stroke). Two stacked layers cross-fade
+         colour -> gray cleanly and seek-safely (both driven by autoAlpha +
+         filter). The colour layer desaturates and dims while the gray layer
+         reveals on top, so the final settled state is cold gray-fog. */
+      #gf-tilt {
+        position: relative;
+        z-index: 5;
+        will-change: filter, transform;
+      }
+      .gf-text {
+        font-weight: 900;
+        paint-order: stroke fill;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-size: 184px;
+        letter-spacing: 2px;
+        text-align: center;
+      }
+      /* colour layer — vivid, warm, the fleeting "emotion" */
+      #gf-text-color {
+        position: relative;
+        -webkit-text-stroke: 11px #7a2f16;
+        color: var(--c-pop);
+        text-shadow:
+          0 0 34px rgba(255, 106, 61, 0.55),
+          8px 10px 0 rgba(122, 47, 22, 0.5);
+      }
+      /* gray layer — cold, dead, sits exactly on top, revealed as colour dies */
+      #gf-text-gray {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        -webkit-text-stroke: 10px var(--c-ink);
+        color: var(--c-fog);
+        text-shadow:
+          6px 8px 0 rgba(43, 49, 56, 0.55),
+          0 0 40px rgba(92, 104, 117, 0.22);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="ganga-05-grayfade"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 尷尬冷場·灰階褪色 · transparent background (no backdrop clip) -->
+      <div
+        id="gf"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="gf-wrap">
+          <!-- decoration: colour drops that drain to gray -->
+          <div
+            id="gf-drops"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            <div class="gf-drop gf-d1"></div>
+            <div class="gf-drop gf-d2"></div>
+            <div class="gf-drop gf-d3"></div>
+            <div class="gf-drop gf-d4"></div>
+            <div class="gf-drop gf-d5"></div>
+            <div class="gf-drop gf-d6"></div>
+            <div class="gf-drop gf-d7"></div>
+            <div class="gf-drop gf-d8"></div>
+            <div class="gf-drop gf-d9"></div>
+            <div class="gf-drop gf-d10"></div>
+            <div class="gf-drop gf-d11"></div>
+          </div>
+
+          <div id="gf-rule" data-layout-allow-overflow="true"></div>
+
+          <div id="gf-content">
+            <div id="gf-tilt">
+              <div id="gf-text-color" class="gf-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+              <div id="gf-text-gray" class="gf-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ganga-05-grayfade — 尷尬冷場·灰階褪色 (3s @30fps)
+      // Choreography: the caption pops in warm & colourful, holds for a
+      // brief beat, then ALL colour drains to grayscale — saturation to
+      // zero, emotion reset. The decoration (colour drops + under-rule)
+      // grays out in lockstep and slumps, dead.
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (seeded arrays only).
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      var drops = gsap.utils.toArray("#gf-drops .gf-drop");
+
+      // deterministic per-drop pop offsets + dead-fall drift (seed-free arrays)
+      var popX = [-18, 14, -10, 22, -16, 12, -20, 8, 18, -12, 16];
+      var popY = [-22, -14, -26, -10, -20, 16, 12, 20, 10, -8, 14];
+      var fallY = [46, 60, 52, 68, 44, 58, 50, 64, 48, 54, 62];
+      var popScale = [1.0, 0.8, 1.15, 0.85, 1.05, 0.9, 0.8, 1.1, 0.85, 0.7, 0.75];
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---------- 1) COLOUR POP: caption bursts in warm & vivid ----------
+      // colour layer visible, gray layer hidden; a soft scale-settle (not a
+      // hard slam — this family is quiet), landing ~0.35s.
+      tl.set("#gf-text-gray", { autoAlpha: 0 }, 0);
+      tl.fromTo(
+        "#gf-text-color",
+        { autoAlpha: 0, scale: 1.22, filter: "saturate(1.6) brightness(1.15)" },
+        {
+          autoAlpha: 1,
+          scale: 1,
+          filter: "saturate(1.6) brightness(1.15)",
+          duration: 0.42,
+          ease: "back.out(1.5)",
+        },
+        0.08
+      );
+
+      // decoration drops pop out with the colour, warm & bright
+      drops.forEach(function (d, i) {
+        tl.fromTo(
+          d,
+          { autoAlpha: 0, scale: 0.2, x: 0, y: 0, filter: "saturate(1.5) brightness(1.1)" },
+          {
+            autoAlpha: 0.92,
+            scale: popScale[i % popScale.length],
+            x: popX[i % popX.length],
+            y: popY[i % popY.length],
+            filter: "saturate(1.5) brightness(1.1)",
+            duration: 0.38,
+            ease: "back.out(1.8)",
+          },
+          0.1 + (i % 6) * 0.015
+        );
+      });
+
+      // under-rule wipes in warm
+      tl.fromTo(
+        "#gf-rule",
+        { autoAlpha: 0, scaleX: 0.2, filter: "saturate(1.5) brightness(1.1)" },
+        { autoAlpha: 1, scaleX: 1, filter: "saturate(1.5) brightness(1.1)", duration: 0.4, ease: "power2.out" },
+        0.14
+      );
+
+      // ---------- 2) HOLD: brief colourful beat (the "emotion") ----------
+      // let it breathe in colour for a short moment before the drain.
+
+      // ---------- 3) GRAYFADE: colour drains to zero, emotion reset ----------
+      // The signature motion. Over ~1s the colour layer loses all saturation
+      // and dims; the gray layer cross-reveals on top so the final settled
+      // state is cold gray-fog. The whole decoration desaturates in lockstep.
+      var drainStart = 0.95;
+
+      // colour text: saturate 1.6 -> 0, brightness down, then hand off to gray
+      tl.to(
+        "#gf-text-color",
+        {
+          filter: "saturate(0) brightness(0.82)",
+          duration: 1.0,
+          ease: "power2.inOut",
+        },
+        drainStart
+      );
+      // gray layer cross-reveals over the dying colour
+      tl.to(
+        "#gf-text-gray",
+        { autoAlpha: 1, duration: 0.9, ease: "power2.inOut" },
+        drainStart + 0.1
+      );
+      // once gray fully covers, drop the colour layer so no warm tint bleeds
+      tl.to(
+        "#gf-text-color",
+        { autoAlpha: 0, duration: 0.4, ease: "power1.inOut" },
+        drainStart + 0.75
+      );
+
+      // the whole caption gives a tiny resigned "sink" as colour leaves
+      tl.fromTo(
+        "#gf-tilt",
+        { y: 0 },
+        { y: 10, duration: 1.0, ease: "power1.inOut" },
+        drainStart
+      );
+
+      // decoration drops: drain to gray (saturate 0) AND slump downward, dead
+      drops.forEach(function (d, i) {
+        tl.to(
+          d,
+          {
+            filter: "saturate(0) brightness(0.7)",
+            y: popY[i % popY.length] + fallY[i % fallY.length],
+            autoAlpha: 0.16,
+            scale: popScale[i % popScale.length] * 0.9,
+            duration: 1.05,
+            ease: "power2.in",
+          },
+          drainStart + (i % 5) * 0.03
+        );
+      });
+
+      // under-rule drains to gray-fog and thins out
+      tl.to(
+        "#gf-rule",
+        {
+          filter: "saturate(0) brightness(0.85)",
+          autoAlpha: 0.35,
+          scaleY: 0.5,
+          duration: 1.0,
+          ease: "power2.in",
+        },
+        drainStart
+      );
+
+      // ---------- 4) COLD SETTLE: dead-quiet hold on the gray caption ----------
+      // a single barely-there brightness dip — the flat, deflated cold-open beat.
+      tl.to(
+        "#gf-text-gray",
+        { filter: "brightness(0.94)", duration: 0.5, ease: "sine.inOut" },
+        2.3
+      );
+      tl.to(
+        "#gf-text-gray",
+        { filter: "brightness(1)", duration: 0.4, ease: "sine.inOut" },
+        2.8
+      );
+
+      // ---------- register ----------
+      window.__timelines["ganga-05-grayfade"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

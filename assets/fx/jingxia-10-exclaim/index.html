@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* jingxia 驚嚇/衝擊 — 紅黑警報色 */
+        --c-red: #ff2318;
+        --c-red-deep: #b30d05;
+        --c-black: #0a0a0a;
+        --c-white: #ffffff;
+        --c-warn: #ff5a2c;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      /* TRANSPARENT output: no opaque background anywhere in the stack. */
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+      body {
+        font-family: "Noto Sans TC", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      #ex-wrap {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      #ex-content {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        padding: 100px 140px;
+      }
+
+      /* ---------- GIANT exclamation marks flanking the text (signature) ---------- */
+      /* Bold red-alert "!" glyphs that pop out beside the caption. */
+      .ex-bang {
+        position: absolute;
+        top: 50%;
+        font-weight: 900;
+        font-size: 440px;
+        line-height: 1;
+        color: var(--c-red);
+        -webkit-text-stroke: 16px var(--c-black);
+        paint-order: stroke fill;
+        text-shadow:
+          10px 10px 0 var(--c-red-deep),
+          0 0 46px rgba(255, 35, 24, 0.9);
+        z-index: 7;
+        opacity: 0;
+        will-change: transform;
+      }
+      #ex-bang-left {
+        left: 150px;
+        transform-origin: 50% 50%;
+      }
+      #ex-bang-right {
+        right: 150px;
+        transform-origin: 50% 50%;
+      }
+
+      /* ---------- shock impact starbursts firing at each bang (spikes) ---------- */
+      .ex-shock {
+        position: absolute;
+        top: 50%;
+        width: 560px;
+        height: 560px;
+        margin: -280px 0 0 -280px;
+        pointer-events: none;
+        z-index: 6;
+      }
+      #ex-shock-left {
+        left: 300px;
+      }
+      #ex-shock-right {
+        right: 300px;
+      }
+      .ex-spike {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 10px;
+        height: 220px;
+        margin-left: -5px;
+        transform-origin: 50% 0%;
+        background: linear-gradient(
+          to bottom,
+          var(--c-warn) 0%,
+          var(--c-red) 45%,
+          rgba(179, 13, 5, 0) 100%
+        );
+        opacity: 0;
+        filter: drop-shadow(0 0 8px rgba(255, 35, 24, 0.75));
+      }
+
+      /* ---------- top warning chip ("！？" shout) ---------- */
+      #ex-chip {
+        position: absolute;
+        left: 50%;
+        top: 176px;
+        transform: translateX(-50%);
+        background: var(--c-red);
+        color: var(--c-white);
+        font-weight: 900;
+        font-size: 52px;
+        letter-spacing: 18px;
+        padding: 12px 18px 12px 36px;
+        -webkit-text-stroke: 3px var(--c-black);
+        paint-order: stroke fill;
+        box-shadow: 0 0 30px rgba(255, 35, 24, 0.9);
+        z-index: 8;
+        opacity: 0;
+      }
+
+      /* ---------- main text: 紅字黑描邊, exaggerated enlarge ---------- */
+      #ex-tilt {
+        transform: rotate(-3deg);
+        position: relative;
+        z-index: 5;
+      }
+      #ex-text {
+        font-weight: 900;
+        -webkit-text-stroke: 14px var(--c-black);
+        paint-order: stroke fill;
+        line-height: 1.06;
+        white-space: nowrap;
+        font-size: 190px;
+        letter-spacing: 2px;
+        color: var(--c-red);
+        text-shadow:
+          22px 0 0 var(--c-black),
+          -22px 0 0 var(--c-black),
+          0 22px 0 var(--c-black),
+          0 -22px 0 var(--c-black),
+          16px 16px 0 var(--c-black),
+          -16px 16px 0 var(--c-black),
+          16px -16px 0 var(--c-black),
+          -16px -16px 0 var(--c-black),
+          26px 30px 0 rgba(179, 13, 5, 0.6);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="jingxia-10-exclaim"
+      data-start="0"
+      data-duration="3"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- single-scene 驚嘆放大 exclaim · transparent background (no backdrop clip) -->
+      <div
+        id="ex"
+        class="clip transparent"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+      >
+        <div id="ex-wrap">
+          <!-- shock starbursts behind each bang (built by JS, deterministic) -->
+          <div
+            id="ex-shock-left"
+            class="ex-shock"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+          <div
+            id="ex-shock-right"
+            class="ex-shock"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          ></div>
+
+          <!-- GIANT flanking exclamation marks -->
+          <div
+            id="ex-bang-left"
+            class="ex-bang"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            !
+          </div>
+          <div
+            id="ex-bang-right"
+            class="ex-bang"
+            data-layout-allow-overflow="true"
+            data-layout-allow-occlusion="true"
+          >
+            !
+          </div>
+
+          <!-- top shout chip -->
+          <div id="ex-chip" data-layout-allow-occlusion="true">驚 ！ ？</div>
+
+          <div id="ex-content">
+            <div id="ex-tilt">
+              <div id="ex-text" data-layout-allow-occlusion="true">__FX_TEXT__</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // jingxia-10-exclaim — 驚嘆放大 (驚嚇/衝擊 red-alert, 3s @30fps)
+      // Transparent-background overlay. One paused GSAP timeline.
+      // Deterministic: no Date.now / Math.random (precomputed arrays).
+      // Choreography (exclaim): 巨大驚嘆號!! 在字兩旁猛彈出，字誇張猛放大，
+      //   誇張驚訝定格微彈。Signature decoration = flanking giant "!" marks
+      //   + red starburst spikes, NOT a sunburst 集中線.
+      // ============================================================
+      window.__timelines = window.__timelines || {};
+
+      // --- deterministic starburst spikes around each bang ---
+      // precomputed angles + lengths (no Math.random)
+      const SPIKE_ANGLES = [
+        4, 26, 49, 71, 94, 116, 139, 161, 184, 206, 229, 251, 274, 296, 319, 341,
+      ];
+      const SPIKE_LEN = [
+        1.0, 0.66, 0.9, 0.6, 1.05, 0.7, 0.88, 0.58, 1.02, 0.68, 0.92, 0.62, 1.06,
+        0.64, 0.86, 0.6,
+      ];
+      function buildSpikes(hostId) {
+        const host = document.getElementById(hostId);
+        const arr = [];
+        for (let i = 0; i < SPIKE_ANGLES.length; i++) {
+          const s = document.createElement("div");
+          s.className = "ex-spike";
+          s.style.transform = "rotate(" + SPIKE_ANGLES[i] + "deg) scaleY(0.1)";
+          host.appendChild(s);
+          arr.push(s);
+        }
+        return arr;
+      }
+      const spikesL = buildSpikes("ex-shock-left");
+      const spikesR = buildSpikes("ex-shock-right");
+      const allSpikes = spikesL.concat(spikesR);
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ============================================================
+      // ENTRANCE — 字先小幅出現，然後被驚嘆號「頂大」
+      // text appears small, then gets violently ENLARGED (the exclaim beat)
+      // ============================================================
+      tl.fromTo(
+        "#ex-text",
+        { autoAlpha: 0, scale: 0.55, y: 10 },
+        { autoAlpha: 1, scale: 0.72, y: 0, duration: 0.2, ease: "power2.out" },
+        0.06
+      );
+
+      // ============================================================
+      // BANGS POP — 巨大驚嘆號!! 從縮小猛彈出到兩旁 (staggered, back.out)
+      // left bang first, right bang a hair later — the "!!" beat
+      // ============================================================
+      tl.fromTo(
+        "#ex-bang-left",
+        { autoAlpha: 0, scale: 0.2, rotation: -32, y: 40 },
+        { autoAlpha: 1, scale: 1, rotation: -10, y: 0, duration: 0.26, ease: "back.out(3)" },
+        0.28
+      );
+      tl.fromTo(
+        "#ex-bang-right",
+        { autoAlpha: 0, scale: 0.2, rotation: 32, y: 40 },
+        { autoAlpha: 1, scale: 1, rotation: 10, y: 0, duration: 0.26, ease: "back.out(3)" },
+        0.36
+      );
+
+      // ============================================================
+      // TEXT SNAP-ENLARGE — 字猛放大 (誇張驚訝): 0.72 -> overshoot 1.18 -> 1
+      // this is the core "exclaim" gesture, fires as the second bang lands
+      // ============================================================
+      tl.to(
+        "#ex-text",
+        { scale: 1.18, duration: 0.16, ease: "power3.out" },
+        0.44
+      );
+      tl.to("#ex-text", { scale: 1, duration: 0.2, ease: "back.out(3)" }, 0.6);
+
+      // landing brightness pop on the text body (seek-safe, returns to 1)
+      tl.fromTo(
+        "#ex-text",
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.4)", duration: 0.05, ease: "none" },
+        0.44
+      );
+      tl.to("#ex-text", { filter: "brightness(1)", duration: 0.24, ease: "power1.out" }, 0.49);
+
+      // ============================================================
+      // STARBURST SPIKES — fire outward at each bang tip on the enlarge beat
+      // ============================================================
+      tl.to(
+        allSpikes,
+        {
+          autoAlpha: 1,
+          scaleY: (i) => SPIKE_LEN[i % SPIKE_LEN.length],
+          duration: 0.16,
+          ease: "power3.out",
+        },
+        0.44
+      );
+      tl.to(allSpikes, { autoAlpha: 0, duration: 0.5, ease: "power1.in" }, 0.66);
+
+      // top shout chip snaps in
+      tl.fromTo(
+        "#ex-chip",
+        { autoAlpha: 0, scale: 0.5, y: -30 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.2, ease: "back.out(2.4)" },
+        0.5
+      );
+
+      // ============================================================
+      // FULL-FRAME SHAKE — jolt on the enlarge impact (驚嚇緊張)
+      // ============================================================
+      tl.to(
+        "#ex-wrap",
+        {
+          keyframes: [
+            { x: -26, y: 13, duration: 0.05 },
+            { x: 22, y: -11, duration: 0.05 },
+            { x: -16, y: 8, duration: 0.05 },
+            { x: 11, y: -6, duration: 0.05 },
+            { x: -6, y: 3, duration: 0.05 },
+            { x: 0, y: 0, duration: 0.05 },
+          ],
+          ease: "none",
+        },
+        0.44
+      );
+
+      // ============================================================
+      // BANGS WOBBLE — 驚嘆號誇張抖動 (surprise jitter), seek-safe back to rest
+      // ============================================================
+      tl.to(
+        "#ex-bang-left",
+        {
+          keyframes: [
+            { rotation: -20, scale: 1.12, duration: 0.12 },
+            { rotation: -4, scale: 1, duration: 0.12 },
+            { rotation: -14, scale: 1.06, duration: 0.12 },
+            { rotation: -10, scale: 1, duration: 0.12 },
+          ],
+          ease: "sine.inOut",
+        },
+        0.62
+      );
+      tl.to(
+        "#ex-bang-right",
+        {
+          keyframes: [
+            { rotation: 20, scale: 1.12, duration: 0.12 },
+            { rotation: 4, scale: 1, duration: 0.12 },
+            { rotation: 14, scale: 1.06, duration: 0.12 },
+            { rotation: 10, scale: 1, duration: 0.12 },
+          ],
+          ease: "sine.inOut",
+        },
+        0.62
+      );
+
+      // ============================================================
+      // HOLD — 誇張驚訝 breathing: text + bangs pulse together (ends at rest)
+      // 2 yoyo cycles from 1.2 -> ends at 2.0, leaving room for the exit accent
+      // ============================================================
+      tl.to(
+        "#ex-text",
+        { scale: 1.045, duration: 0.4, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        1.2
+      );
+      tl.to(
+        ["#ex-bang-left", "#ex-bang-right"],
+        { scale: 1.08, duration: 0.4, yoyo: true, repeat: 3, ease: "sine.inOut" },
+        1.2
+      );
+      tl.to(
+        "#ex-chip",
+        { boxShadow: "0 0 48px rgba(255,35,24,1)", duration: 0.42, yoyo: true, repeat: 2, ease: "sine.inOut" },
+        1.25
+      );
+
+      // ============================================================
+      // EXIT ACCENT — one last snap-enlarge on the whole caption (ends at 1)
+      // starts after the hold pulse fully settles (2.8s) so no tween overlap
+      // ============================================================
+      tl.to("#ex-text", { scale: 1.1, duration: 0.08, ease: "power3.out" }, 2.8);
+      tl.to("#ex-text", { scale: 1, duration: 0.12, ease: "back.out(2.4)" }, 2.88);
+      tl.to(
+        ["#ex-bang-left", "#ex-bang-right"],
+        { scale: 1.14, duration: 0.08, ease: "power3.out" },
+        2.8
+      );
+      tl.to(
+        ["#ex-bang-left", "#ex-bang-right"],
+        { scale: 1, duration: 0.12, ease: "back.out(2.4)" },
+        2.88
+      );
+
+      // ---------- register ----------
+      window.__timelines["jingxia-10-exclaim"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
