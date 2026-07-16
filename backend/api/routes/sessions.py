@@ -116,6 +116,11 @@ def start_process(
 ) -> dict[str, str]:
     if repo.get_session(session_id) is None:
         raise HTTPException(status_code=404, detail="session 不存在")
+    # 冪等：排隊/執行中就回同一支 job。重打 /process 不得疊 job——
+    # 疊了會重跑整條產線並清掉既有片。
+    existing = repo.active_job(session_id, "process")
+    if existing is not None:
+        return {"jobId": existing.id}
     job_id = uuid.uuid4().hex
     repo.create_job(job_id, session_id, "process")
     return {"jobId": job_id}

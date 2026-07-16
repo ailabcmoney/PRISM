@@ -134,6 +134,11 @@ def start_render(clip_id: str, repo: Repo = Depends(get_repo)) -> dict[str, str]
     session_id = repo.clip_session(clip_id)
     if session_id is None:
         raise HTTPException(status_code=404, detail="clip 不存在")
+    # 冪等：同 clip 已有排隊/執行中的 render 就回同一支——連按 ▶/輸出
+    # 曾造成同一支片兩個 ffmpeg 並行互搶 CPU（線上實測 2×11 分鐘）。
+    existing = repo.active_render_job(clip_id)
+    if existing is not None:
+        return {"jobId": existing.id}
     job_id = uuid.uuid4().hex
     repo.create_render_job(job_id, session_id, clip_id)
     return {"jobId": job_id}
