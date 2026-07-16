@@ -14,10 +14,10 @@ const PLATFORMS: { id: string; label: string; icon: ReactNode }[] = [
     id: "instagram",
     label: "Instagram",
     icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
-        <rect x="3" y="3" width="18" height="18" rx="5" />
-        <circle cx="12" cy="12" r="4" />
-        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" />
+        <circle cx="12" cy="12" r="4.2" />
+        <circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" />
       </svg>
     ),
   },
@@ -25,8 +25,8 @@ const PLATFORMS: { id: string; label: string; icon: ReactNode }[] = [
     id: "facebook",
     label: "Facebook",
     icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
-        <path d="M14.5 8.5h-1.2c-.9 0-1.3.5-1.3 1.3V12H15l-.5 3h-2.5v6M15 3h-1.5C11 3 9.5 4.6 9.5 7v5" />
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M15.4 8.4h-2V7c0-.7.2-1.1 1.2-1.1h1.7V3.2C15.9 3.1 15 3 14 3c-2.2 0-3.6 1.3-3.6 3.7v1.7H8.3V11h2.1v8.8h2.9V11h2.1z" />
       </svg>
     ),
   },
