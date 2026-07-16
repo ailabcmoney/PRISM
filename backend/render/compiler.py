@@ -9,8 +9,9 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from backend.catalog.templates import load_templates
 from backend.config import get_settings
-from backend.domain.clip import Clip, StickerItem
+from backend.domain.clip import Clip, StickerItem, TextItem
 from backend.render.assets import resolve_sticker_path
 from backend.render.concat import V_ARGS, cut_and_concat
 from backend.render.fancytext import FancyRenderer, make_fancy_renderer
@@ -29,6 +30,22 @@ def _text_items(clip: Clip):
         if t.kind == "text":
             items.extend(t.items)
     return items
+
+
+def _recolor_from_template(item: TextItem, templates: dict) -> TextItem:
+    """花字退回 ASS Title 時，把模板的真實配色（字色/描邊）套到純文字上。
+
+    套花字模板只設 style.template_id，沒動 style.color —— 紅/黃等顏色來自模板本身
+    （前端預覽也是讀模板色）。fx render 這台機器跑不了（image 只有 ffmpeg，沒有
+    node/chrome），一律降級成 ASS Title；若不補配色就會渲成預設白字。找不到模板就原樣回。
+    """
+    tpl = templates.get(item.style.template_id)
+    if tpl is None:
+        return item
+    style = item.style.model_copy(
+        update={"color": tpl.font_color, "stroke_color": tpl.stroke_color, "stroke_width": tpl.stroke_width}
+    )
+    return item.model_copy(update={"style": style})
 
 
 def _sticker_inputs(clip: Clip, warnings: list[str]) -> list[StickerInput]:
@@ -61,6 +78,7 @@ def compile_clip(
     warnings += concat_warns
 
     # 文字軌分流：templateId=null → ASS 字幕；templateId!=null → 花字 overlay（失敗退 ASS）
+    templates = {t.id: t for t in load_templates()}
     ass_items, fancy_inputs = [], []
     for it in _text_items(clip):
         if it.style.template_id is None:
@@ -68,8 +86,8 @@ def compile_clip(
             continue
         mov = fancy_renderer(it.style.template_id, it.text)
         if mov is None:
-            ass_items.append(it)
-            warnings.append(f"花字模板 {it.style.template_id} render 失敗，已改用純文字標題")
+            ass_items.append(_recolor_from_template(it, templates))
+            warnings.append(f"花字模板 {it.style.template_id} render 失敗，已改用純文字標題（套用模板配色）")
         else:
             fancy_inputs.append(FancyTitleInput(item=it, path=mov))
             if it.spans:
