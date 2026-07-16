@@ -257,6 +257,19 @@ class Repo:
         with self.pool.connection() as conn:
             conn.execute("DELETE FROM clips WHERE session_id=%s", (session_id,))
 
+    def clear_generated_clips(self, session_id: str) -> int:
+        """process 重跑前清舊——只清「process 產生且從沒被編輯過」的片。
+
+        angle 片（id 含 -angle-）與編輯過的片（updated_at > created_at，
+        update_clip 會刷新）是使用者資產，重跑分析不得摧毀。"""
+        with self.pool.connection() as conn:
+            cur = conn.execute(
+                "DELETE FROM clips WHERE session_id=%s AND id LIKE %s"
+                " AND updated_at = created_at",
+                (session_id, f"{session_id}-clip%"),
+            )
+            return cur.rowcount
+
     # ── jobs ─────────────────────────────────────────────────
     def create_job(self, id: str, session_id: str, kind: str) -> None:
         now = _now()
@@ -284,6 +297,26 @@ class Repo:
                 " VALUES (%s,%s,'angle','queued',%s,%s,%s)",
                 (id, session_id, Jsonb(payload), now, now),
             )
+
+    def active_job(self, session_id: str, kind: str) -> Job | None:
+        """該場還在排隊/執行中的指定 kind job——/process 冪等去重用。"""
+        with self.pool.connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM jobs WHERE session_id=%s AND kind=%s"
+                " AND status IN ('queued','running') ORDER BY created_at DESC LIMIT 1",
+                (session_id, kind),
+            ).fetchone()
+        return self._job(row) if row else None
+
+    def active_render_job(self, clip_id: str) -> Job | None:
+        """同一支 clip 還在排隊/執行中的 render job——連按 ▶/輸出不重複燒 CPU。"""
+        with self.pool.connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM jobs WHERE clip_id=%s AND kind='render'"
+                " AND status IN ('queued','running') ORDER BY created_at DESC LIMIT 1",
+                (clip_id,),
+            ).fetchone()
+        return self._job(row) if row else None
 
     def active_angle_jobs(self, session_id: str) -> list[Job]:
         """該場還在排隊/生成中的 angle job——前端重新載入頁面時恢復進度卡用。"""
