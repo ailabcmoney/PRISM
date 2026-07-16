@@ -5,6 +5,7 @@ import type { Clip, Session } from "../../types";
 import { getJSON, videoUrl } from "../../lib/api";
 import { useClipCopy } from "../../data/useClipCopy";
 import { useRenderExport } from "../../data/useRenderExport";
+import { PreviewStage } from "../Editor/PreviewStage";
 import { PublishSuccessModal } from "./PublishSuccessModal";
 import styles from "./ExportPage.module.css";
 
@@ -99,6 +100,13 @@ function ExportView({ clip }: { clip: Clip }) {
   const { exportClip, status } = useRenderExport();
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [publishState, setPublishState] = useState<"idle" | "publishing" | "done">("idle");
+  // The rendered mp4 only exists after a render; GET /clips/{id}/video 404s until then. Show the
+  // composed PreviewStage as a fallback when the video fails to load, and retry (remount via the
+  // key below) once an in-page render finishes so the now-existing file gets played.
+  const [videoOk, setVideoOk] = useState(true);
+  useEffect(() => {
+    if (status.phase === "done") setVideoOk(true);
+  }, [status.phase]);
   const { copy, setCopy, regenerate, phase: copyPhase, saveFailed } = useClipCopy(clip.id, platforms);
   const copyBusy = copyPhase === "loading" || copyPhase === "generating";
 
@@ -128,7 +136,18 @@ function ExportView({ clip }: { clip: Clip }) {
       <div className={styles.body}>
         <section className={styles.previewCol}>
           <div className={styles.stageWrap}>
-            <video className={styles.stage} src={videoUrl(clip.id)} controls playsInline />
+            {videoOk ? (
+              <video
+                key={status.phase}
+                className={styles.stage}
+                src={videoUrl(clip.id)}
+                controls
+                playsInline
+                onError={() => setVideoOk(false)}
+              />
+            ) : (
+              <PreviewStage clip={clip} playhead={0} className={styles.stage} />
+            )}
             {rendering && (
               <div className={styles.rendering}>
                 <span className={styles.spinner} />
