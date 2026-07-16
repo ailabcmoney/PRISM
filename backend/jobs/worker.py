@@ -62,6 +62,7 @@ class JobWorker:
         job = self.repo.claim_next_job()
         if job is None:
             return False
+        thread = threading.current_thread().name
         handler = self.handlers.get(job.kind)
         if handler is None:
             self.repo.fail_job(job.id, f"沒有註冊 job kind 的 handler：{job.kind}")
@@ -69,29 +70,44 @@ class JobWorker:
             return True
         wait_sec = metrics.age_sec(job.created_at)
         started = time.monotonic()
+        # 人讀的生命週期 log（→ CloudWatch Logs 可用 job id 全文檢索）；
+        # 量化那份走 EMF metrics，兩者互補。
+        print(
+            f"[worker] {thread} claim job={job.id} kind={job.kind}"
+            f" session={job.session_id} wait={wait_sec:.1f}s",
+            flush=True,
+        )
         with self._busy_lock:
             self._busy += 1
         try:
             warnings = handler(job)
             self.repo.finish_job(job.id, warnings=warnings or [])
             empty = any(m in w for w in (warnings or []) for m in _EMPTY_MARKERS)
+            dur = round(time.monotonic() - started, 1)
+            print(
+                f"[worker] {thread} done job={job.id} kind={job.kind}"
+                f" dur={dur}s empty={empty} warnings={len(warnings or [])}",
+                flush=True,
+            )
             out: dict[str, float] = {
                 "JobDone": 1,
                 "JobWaitSec": round(wait_sec, 1),
-                "JobDurationSec": round(time.monotonic() - started, 1),
+                "JobDurationSec": dur,
             }
             if empty:
                 out["JobEmpty"] = 1
             metrics.emit(out, {"kind": job.kind})
         except Exception as exc:  # noqa: BLE001 — job 失敗要記錄、不能讓 worker thread 死掉
             traceback.print_exc()
+            dur = round(time.monotonic() - started, 1)
+            print(
+                f"[worker] {thread} error job={job.id} kind={job.kind}"
+                f" dur={dur}s err={type(exc).__name__}: {exc}",
+                flush=True,
+            )
             self.repo.fail_job(job.id, f"{type(exc).__name__}: {exc}")
             metrics.emit(
-                {
-                    "JobError": 1,
-                    "JobWaitSec": round(wait_sec, 1),
-                    "JobDurationSec": round(time.monotonic() - started, 1),
-                },
+                {"JobError": 1, "JobWaitSec": round(wait_sec, 1), "JobDurationSec": dur},
                 {"kind": job.kind},
             )
         finally:
@@ -115,6 +131,14 @@ class JobWorker:
             metrics.emit({"QueuedJobs": n}, {"kind": kind})
         for kind, n in stats["running"].items():
             metrics.emit({"RunningJobs": n}, {"kind": kind})
+        alive = self.alive_worker_threads()
+        stalled = self.repo.stalled_running_count(_STALLED_SEC)
+        print(
+            f"[worker] heartbeat alive={alive}/{self.workers} busy={self.busy_count}"
+            f" queued={sum(stats['queued'].values())} running={sum(stats['running'].values())}"
+            f" stalled={stalled}",
+            flush=True,
+        )
         metrics.emit(
             {
                 "QueuedJobs": sum(stats["queued"].values()),
@@ -122,8 +146,8 @@ class JobWorker:
                 "OldestQueuedAgeSec": round(metrics.age_sec(stats["oldest_queued_at"]), 1),
                 "BusyWorkers": self.busy_count,
                 "WorkerCount": self.workers,
-                "WorkerThreadsAlive": self.alive_worker_threads(),
-                "StalledRunningJobs": self.repo.stalled_running_count(_STALLED_SEC),
+                "WorkerThreadsAlive": alive,
+                "StalledRunningJobs": stalled,
             }
         )
 

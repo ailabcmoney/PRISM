@@ -175,3 +175,19 @@ def test_alive_worker_threads_counts_only_started(repo):
     finally:
         worker.stop()
     assert worker.alive_worker_threads() == 0
+
+
+def test_worker_logs_job_lifecycle_with_ids(repo, capsys):
+    worker = JobWorker(repo, {"process": lambda job: []})
+    repo.create_job("j-log", "sess1", "process")
+    worker.run_next()
+    out = capsys.readouterr().out
+    assert "[worker]" in out and "claim job=j-log kind=process session=sess1" in out
+    assert "done job=j-log" in out and "empty=False" in out
+
+
+def test_heartbeat_log_line(repo, capsys):
+    worker = JobWorker(repo, {}, workers=6)
+    worker.emit_queue_sample()
+    out = capsys.readouterr().out
+    assert "[worker] heartbeat alive=0/6 busy=0" in out
