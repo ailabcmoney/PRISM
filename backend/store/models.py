@@ -42,3 +42,4 @@ class Job(_Model):
     error: str = ""
     warnings: list[str] = []
     payload: dict | None = None  # angle job 的 Angle JSON；其他 kind 為 None
+    created_at: str | None = None  # 排隊等待時間（JobWaitSec metric）的分母

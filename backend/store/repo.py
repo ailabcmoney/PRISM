@@ -307,7 +307,24 @@ class Repo:
             error=r["error"],
             warnings=r["warnings"],
             payload=r.get("payload"),
+            created_at=r.get("created_at"),
         )
+
+    def queue_stats(self) -> dict:
+        """queue 深度與隊首等待——背壓觀測用。單一 GROUP BY，走 idx_jobs_status。"""
+        with self.pool.connection() as conn:
+            rows = conn.execute(
+                "SELECT kind, status, COUNT(*) AS n, MIN(created_at) AS oldest"
+                " FROM jobs WHERE status IN ('queued','running') GROUP BY kind, status"
+            ).fetchall()
+        queued: dict[str, int] = {}
+        running: dict[str, int] = {}
+        oldest: str | None = None
+        for r in rows:
+            (queued if r["status"] == "queued" else running)[r["kind"]] = r["n"]
+            if r["status"] == "queued" and (oldest is None or r["oldest"] < oldest):
+                oldest = r["oldest"]
+        return {"queued": queued, "running": running, "oldest_queued_at": oldest}
 
     def get_job(self, id: str) -> Job | None:
         with self.pool.connection() as conn:

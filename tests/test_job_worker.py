@@ -98,3 +98,38 @@ def test_multiple_workers_drain_queue_concurrently(repo):
         worker.stop()
     assert sorted(seen) == ["j1", "j2"]
     assert repo.get_job("j1").status == "done" and repo.get_job("j2").status == "done"
+
+
+def test_run_next_emits_job_done_metric(repo, capsys):
+    worker = JobWorker(repo, {"process": lambda job: []})
+    repo.create_job("j-emf", "sess1", "process")
+    worker.run_next()
+    import json
+    emf = [json.loads(ln) for ln in capsys.readouterr().out.splitlines()
+           if ln.startswith("{") and "_aws" in ln]
+    assert emf and emf[-1]["JobDone"] == 1 and emf[-1]["kind"] == "process"
+    assert emf[-1]["JobWaitSec"] >= 0 and emf[-1]["JobDurationSec"] >= 0
+
+
+def test_busy_count_zero_when_idle_and_restored_after_error(repo):
+    def boom(job):
+        raise RuntimeError("炸")
+
+    worker = JobWorker(repo, {"process": boom})
+    assert worker.busy_count == 0
+    repo.create_job("j-busy", "sess1", "process")
+    worker.run_next()
+    assert worker.busy_count == 0  # finally 要歸還，不然 BusyWorkers 會永遠虛高
+
+
+def test_emit_queue_sample_reports_backpressure(repo, capsys):
+    worker = JobWorker(repo, {}, workers=6)
+    repo.create_job("j-q1", "sess1", "process")
+    repo.create_job("j-q2", "sess1", "render")
+    worker.emit_queue_sample()
+    import json
+    emf = [json.loads(ln) for ln in capsys.readouterr().out.splitlines()
+           if ln.startswith("{") and "_aws" in ln]
+    overall = emf[-1]
+    assert overall["QueuedJobs"] == 2 and overall["WorkerCount"] == 6
+    assert overall["OldestQueuedAgeSec"] >= 0 and overall["BusyWorkers"] == 0

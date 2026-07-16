@@ -419,6 +419,17 @@
             ],
             "title": "Clipid"
           },
+          "createdAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Createdat"
+          },
           "detail": {
             "default": "",
             "title": "Detail",
@@ -1809,22 +1820,14 @@
     },
     "/api/health": {
       "get": {
+        "description": "健康檢查＋即時 queue 狀態。不開 CloudWatch 也能 curl 一眼看到背壓。\nrepo/worker 掛在 lifespan 的 app.state——沒起 lifespan（單元測試）就只回基本欄位。",
         "operationId": "health_api_health_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "integer"
-                      }
-                    ]
-                  },
+                  "additionalProperties": true,
                   "title": "Response Health Api Health Get",
                   "type": "object"
                 }

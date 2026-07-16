@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -10,6 +10,7 @@ from backend.jobs.angle import make_angle_handler
 from backend.jobs.process import make_process_handler
 from backend.jobs.render import make_render_handler
 from backend.jobs.worker import JobWorker
+from backend.obs import metrics
 from backend.planning.placement import make_gateway_placer
 from backend.store.blobs import make_storage
 from backend.store.db import init_schema, make_pool
@@ -50,8 +51,20 @@ def create_app() -> FastAPI:
     )
 
     @app.get("/api/health")
-    def health() -> dict[str, str | int]:
-        return {"status": "ok", "workers": get_settings().workers}
+    def health(request: Request) -> dict:
+        """健康檢查＋即時 queue 狀態。不開 CloudWatch 也能 curl 一眼看到背壓。
+        repo/worker 掛在 lifespan 的 app.state——沒起 lifespan（單元測試）就只回基本欄位。"""
+        body: dict = {"status": "ok", "workers": get_settings().workers}
+        repo = getattr(request.app.state, "repo", None)
+        worker = getattr(request.app.state, "worker", None)
+        if repo is not None:
+            stats = repo.queue_stats()
+            body["queued"] = stats["queued"]
+            body["running"] = stats["running"]
+            body["oldestQueuedSec"] = round(metrics.age_sec(stats["oldest_queued_at"]), 1)
+        if worker is not None:
+            body["busyWorkers"] = worker.busy_count
+        return body
 
     app.include_router(ai_templates.router)
     app.include_router(catalogs.router)
