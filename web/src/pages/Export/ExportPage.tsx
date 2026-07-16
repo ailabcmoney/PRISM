@@ -2,10 +2,9 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Clip, Session } from "../../types";
-import { getJSON } from "../../lib/api";
+import { getJSON, videoUrl } from "../../lib/api";
 import { useClipCopy } from "../../data/useClipCopy";
 import { useRenderExport } from "../../data/useRenderExport";
-import { PreviewStage } from "../Editor/PreviewStage";
 import styles from "./ExportPage.module.css";
 
 /** Platform marks are drawn as monochrome SVG glyphs (no brand images / emoji). */
@@ -121,7 +120,7 @@ function ExportView({ clip }: { clip: Clip }) {
       <div className={styles.body}>
         <section className={styles.previewCol}>
           <div className={styles.stageWrap}>
-            <PreviewStage clip={clip} playhead={0} className={styles.stage} />
+            <video className={styles.stage} src={videoUrl(clip.id)} controls playsInline />
             {rendering && (
               <div className={styles.rendering}>
                 <span className={styles.spinner} />
