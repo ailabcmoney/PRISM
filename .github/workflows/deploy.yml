@@ -98,6 +98,11 @@ jobs:
             --exclude '.local' --exclude '*.egg-info' --exclude 'infra' --exclude 'docs' \
             ./ ubuntu@"$IP":/opt/prism-src/
           scp $SSHOPTS /tmp/prism.env ubuntu@"$IP":/opt/prism-src/.env
+          # assets 已進 git（PR #43），container 掛 /opt/prism-assets（docker-compose.yml）
+          # ——完整 deploy 也同步，instance 重建才自給自足；平日改素材走 deploy-assets.yml 快線。
+          rsync -az --delete -e "ssh $SSHOPTS" ./assets/ ubuntu@"$IP":/tmp/prism-assets-new/
+          ssh $SSHOPTS ubuntu@"$IP" \
+            'sudo mkdir -p /opt/prism-assets && sudo rsync -a --delete /tmp/prism-assets-new/ /opt/prism-assets/ && rm -rf /tmp/prism-assets-new'
           # configure the docker daemon with CloudWatch logs-writer creds so the
           # awslogs driver can ship container stdout (Lightsail has no instance profile)
           cat > /tmp/aws-creds.conf <<EOF

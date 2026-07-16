@@ -1,0 +1,90 @@
+name: deploy-assets
+
+# assets 快速部署線：只同步素材（45MB rsync + restart api + CDN invalidation），
+# 不跑 terraform apply、不重 build image、不動前端——比完整 deploy 快一個數量級。
+# 背景：container 掛 /opt/prism-assets（docker-compose.yml），完整 deploy 的 rsync
+# 只送 /opt/prism-src，兩條路以前沒接起來——素材進了 git 但線上不會更新。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["assets/**"]
+
+permissions:
+  id-token: write # OIDC
+  contents: read
+
+# 與完整 deploy 共用同一個 group：兩者都動同一台 instance，序列化避免互踩。
+concurrency:
+  group: prism-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-assets:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC, keyless)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+
+      # 只 init + output 拿 instance IP / ssh key / CF domain，不 apply。
+      - name: Read Terraform outputs
+        id: tf
+        working-directory: infra/app
+        run: |
+          terraform init
+          {
+            echo "ip=$(terraform output -raw instance_ip)"
+            echo "cf=$(terraform output -raw cloudfront_domain)"
+          } >> "$GITHUB_OUTPUT"
+          terraform output -raw lightsail_private_key > /tmp/ssh_key
+          chmod 600 /tmp/ssh_key
+
+      - name: Sync assets to the instance
+        env:
+          IP: ${{ steps.tf.outputs.ip }}
+        run: |
+          SSHOPTS="-o StrictHostKeyChecking=no -i /tmp/ssh_key"
+          # 先送到 /tmp 再 sudo rsync 進 /opt/prism-assets：不假設該目錄的擁有者。
+          # --delete：assets/ 進 git 後（PR #43）git 就是唯一事實來源，線上不留孤兒素材。
+          rsync -az --delete -e "ssh $SSHOPTS" ./assets/ ubuntu@"$IP":/tmp/prism-assets-new/
+          ssh $SSHOPTS ubuntu@"$IP" \
+            'sudo mkdir -p /opt/prism-assets && sudo rsync -a --delete /tmp/prism-assets-new/ /opt/prism-assets/ && rm -rf /tmp/prism-assets-new'
+
+      # catalog（index.json / fx_catalog / filter_catalog）在 backend 是 lru_cache，
+      # 不 restart 吃不到新素材清單。restart 不重 build，秒級完成。
+      - name: Restart api to reload catalogs
+        env:
+          IP: ${{ steps.tf.outputs.ip }}
+        run: |
+          SSHOPTS="-o StrictHostKeyChecking=no -i /tmp/ssh_key"
+          ssh $SSHOPTS ubuntu@"$IP" 'cd /opt/prism-src && sudo docker compose restart api'
+          # health 回來才算部署完成
+          CF=${{ steps.tf.outputs.cf }}
+          for i in $(seq 1 30); do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' "https://$CF/api/health") || true
+            if [ "$code" = "200" ]; then echo "API healthy"; exit 0; fi
+            sleep 5
+          done
+          echo "API 未在 150s 內恢復" >&2; exit 1
+
+      # /api/assets/* 在 CloudFront 有 cache（infra/app/frontend.tf:81）——
+      # 縮圖/貼圖同名換內容必須清邊緣快取，前端才看得到新素材。
+      - name: Invalidate CDN cache for assets
+        env:
+          CF: ${{ steps.tf.outputs.cf }}
+        run: |
+          DIST_ID=$(aws cloudfront list-distributions \
+            --query "DistributionList.Items[?DomainName=='$CF'].Id | [0]" --output text)
+          aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths '/api/assets/*'
