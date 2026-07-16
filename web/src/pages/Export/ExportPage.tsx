@@ -5,6 +5,7 @@ import type { Clip, Session } from "../../types";
 import { getJSON, videoUrl } from "../../lib/api";
 import { useClipCopy } from "../../data/useClipCopy";
 import { useRenderExport } from "../../data/useRenderExport";
+import { PublishSuccessModal } from "./PublishSuccessModal";
 import styles from "./ExportPage.module.css";
 
 /** Platform marks are drawn as monochrome SVG glyphs (no brand images / emoji). */
@@ -98,12 +99,20 @@ function ExportView({ clip }: { clip: Clip }) {
   const navigate = useNavigate();
   const { exportClip, status } = useRenderExport();
   const [platforms, setPlatforms] = useState<string[]>([]);
+  const [publishState, setPublishState] = useState<"idle" | "publishing" | "done">("idle");
   const { copy, setCopy, regenerate, phase: copyPhase, saveFailed } = useClipCopy(clip.id, platforms);
   const copyBusy = copyPhase === "loading" || copyPhase === "generating";
 
   const rendering = status.phase === "saving" || status.phase === "rendering";
   const toggle = (id: string) =>
     setPlatforms((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+
+  function onPublish() {
+    if (!platforms.length || publishState === "publishing") return;
+    setPublishState("publishing");
+    // Mock publish: run a short animation, then show the success modal (no backend publish exists).
+    window.setTimeout(() => setPublishState("done"), 3500);
+  }
 
   return (
     <div className={styles.page}>
@@ -189,10 +198,23 @@ function ExportView({ clip }: { clip: Clip }) {
           />
           {saveFailed && <div className={styles.hint}>文案存檔失敗，繼續編輯會再重試</div>}
 
-          {/* TODO(SP4): publish — no backend; button is a placeholder */}
-          <button type="button" className={styles.primaryBtn} disabled>發布（後端尚未提供）</button>
+          <button
+            type="button"
+            className={styles.primaryBtn}
+            disabled={!platforms.length || publishState === "publishing"}
+            onClick={onPublish}
+          >
+            {publishState === "publishing" ? <span className={styles.spinner} /> : null}
+            {publishState === "publishing" ? "發布中…" : "發布"}
+          </button>
         </section>
       </div>
+      {publishState === "done" && (
+        <PublishSuccessModal
+          platforms={PLATFORMS.filter((p) => platforms.includes(p.id))}
+          onClose={() => setPublishState("idle")}
+        />
+      )}
     </div>
   );
 }
