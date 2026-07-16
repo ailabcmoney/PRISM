@@ -53,7 +53,10 @@ function SimpleEditorView({ sessionId, clipId }: { sessionId: string; clipId: st
         </button>
         <div className={styles.title}>簡易編輯 · {e.clip.title}</div>
         <button type="button" className={styles.export} onClick={() => navigate(`/export/${sessionId}/${clipId}`)}>
-          編輯完成 · 發布 ›
+          編輯完成 · 發布
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M9 6l6 6-6 6" />
+          </svg>
         </button>
       </header>
 

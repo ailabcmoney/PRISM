@@ -16,10 +16,13 @@ export function TopBar({ clipTitle, sessionId, clipId }: Props) {
           <path d="M15 18l-6-6 6-6" />
         </svg>
       </button>
-      <div className={styles.title}>編輯影片 · {clipTitle}</div>
+      <div className={styles.title}>專業編輯 · {clipTitle}</div>
       <div className={styles.actions}>
         <button type="button" className={styles.primary} onClick={() => navigate(`/export/${sessionId}/${clipId}`)}>
-          編輯完成 · 發布 ›
+          編輯完成 · 發布
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M9 6l6 6-6 6" />
+          </svg>
         </button>
       </div>
     </header>
