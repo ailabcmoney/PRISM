@@ -76,6 +76,24 @@ data "aws_iam_policy_document" "deploy_perms" {
     ]
   }
   statement {
+    # 儀表板與告警（infra/app/observability.tf）。Put/Delete 鎖 prism- 前綴；
+    # Describe/List 類 CloudWatch 不支援資源級限制，只能開 *。
+    sid = "CloudWatchObservability"
+    actions = [
+      "cloudwatch:PutMetricAlarm", "cloudwatch:DeleteAlarms",
+      "cloudwatch:PutDashboard", "cloudwatch:DeleteDashboards",
+    ]
+    resources = [
+      "arn:aws:cloudwatch:us-east-1:${local.account_id}:alarm:prism-*",
+      "arn:aws:cloudwatch::${local.account_id}:dashboard/prism-*",
+    ]
+  }
+  statement {
+    sid       = "CloudWatchRead"
+    actions   = ["cloudwatch:DescribeAlarms", "cloudwatch:GetDashboard", "cloudwatch:ListDashboards", "cloudwatch:ListTagsForResource"]
+    resources = ["*"]
+  }
+  statement {
     sid = "IamForReaderUser"
     actions = [
       "iam:CreateUser", "iam:DeleteUser", "iam:GetUser", "iam:TagUser",
