@@ -69,61 +69,60 @@ export function StyleTab({ clip, selection, playhead, dispatch, addTextItem }: T
 
   const trackId = sel.trackId;
   return (
-    <>
-      <div className={styles.subnav}>
-        {SUBS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            className={`${styles.subTab} ${sub === s.id ? styles.on : ""}`}
-            onClick={() => setSub(s.id)}
-          >
-            {s.label}
-          </button>
-        ))}
+    <div className={styles.styleTab}>
+      {/* Pinned sub-nav (快速/自訂/花字/位置) — stays at the top while the form scrolls. */}
+      <div className={styles.styleHeader}>
+        <div className={styles.subnav}>
+          {SUBS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={`${styles.subTab} ${sub === s.id ? styles.on : ""}`}
+              onClick={() => setSub(s.id)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {sub === "quick" && <QuickStyle trackId={trackId} item={textItem} dispatch={dispatch} />}
-      {sub === "custom" && (
-        <>
-          <StyleHeader trackId={trackId} item={textItem} dispatch={dispatch} onRangeChange={() => {}} />
-          <TextStyleFields style={textItem.style} onChange={(patch) => dispatch({ type: "setTextStyle", sel, patch })} />
+      <div className={styles.styleScroll}>
+        {sub === "quick" && <QuickStyle trackId={trackId} item={textItem} dispatch={dispatch} />}
+        {sub === "custom" && (
+          <>
+            <StyleHeader trackId={trackId} item={textItem} dispatch={dispatch} onRangeChange={() => {}} />
+            <TextStyleFields style={textItem.style} onChange={(patch) => dispatch({ type: "setTextStyle", sel, patch })} />
+          </>
+        )}
+        {sub === "fancy" && (
+          <>
+            <StyleHeader trackId={trackId} item={textItem} dispatch={dispatch} onRangeChange={() => {}} />
+            <TemplatePicker
+              templateId={textItem.style.templateId}
+              onChange={(templateId) => dispatch({ type: "setTextStyle", sel, patch: { templateId } })}
+            />
+          </>
+        )}
+        {sub === "pos" && (
           <div className={styles.section}>
-            <button type="button" className={styles.applyBtn} onClick={() => dispatch({ type: "applyStyleToTrack", trackId, style: textItem.style, x: textItem.x, y: textItem.y })}>
-              套用到整軌
-            </button>
+            <div className={styles.sliderField}>
+              <div className={styles.sliderHead}><span>水平 x</span><b>{textItem.x}</b></div>
+              <input type="range" min={0} max={100} value={textItem.x} onChange={(e) => dispatch({ type: "setTextPosition", sel, x: Number(e.target.value), y: textItem.y })} />
+            </div>
+            <div className={styles.sliderField}>
+              <div className={styles.sliderHead}><span>垂直 y</span><b>{textItem.y}</b></div>
+              <input type="range" min={0} max={100} value={textItem.y} onChange={(e) => dispatch({ type: "setTextPosition", sel, x: textItem.x, y: Number(e.target.value) })} />
+            </div>
           </div>
-        </>
-      )}
-      {sub === "fancy" && (
-        <>
-          <StyleHeader trackId={trackId} item={textItem} dispatch={dispatch} onRangeChange={() => {}} />
-          <TemplatePicker
-            templateId={textItem.style.templateId}
-            onChange={(templateId) => dispatch({ type: "setTextStyle", sel, patch: { templateId } })}
-          />
-          <div className={styles.section}>
-            <button type="button" className={styles.applyBtn} onClick={() => dispatch({ type: "applyStyleToTrack", trackId, style: textItem.style, x: textItem.x, y: textItem.y })}>
-              套用到整軌
-            </button>
-          </div>
-        </>
-      )}
-      {sub === "pos" && (
-        <div className={styles.section}>
-          <div className={styles.sliderField}>
-            <div className={styles.sliderHead}><span>水平 x</span><b>{textItem.x}</b></div>
-            <input type="range" min={0} max={100} value={textItem.x} onChange={(e) => dispatch({ type: "setTextPosition", sel, x: Number(e.target.value), y: textItem.y })} />
-          </div>
-          <div className={styles.sliderField}>
-            <div className={styles.sliderHead}><span>垂直 y</span><b>{textItem.y}</b></div>
-            <input type="range" min={0} max={100} value={textItem.y} onChange={(e) => dispatch({ type: "setTextPosition", sel, x: textItem.x, y: Number(e.target.value) })} />
-          </div>
-          <button type="button" className={styles.applyBtn} onClick={() => dispatch({ type: "applyStyleToTrack", trackId, style: textItem.style, x: textItem.x, y: textItem.y })}>
-            套用到整軌
-          </button>
-        </div>
-      )}
-    </>
+        )}
+      </div>
+
+      {/* Pinned footer — 套用到整軌 stays at the bottom across every sub-tab. */}
+      <div className={styles.styleFooter}>
+        <button type="button" className={styles.applyBtn} onClick={() => dispatch({ type: "applyStyleToTrack", trackId, style: textItem.style, x: textItem.x, y: textItem.y })}>
+          套用到整軌
+        </button>
+      </div>
+    </div>
   );
 }
