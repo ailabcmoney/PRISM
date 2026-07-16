@@ -57,7 +57,7 @@
   resize: vertical; line-height: 1.5;
 }
 
-.primaryBtn { margin-top: 4px; background: var(--accent); color: var(--accent-on); border: none; border-radius: 9px; padding: 11px 0; font-size: 13px; font-weight: 700; cursor: pointer; }
+.primaryBtn { margin-top: 4px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--accent); color: var(--accent-on); border: none; border-radius: 9px; padding: 11px 0; font-size: 13px; font-weight: 700; cursor: pointer; }
 .primaryBtn:disabled { opacity: .5; cursor: default; }
 
 .missing { padding: 24px; color: var(--text-2); }
