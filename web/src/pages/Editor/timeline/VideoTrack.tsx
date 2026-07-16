@@ -16,12 +16,15 @@ type Props = {
     mode: "move" | "resize-start" | "resize-end",
   ) => void;
   onSwap: (segId: string, toIndex: number) => void;
-  onSelectSegment: (segId: string) => void;
+  onSelectSegment: (segId: string, atSec: number) => void;
 };
 
 export function VideoTrack({ clip, view, width, selection, onBlockPointerDown, onSwap, onSelectSegment }: Props) {
   const laid = segLayout(clip);
   const isOn = (id: string) => selection.some((s) => s.trackId === "video" && s.itemId === id);
+  // A transition is its own selectable entity (trackId "transition"), so clicking its marker
+  // lights the marker up rather than the adjacent segment block.
+  const isTransitionOn = (id: string) => selection.some((s) => s.trackId === "transition" && s.itemId === id);
 
   return (
     <div className={styles.track}>
@@ -73,11 +76,11 @@ export function VideoTrack({ clip, view, width, selection, onBlockPointerDown, o
         <button
           key={`tr-${seg.id}`}
           type="button"
-          className={styles.transition}
+          className={`${styles.transition} ${isTransitionOn(seg.id) ? styles.on : ""}`}
           style={{ left: t2x(end, view, width) }}
-          title={`轉場：${seg.transitionOut ?? "硬切"}（點擊到濾鏡分頁更換）`}
+          title={`轉場：${seg.transitionOut ?? "硬切"}（點擊到特效分頁更換）`}
           onPointerDown={(ev) => ev.stopPropagation()}
-          onClick={() => onSelectSegment(seg.id)}
+          onClick={() => onSelectSegment(seg.id, end)}
         >
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M9 6l-5 6 5 6M15 6l5 6-5 6" />
